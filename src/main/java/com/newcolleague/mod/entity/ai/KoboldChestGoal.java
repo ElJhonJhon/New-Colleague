@@ -48,7 +48,7 @@ public class KoboldChestGoal extends Goal {
 
         ChestTask task = this.kobold.findBestChestTask();
         if (task == null) {
-            this.searchCooldown = 30; // 1.5s antes de volver a escanear
+            this.searchCooldown = 60; // 3s antes de volver a escanear
             return false;
         }
 
@@ -123,7 +123,7 @@ public class KoboldChestGoal extends Goal {
         this.currentTask = null;
         this.chestOpenTicks = 0;
         this.reachTimeout = 0;
-        this.searchCooldown = 30;
+        this.searchCooldown = 60;
     }
 
     @Override
@@ -164,6 +164,7 @@ public class KoboldChestGoal extends Goal {
             if (this.chestOpenTicks == 0) {
                 BlockState state = this.kobold.level().getBlockState(this.currentTask.chestPos);
                 this.kobold.playSound(state.is(Blocks.BARREL) ? SoundEvents.BARREL_OPEN : SoundEvents.CHEST_OPEN, 0.5F, 1.0F);
+                this.kobold.triggerActionAnimation();
                 this.chestOpenTicks = 1;
             } else if (this.chestOpenTicks < 15) {
                 this.chestOpenTicks++;
@@ -186,7 +187,7 @@ public class KoboldChestGoal extends Goal {
                 }
 
                 this.chestOpenTicks = 0;
-                this.searchCooldown = 40;
+                this.searchCooldown = 80;
                 this.currentTask = null;
             }
         }

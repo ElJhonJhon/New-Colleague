@@ -1,0 +1,105 @@
+{
+  "entity.kobold_girl.idle": {
+    "subtitle": "subtitles.newcolleaguemod.entity.kobold_girl.idle",
+    "sounds": [
+      "newcolleaguemod:entity/kobold/kobold_idle1",
+      "newcolleaguemod:entity/kobold/kobold_idle2"
+    ]
+  },
+  "entity.kobold_girl.accept": {
+    "subtitle": "subtitles.newcolleaguemod.entity.kobold_girl.accept",
+    "sounds": [
+      "newcolleaguemod:entity/kobold/kobold_accept1",
+      "newcolleaguemod:entity/kobold/kobold_accept2",
+      "newcolleaguemod:entity/kobold/kobold_accept3"
+    ]
+  },
+  "entity.kobold_girl.deny": {
+    "subtitle": "subtitles.newcolleaguemod.entity.kobold_girl.deny",
+    "sounds": [
+      "newcolleaguemod:entity/kobold/kobold_deny1",
+      "newcolleaguemod:entity/kobold/kobold_deny2"
+    ]
+  },
+  "entity.kobold_girl.hurt": {
+    "subtitle": "subtitles.newcolleaguemod.entity.kobold_girl.hurt",
+    "sounds": [
+      "newcolleaguemod:entity/kobold/kobold_hurt1",
+      "newcolleaguemod:entity/kobold/kobold_hurt2"
+    ]
+  },
+  "entity.kobold_girl.death": {
+    "subtitle": "subtitles.newcolleaguemod.entity.kobold_girl.death",
+    "sounds": [
+      "newcolleaguemod:entity/kobold/kobold_death"
+    ]
+  },
+  "entity.kobold_girl.trade": {
+    "subtitle": "subtitles.newcolleaguemod.entity.kobold_girl.trade",
+    "sounds": [
+      "newcolleaguemod:entity/kobold/kobold_trade1",
+      "newcolleaguemod:entity/kobold/kobold_trade2",
+      "newcolleaguemod:entity/kobold/kobold_trade3"
+    ]
+  },
+  "entity.spike_beast.idle": {
+    "subtitle": "subtitles.newcolleaguemod.entity.spike_beast.idle",
+    "sounds": [
+      "newcolleaguemod:entity/spike/spike_idle"
+    ]
+  },
+  "entity.spike_beast.sleep": {
+    "subtitle": "subtitles.newcolleaguemod.entity.spike_beast.sleep",
+    "sounds": [
+      "newcolleaguemod:entity/spike/spike_sleep"
+    ]
+  },
+  "entity.spike_beast.hurt": {
+    "subtitle": "subtitles.newcolleaguemod.entity.spike_beast.hurt",
+    "sounds": [
+      "newcolleaguemod:entity/spike/spike_hurt1"
+    ]
+  },
+  "entity.spike_beast.death": {
+    "subtitle": "subtitles.newcolleaguemod.entity.spike_beast.death",
+    "sounds": [
+      "newcolleaguemod:entity/spike/spike_death"
+    ]
+  },
+  "entity.spike_beast.intimidation": {
+    "subtitle": "subtitles.newcolleaguemod.entity.spike_beast.intimidation",
+    "sounds": [
+      "newcolleaguemod:entity/spike/spike_intimidation"
+    ]
+  },
+  "entity.spike_beast.frenzy": {
+    "subtitle": "subtitles.newcolleaguemod.entity.spike_beast.frenzy",
+    "sounds": [
+      "newcolleaguemod:entity/spike/spike_frenezy"
+    ]
+  },
+  "entity.spike_beast.attack2": {
+    "subtitle": "subtitles.newcolleaguemod.entity.spike_beast.attack2",
+    "sounds": [
+      "newcolleaguemod:entity/spike/spike_attack2"
+    ]
+  },
+  "entity.spike_beast.attack2_crash": {
+    "subtitle": "subtitles.newcolleaguemod.entity.spike_beast.attack2_crash",
+    "sounds": [
+      "newcolleaguemod:entity/spike/spike_attack2_crash"
+    ]
+  },
+  "entity.spike_beast.special": {
+    "subtitle": "subtitles.newcolleaguemod.entity.spike_beast.special",
+    "sounds": [
+      "newcolleaguemod:entity/spike/spike_special"
+    ]
+  },
+  "entity.spike_beast.no": {
+    "subtitle": "subtitles.newcolleaguemod.entity.spike_beast.no",
+    "sounds": [
+      "newcolleaguemod:entity/spike/spike_no"
+    ]
+  }
+}

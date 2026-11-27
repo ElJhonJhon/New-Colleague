@@ -1,6 +1,7 @@
 package com.newcolleague.mod.entity.ai;
 
 import com.newcolleague.mod.entity.KoboldGirlEntity;
+import com.newcolleague.mod.entity.AbstractTribalEntity.KoboldProfession;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
@@ -25,8 +26,13 @@ public class KoboldMorningWalkGoal extends Goal {
         if (!this.mob.isNeedsMorningWalk()) {
             return false;
         }
-        // Guardias y Vigilantes patrullan de forma activa y continua con KoboldPatrolPathsGoal
-        if (this.mob.isDefender()) {
+        // Guardias y Vigilantes patrullan de forma activa y continua con KoboldPatrolPathsGoal, la Reina permanece en su centro tribal
+        if (this.mob.isDefender() || this.mob.isAnyQueen()) {
+            this.mob.setNeedsMorningWalk(false);
+            return false;
+        }
+        // Si tiene profesión y ya comenzó la jornada laboral, ir directo al trabajo sin perder tiempo paseando
+        if (this.mob.getProfession() != KoboldProfession.NONE && this.mob.isWorkScheduleTime()) {
             this.mob.setNeedsMorningWalk(false);
             return false;
         }
@@ -51,6 +57,10 @@ public class KoboldMorningWalkGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         if (!this.mob.isNeedsMorningWalk() || this.mob.isSleepTime() || this.mob.getTarget() != null) {
+            return false;
+        }
+        if (this.mob.getProfession() != KoboldProfession.NONE && this.mob.isWorkScheduleTime()) {
+            this.mob.setNeedsMorningWalk(false);
             return false;
         }
         if (this.destination == null) {

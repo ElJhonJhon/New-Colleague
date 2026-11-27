@@ -2,6 +2,7 @@ package com.newcolleague.mod.item;
 
 import com.newcolleague.mod.NewColleagueMod;
 import com.newcolleague.mod.entity.ModItems;
+import com.newcolleague.mod.sound.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -15,12 +16,34 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
 import com.newcolleague.mod.entity.KoboldGirlEntity;
+import com.newcolleague.mod.entity.AbstractTribalEntity;
 import com.newcolleague.mod.entity.QueenSoulTracker;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.ServerScoreboard;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.TeamColor;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -33,8 +56,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import com.newcolleague.mod.network.OpenQueenDialoguePayload;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 @EventBusSubscriber(modid = NewColleagueMod.MODID)
@@ -98,6 +123,11 @@ public class BaculoEventHandler {
         }
     }
 
+    public static void resetSpellData() {
+        ACTIVE_SPELL_SESSIONS.clear();
+        PURIFIED_KOBOLDS_MAP.clear();
+    }
+
     // 1. Desactivar ataque cuerpo a cuerpo convencional con el báculo e interceptar clic izquierdo en la Reina
     @SubscribeEvent
     public static void onAttackEntity(AttackEntityEvent event) {
@@ -155,15 +185,7 @@ public class BaculoEventHandler {
 
                 // Si la tribu ya pertenece al jugador
                 if (queen.isOwnedBy(serverPlayer)) {
-                    PacketDistributor.sendToPlayer(serverPlayer, new OpenQueenDialoguePayload(
-                            queen.getId(),
-                            queen.getQueenTitle(),
-                            queen.getTribeName(),
-                            queen.isPacifistRouteChosen(),
-                            true,
-                            false,
-                            false
-                    ));
+                    queen.speakToPlayer(serverPlayer);
                     return;
                 }
 
@@ -179,7 +201,7 @@ public class BaculoEventHandler {
                     serverPlayer.sendSystemMessage(speaker.copy().append(galacticText));
                     serverPlayer.sendSystemMessage(Component.literal("* Debes hacer clic derecho con el Báculo para comprender su lengua primero. *")
                             .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
-                    queen.playSound(SoundEvents.VILLAGER_NO, 0.8F, 1.0F);
+                    queen.playSound(ModSounds.KOBOLD_DENY.get(), 0.8F, 1.0F);
                     return;
                 }
 
@@ -221,20 +243,23 @@ public class BaculoEventHandler {
                 }
 
                 if (!hasSoul) {
+                    if (targetKobold.isOwnedBy(serverPlayer)) {
+                        targetKobold.speakToPlayer(serverPlayer);
+                    }
                     return;
                 }
 
                 // 1. Debe pertenecer al jugador
                 if (!targetKobold.isOwnedBy(serverPlayer)) {
                     serverPlayer.sendSystemMessage(Component.literal("§cEsta Kobold Girl no pertenece a tu tribu."));
-                    targetKobold.playSound(SoundEvents.VILLAGER_NO, 1.0F, 0.9F);
+                    targetKobold.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 0.9F);
                     return;
                 }
 
                 // 2. Debe coincidir con la tribu del alma
                 if (!soulTribe.isEmpty() && !soulTribe.equals(targetKobold.getTribeName())) {
                     serverPlayer.sendSystemMessage(Component.literal("§cEl alma pertenece a la tribu " + soulTribe + ", pero esta Kobold es de " + targetKobold.getTribeName() + "."));
-                    targetKobold.playSound(SoundEvents.VILLAGER_NO, 1.0F, 0.9F);
+                    targetKobold.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 0.9F);
                     return;
                 }
 
@@ -255,7 +280,7 @@ public class BaculoEventHandler {
                     if (!activeReincarnations.isEmpty()) {
                         serverPlayer.sendSystemMessage(Component.literal("§c¡Ya hay una Kobold Girl en proceso de reencarnación en esta tribu! Espera a que complete su transformación.")
                                 .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
-                        targetKobold.playSound(SoundEvents.VILLAGER_NO, 1.0F, 0.9F);
+                        targetKobold.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 0.9F);
                         return;
                     }
                 }
@@ -269,6 +294,65 @@ public class BaculoEventHandler {
 
                 serverPlayer.sendSystemMessage(Component.literal("✨ Has iniciado la reencarnación del alma de la reina " + soulName + " en esta Kobold Girl.")
                         .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+            }
+        }
+
+        // 1.5. Interacción con Kobold Rebelde para extracción mediante golpe con el báculo
+        if (event.getTarget() instanceof KoboldGirlEntity targetKobold && targetKobold.isRebel() && !targetKobold.isPurging()) {
+            if (player.level().isClientSide()) return;
+            if (player instanceof ServerPlayer serverPlayer) {
+                ItemStack staff = player.getMainHandItem();
+                extractCorruptedEssence(serverPlayer, staff, targetKobold);
+            }
+            return;
+        }
+
+        // 1.6. Transferencia de Esencia de Rencor contenida por golpe (clic izquierdo)
+        if (event.getTarget() instanceof LivingEntity livingTarget && livingTarget.isAlive()) {
+            if (player.level().isClientSide()) return;
+            if (player instanceof ServerPlayer serverPlayer) {
+                ItemStack staff = player.getMainHandItem();
+                if (BaculoItem.hasCorruptedEssence(staff)) {
+                    if (serverPlayer.level() instanceof ServerLevel sl) {
+                        tryTransferCorruptedEssence(serverPlayer, staff, livingTarget, sl);
+                    }
+                    return;
+                }
+            }
+        }
+    }
+
+    // 1.7. Interacción de clic derecho con entidades usando el báculo (extracción y transferencia)
+    @SubscribeEvent
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        Player player = event.getEntity();
+        if (player.level().isClientSide()) return;
+        ItemStack staff = player.getItemInHand(event.getHand());
+        if (!staff.is(ModItems.BACULO.get())) {
+            if (event.getHand() == InteractionHand.OFF_HAND && player.getMainHandItem().is(ModItems.BACULO.get())) {
+                staff = player.getMainHandItem();
+            } else {
+                return;
+            }
+        }
+
+        if (player instanceof ServerPlayer serverPlayer && serverPlayer.level() instanceof ServerLevel sl) {
+            // Caso A: Clic derecho a Kobold Rebelde para extraer rencor
+            if (event.getTarget() instanceof KoboldGirlEntity targetKobold && targetKobold.isRebel() && !targetKobold.isPurging()) {
+                if (extractCorruptedEssence(serverPlayer, staff, targetKobold)) {
+                    event.setCanceled(true);
+                    event.setCancellationResult(InteractionResult.SUCCESS);
+                    return;
+                }
+            }
+
+            // Caso B: Clic derecho a una criatura para transferir la Esencia de Rencor contenida
+            if (BaculoItem.hasCorruptedEssence(staff) && event.getTarget() instanceof LivingEntity livingTarget && livingTarget.isAlive()) {
+                if (tryTransferCorruptedEssence(serverPlayer, staff, livingTarget, sl)) {
+                    event.setCanceled(true);
+                    event.setCancellationResult(InteractionResult.SUCCESS);
+                    return;
+                }
             }
         }
     }
@@ -380,6 +464,27 @@ public class BaculoEventHandler {
             }
         }
 
+        // Efecto ambiental de partículas rojizas de rencor si el jugador sostiene un báculo con esencia corrupta
+        ItemStack heldStaff = player.getMainHandItem().is(ModItems.BACULO.get()) ? player.getMainHandItem() :
+                (player.getOffhandItem().is(ModItems.BACULO.get()) ? player.getOffhandItem() : ItemStack.EMPTY);
+        if (!heldStaff.isEmpty() && BaculoItem.hasCorruptedEssence(heldStaff)) {
+            if (player.level() instanceof ServerLevel sl) {
+                if (player.tickCount % 8 == 0) {
+                    sl.sendParticles(new DustParticleOptions(0xD91E36, 1.1F), player.getX(), player.getY() + 1.1D, player.getZ(), 2, 0.25D, 0.3D, 0.25D, 0.02D);
+                    sl.sendParticles(ParticleTypes.CRIMSON_SPORE, player.getX(), player.getY() + 1.1D, player.getZ(), 2, 0.2D, 0.25D, 0.2D, 0.01D);
+                }
+                if (player.tickCount % 35 == 0) {
+                    sl.sendParticles(ParticleTypes.SOUL, player.getX(), player.getY() + 1.2D, player.getZ(), 1, 0.15D, 0.2D, 0.15D, 0.01D);
+                }
+                // Mostrar mensaje flotante sobre la barra de acción cada 40 ticks (~2s) mientras sostiene el báculo
+                if (player.tickCount % 40 == 0) {
+                    String kName = BaculoItem.getCorruptedKoboldName(heldStaff);
+                    sendFloatingMessage(player, Component.literal("☠ Esencia de Rencor contenida" + (kName.isEmpty() ? "" : ": " + kName))
+                            .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+                }
+            }
+        }
+
         // Confinamiento en el círculo de duelo si el jugador está retando a una Reina Kobold
         KoboldGirlEntity duelQueen = KoboldGirlEntity.getActivePlayerDuelQueen(player);
         if (duelQueen != null && duelQueen.isAlive() && duelQueen.level() == player.level()) {
@@ -449,7 +554,7 @@ public class BaculoEventHandler {
                     Entity queenEntity = serverLevel.getEntity(session.getQueenUUID());
                     if (queenEntity instanceof KoboldGirlEntity queen && queen.isAlive()) {
                         queen.triggerMagicIdiomaAnimation();
-                        queen.playSound(SoundEvents.VILLAGER_YES, 0.9F, 1.1F);
+                        queen.playSound(ModSounds.KOBOLD_ACCEPT.get(), 0.9F, 1.1F);
                         serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, queen.getX(), queen.getY() + 1.2D, queen.getZ(), 12, 0.4D, 0.4D, 0.4D, 0.05D);
                     }
                 }
@@ -594,6 +699,411 @@ public class BaculoEventHandler {
                 if (Math.sqrt(dx * dx + dz * dz) > barrierRadius) {
                     event.setCanceled(true);
                 }
+            }
+        }
+    }
+
+    // =========================================================================
+    // PURIFICACIÓN DE KOBOLDS REBELDES Y TRANSFERENCIA DE RENCOR
+    // =========================================================================
+
+    private static final Map<UUID, UUID> PURIFIED_KOBOLDS_MAP = new ConcurrentHashMap<>();
+
+    public static boolean isKoboldPurified(UUID koboldUUID) {
+        return koboldUUID != null && PURIFIED_KOBOLDS_MAP.containsKey(koboldUUID);
+    }
+
+    public static void applyPurification(AbstractTribalEntity tribal) {
+        UUID corruptorUUID = PURIFIED_KOBOLDS_MAP.remove(tribal.getUUID());
+        tribal.setRebel(false);
+        tribal.setPurging(false);
+        tribal.removeEffect(MobEffects.WEAKNESS);
+        tribal.removeEffect(MobEffects.SLOWNESS);
+        tribal.heal(tribal.getMaxHealth());
+        tribal.setTarget(null);
+        tribal.setLastHurtByMob(null);
+
+        if (corruptorUUID != null && tribal.level() instanceof ServerLevel sl) {
+            Player player = sl.getServer().getPlayerList().getPlayer(corruptorUUID);
+            if (player != null) {
+                tribal.setOwnerUUID(player.getUUID());
+                String primaryTribe = KoboldGirlEntity.getPlayerPrimaryTribe(player);
+                if (!primaryTribe.isEmpty()) {
+                    tribal.setTribeName(primaryTribe);
+                }
+            }
+        }
+
+        tribal.updateRulerCustomName();
+
+        if (tribal.level() instanceof ServerLevel kLevel) {
+            kLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, tribal.getX(), tribal.getY() + 1.2D, tribal.getZ(), 35, 0.4D, 0.5D, 0.4D, 0.1D);
+            kLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, tribal.getX(), tribal.getY() + 1.2D, tribal.getZ(), 20, 0.4D, 0.5D, 0.4D, 0.05D);
+            kLevel.sendParticles(ParticleTypes.HEART, tribal.getX(), tribal.getY() + 1.3D, tribal.getZ(), 12, 0.3D, 0.4D, 0.3D, 0.05D);
+            kLevel.playSound(null, tribal.getX(), tribal.getY(), tribal.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL, 1.0F, 1.2F);
+            kLevel.playSound(null, tribal.getX(), tribal.getY(), tribal.getZ(), ModSounds.KOBOLD_ACCEPT.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+        }
+    }
+
+    public static void sendFloatingMessage(Player player, Component message) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            serverPlayer.sendSystemMessage(message, true);
+        }
+    }
+
+    public static boolean extractCorruptedEssence(ServerPlayer player, ItemStack staff, AbstractTribalEntity kobold) {
+        if (!kobold.isAlive() || !kobold.isRebel() || kobold.isPurging()) {
+            return false;
+        }
+        if (BaculoItem.hasCorruptedEssence(staff)) {
+            sendFloatingMessage(player, Component.literal("§cEl Báculo ya contiene una Esencia de Rencor"));
+            return false;
+        }
+        if (BaculoItem.hasQueenSoul(staff)) {
+            sendFloatingMessage(player, Component.literal("§cEl Báculo contiene el alma de una Reina"));
+            return false;
+        }
+
+        String koboldName = kobold.getCustomGivenName().isEmpty() ? kobold.getProfession().getDisplayName() : kobold.getCustomGivenName();
+        BaculoItem.setStaffCorruptedEssence(staff, kobold.getUUID(), koboldName);
+
+        kobold.setPurging(true);
+        kobold.setTarget(null);
+        kobold.setLastHurtByMob(null);
+        kobold.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 24000, 2, false, false));
+        kobold.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 24000, 2, false, false));
+
+        if (kobold.level() instanceof ServerLevel sl) {
+            sl.sendParticles(new DustParticleOptions(0xD91E36, 1.4F), kobold.getX(), kobold.getY() + 1.0D, kobold.getZ(), 35, 0.4D, 0.6D, 0.4D, 0.08D);
+            sl.sendParticles(ParticleTypes.SOUL, kobold.getX(), kobold.getY() + 1.0D, kobold.getZ(), 20, 0.3D, 0.5D, 0.3D, 0.04D);
+            sl.sendParticles(ParticleTypes.CRIMSON_SPORE, kobold.getX(), kobold.getY() + 1.0D, kobold.getZ(), 30, 0.4D, 0.6D, 0.4D, 0.05D);
+
+            sl.playSound(null, kobold.getX(), kobold.getY(), kobold.getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.0F, 0.8F);
+            sl.playSound(null, kobold.getX(), kobold.getY(), kobold.getZ(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.4F, 1.6F);
+        }
+
+        sendFloatingMessage(player, Component.literal("☠ Esencia de Rencor contenida: " + koboldName)
+                .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+
+        return true;
+    }
+
+    public static boolean tryTransferCorruptedEssence(ServerPlayer player, ItemStack staff, LivingEntity target, ServerLevel sl) {
+        if (!BaculoItem.hasCorruptedEssence(staff)) return false;
+
+        if (target instanceof Player) {
+            sendFloatingMessage(player, Component.literal("§cNo puedes transferir la corrupción a otro jugador"));
+            return false;
+        }
+
+        if (target instanceof AbstractTribalEntity tribal && (tribal.isOwnedBy(player) || tribal.isPurging())) {
+            sendFloatingMessage(player, Component.literal("§cNo puedes transferir la corrupción a miembros de tu tribu"));
+            return false;
+        }
+
+        if (!target.getPersistentData().getStringOr("CorruptedKoboldUUID", "").isEmpty()) {
+            sendFloatingMessage(player, Component.literal("§cEsta criatura ya se encuentra poseída por el rencor"));
+            return false;
+        }
+
+        UUID koboldUUID = BaculoItem.getCorruptedKoboldUUID(staff);
+        String koboldName = BaculoItem.getCorruptedKoboldName(staff);
+        if (koboldUUID == null) return false;
+
+        // Limpiar esencia del báculo
+        BaculoItem.clearStaffCorruptedEssence(staff);
+
+        // Guardar identificadores persistentes en el huésped
+        target.getPersistentData().putString("CorruptedKoboldUUID", koboldUUID.toString());
+        target.getPersistentData().putString("CorruptedKoboldName", koboldName);
+        target.getPersistentData().putString("CorruptorPlayerUUID", player.getUUID().toString());
+
+        // Atributos del huésped: Vida similar a un Golem de Hierro (100 HP) y Daño base de 4 corazones (8.0 HP)
+        AttributeInstance healthAttr = target.getAttribute(Attributes.MAX_HEALTH);
+        if (healthAttr != null) {
+            healthAttr.setBaseValue(100.0D);
+        }
+        target.setHealth(target.getMaxHealth());
+
+        AttributeInstance attackAttr = target.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attackAttr != null) {
+            attackAttr.setBaseValue(8.0D);
+        }
+
+        // Efectos en el huésped: Resplandor (Glowing) 20 minutos + Velocidad III (amplificador 2)
+        target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 24000, 0, false, false));
+        target.addEffect(new MobEffectInstance(MobEffects.SPEED, 24000, 2, false, true));
+
+        // Asignar al Scoreboard Team "CorruptedHost" con TeamColor.RED para silueta brillante roja
+        try {
+            ServerScoreboard scoreboard = sl.getServer().getScoreboard();
+            PlayerTeam team = scoreboard.getPlayerTeam("CorruptedHost");
+            if (team == null) {
+                team = scoreboard.addPlayerTeam("CorruptedHost");
+            }
+            team.setColor(Optional.of(TeamColor.RED));
+            team.setDisplayName(Component.literal("Poseído por el Rencor"));
+            scoreboard.addPlayerToTeam(target.getScoreboardName(), team);
+        } catch (Exception ignored) {}
+
+        // Renombrar a la criatura
+        target.setCustomName(Component.literal("«Poseído por el Rencor»").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+        target.setCustomNameVisible(true);
+
+        // Volver hostil a la criatura (incluso mobs pacíficos como vacas, ovejas, cerdos, aldeanos)
+        if (target instanceof Mob mob) {
+            mob.setTarget(player);
+            mob.setLastHurtByMob(null);
+
+            if (target instanceof PathfinderMob pathfinderMob) {
+                pathfinderMob.goalSelector.addGoal(0, new MeleeAttackGoal(pathfinderMob, 1.25D, true));
+                pathfinderMob.targetSelector.addGoal(0, new NearestAttackableTargetGoal<>(pathfinderMob, Player.class, true));
+            }
+        }
+
+        // Partículas rojizas de alma y esporas carmesí
+        sl.sendParticles(new DustParticleOptions(0xD91E36, 1.6F), target.getX(), target.getY() + 1.0D, target.getZ(), 45, 0.5D, 0.8D, 0.5D, 0.1D);
+        sl.sendParticles(ParticleTypes.SOUL, target.getX(), target.getY() + 1.0D, target.getZ(), 25, 0.4D, 0.6D, 0.4D, 0.05D);
+        sl.sendParticles(ParticleTypes.CRIMSON_SPORE, target.getX(), target.getY() + 1.0D, target.getZ(), 35, 0.5D, 0.8D, 0.5D, 0.05D);
+
+        sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.ZOMBIE_VILLAGER_CONVERTED, SoundSource.HOSTILE, 1.0F, 0.7F);
+        sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.WITHER_SHOOT, SoundSource.HOSTILE, 0.8F, 0.6F);
+
+        sendFloatingMessage(player, Component.literal("☠ ¡Rencor transferido a " + target.getType().getDescription().getString() + "! Derrótalo para purificar")
+                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+
+        return true;
+    }
+
+    @SubscribeEvent
+    public static void onEntityTick(EntityTickEvent.Post event) {
+        if (event.getEntity().level().isClientSide()) return;
+        if (event.getEntity() instanceof LivingEntity living && living.isAlive()) {
+            String corruptedUUIDStr = living.getPersistentData().getStringOr("CorruptedKoboldUUID", "");
+            if (!corruptedUUIDStr.isEmpty()) {
+                if (living.level() instanceof ServerLevel sl) {
+                    // Partículas rojizas de alma y esporas carmesí
+                    if (living.tickCount % 4 == 0) {
+                        sl.sendParticles(new DustParticleOptions(0xD91E36, 1.2F), living.getX(), living.getY() + living.getBbHeight() * 0.5D, living.getZ(), 3, 0.3D, 0.3D, 0.3D, 0.02D);
+                        sl.sendParticles(ParticleTypes.CRIMSON_SPORE, living.getX(), living.getY() + living.getBbHeight() * 0.5D, living.getZ(), 2, 0.25D, 0.3D, 0.25D, 0.01D);
+                    }
+                    if (living.tickCount % 20 == 0) {
+                        sl.sendParticles(ParticleTypes.SOUL, living.getX(), living.getY() + living.getBbHeight() * 0.5D, living.getZ(), 1, 0.2D, 0.3D, 0.2D, 0.02D);
+                    }
+
+                    // Mantener Resplandor (Glowing) y Velocidad III
+                    if (living.tickCount % 40 == 0) {
+                        if (!living.hasEffect(MobEffects.GLOWING)) {
+                            living.addEffect(new MobEffectInstance(MobEffects.GLOWING, 24000, 0, false, false));
+                        }
+                        if (!living.hasEffect(MobEffects.SPEED)) {
+                            living.addEffect(new MobEffectInstance(MobEffects.SPEED, 24000, 2, false, true));
+                        }
+                    }
+
+                    // IA de agresividad para mobs pacíficos y hostiles por igual
+                    if (living instanceof Mob mob) {
+                        // Impedir pánico / huida de animales pacíficos para que peleen agresivamente
+                        mob.setLastHurtByMob(null);
+
+                        LivingEntity currentTarget = mob.getTarget();
+                        if (currentTarget == null || !currentTarget.isAlive()) {
+                            Player targetPlayer = null;
+                            String corruptorStr = mob.getPersistentData().getStringOr("CorruptorPlayerUUID", "");
+                            if (!corruptorStr.isEmpty()) {
+                                try {
+                                    targetPlayer = sl.getServer().getPlayerList().getPlayer(UUID.fromString(corruptorStr));
+                                } catch (Exception ignored) {}
+                            }
+                            if (targetPlayer == null || !targetPlayer.isAlive() || targetPlayer.level() != mob.level() || mob.distanceToSqr(targetPlayer) > 1024.0D) {
+                                targetPlayer = mob.level().getNearestPlayer(mob, 32.0D);
+                            }
+                            if (targetPlayer != null && targetPlayer.isAlive() && !targetPlayer.isCreative() && !targetPlayer.isSpectator()) {
+                                mob.setTarget(targetPlayer);
+                                currentTarget = targetPlayer;
+                            }
+                        }
+
+                        // Persecución y ataque cuerpo a cuerpo activo
+                        if (currentTarget != null && currentTarget.isAlive()) {
+                            mob.getLookControl().setLookAt(currentTarget, 30.0F, 30.0F);
+                            if (mob.tickCount % 10 == 0 || mob.getNavigation().isDone()) {
+                                mob.getNavigation().moveTo(currentTarget, 1.35D);
+                            }
+
+                            double reachSq = (mob.getBbWidth() * 2.0F * mob.getBbWidth() * 2.0F) + currentTarget.getBbWidth() + 1.8D;
+                            if (mob.distanceToSqr(currentTarget) <= reachSq) {
+                                int lastAttackTick = mob.getPersistentData().getIntOr("CorruptedLastAttackTick", 0);
+                                if (mob.tickCount - lastAttackTick >= 20 || lastAttackTick == 0) {
+                                    mob.getPersistentData().putInt("CorruptedLastAttackTick", mob.tickCount);
+                                    mob.swing(InteractionHand.MAIN_HAND);
+                                    boolean hit = mob.doHurtTarget(sl, currentTarget);
+                                    if (!hit) {
+                                        currentTarget.hurtServer(sl, mob.damageSources().mobAttack(mob), 8.0F);
+                                    }
+                                    mob.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0F, 0.8F);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLivingDeath(LivingDeathEvent event) {
+        if (event.getEntity().level().isClientSide()) return;
+        LivingEntity host = event.getEntity();
+        String corruptedUUIDStr = host.getPersistentData().getStringOr("CorruptedKoboldUUID", "");
+        if (!corruptedUUIDStr.isEmpty()) {
+            host.getPersistentData().putBoolean("WasCorruptedHost", true);
+            UUID koboldUUID;
+            try {
+                koboldUUID = UUID.fromString(corruptedUUIDStr);
+            } catch (IllegalArgumentException e) {
+                return;
+            }
+
+            String corruptorPlayerStr = host.getPersistentData().getStringOr("CorruptorPlayerUUID", "");
+            UUID corruptorUUID = null;
+            if (!corruptorPlayerStr.isEmpty()) {
+                try {
+                    corruptorUUID = UUID.fromString(corruptorPlayerStr);
+                } catch (IllegalArgumentException ignored) {}
+            }
+
+            String koboldName = host.getPersistentData().getStringOr("CorruptedKoboldName", "La súbdita");
+
+            if (host.level() instanceof ServerLevel sl) {
+                // Remover del scoreboard team
+                try {
+                    ServerScoreboard scoreboard = sl.getServer().getScoreboard();
+                    PlayerTeam team = scoreboard.getPlayerTeam("CorruptedHost");
+                    if (team != null) {
+                        scoreboard.removePlayerFromTeam(host.getScoreboardName(), team);
+                    }
+                } catch (Exception ignored) {}
+
+                // Partículas y sonido de liberación en el lugar de la muerte del huésped
+                sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, host.getX(), host.getY() + 1.0D, host.getZ(), 45, 0.5D, 0.6D, 0.5D, 0.15D);
+                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, host.getX(), host.getY() + 1.0D, host.getZ(), 25, 0.4D, 0.5D, 0.4D, 0.05D);
+                sl.playSound(null, host.getX(), host.getY(), host.getZ(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.8F, 1.2F);
+
+                // Registrar en el mapa de purificadas
+                if (corruptorUUID != null) {
+                    PURIFIED_KOBOLDS_MAP.put(koboldUUID, corruptorUUID);
+                }
+
+                // Buscar la Kobold en todos los mundos del servidor
+                Entity koboldEntity = null;
+                for (ServerLevel level : sl.getServer().getAllLevels()) {
+                    koboldEntity = level.getEntity(koboldUUID);
+                    if (koboldEntity != null) break;
+                }
+
+                if (koboldEntity instanceof AbstractTribalEntity tribal && tribal.isAlive()) {
+                    applyPurification(tribal);
+                }
+
+                if (corruptorUUID != null) {
+                    Player player = sl.getServer().getPlayerList().getPlayer(corruptorUUID);
+                    if (player != null) {
+                        sendFloatingMessage(player, Component.literal("✨ ¡Rencor purificado! " + koboldName + " ahora es leal a tu causa")
+                                .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
+                        player.playSound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.9F, 1.2F);
+                    }
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLivingDrops(LivingDropsEvent event) {
+        if (event.getEntity().level().isClientSide()) return;
+        LivingEntity host = event.getEntity();
+        String corruptedUUIDStr = host.getPersistentData().getStringOr("CorruptedKoboldUUID", "");
+        boolean wasCorrupted = !corruptedUUIDStr.isEmpty() || host.getPersistentData().getBooleanOr("WasCorruptedHost", false);
+        if (!wasCorrupted) return;
+
+        // Determinar el nivel de Botín (Looting) del atacante
+        int lootingLevel = 0;
+        Entity attackerEntity = event.getSource().getEntity();
+        if (attackerEntity == null) {
+            attackerEntity = event.getSource().getDirectEntity();
+        }
+        if (attackerEntity instanceof LivingEntity livingAttacker) {
+            Optional<Holder.Reference<Enchantment>> lootingHolder = livingAttacker.level().registryAccess()
+                    .lookup(Registries.ENCHANTMENT)
+                    .flatMap(reg -> reg.get(Enchantments.LOOTING));
+            if (lootingHolder.isPresent()) {
+                lootingLevel = EnchantmentHelper.getEnchantmentLevel(lootingHolder.get(), livingAttacker);
+            }
+        }
+
+        // Multiplicador: 4 base + 1 por cada nivel del encantamiento Botín
+        int multiplier = 4 + lootingLevel;
+
+        // Si el mob no arrojó ningún ítem de manera natural (como aldeanos, murciélagos, etc.),
+        // generar una recompensa base de esmeraldas para que la batalla siempre sea gratificante
+        if (event.getDrops().isEmpty()) {
+            ItemStack baseReward = new ItemStack(Items.EMERALD, Math.min(multiplier, 64));
+            ItemEntity rewardDrop = new ItemEntity(
+                    host.level(),
+                    host.getX(), host.getY() + 0.5D, host.getZ(),
+                    baseReward
+            );
+            rewardDrop.setDefaultPickUpDelay();
+            try {
+                event.getDrops().add(rewardDrop);
+            } catch (UnsupportedOperationException e) {
+                host.level().addFreshEntity(rewardDrop);
+            }
+        }
+
+        List<ItemEntity> extraDrops = new ArrayList<>();
+        for (ItemEntity drop : event.getDrops()) {
+            ItemStack stack = drop.getItem();
+            if (stack.isEmpty()) continue;
+
+            int originalCount = stack.getCount();
+            int totalCount = originalCount * multiplier;
+            int maxStack = stack.getMaxStackSize();
+
+            if (totalCount <= maxStack) {
+                stack.setCount(totalCount);
+            } else {
+                stack.setCount(maxStack);
+                int remaining = totalCount - maxStack;
+                while (remaining > 0) {
+                    int countToAdd = Math.min(remaining, maxStack);
+                    ItemStack extraStack = stack.copyWithCount(countToAdd);
+                    ItemEntity extraEntity = new ItemEntity(
+                            host.level(),
+                            drop.getX(), drop.getY(), drop.getZ(),
+                            extraStack
+                    );
+                    extraEntity.setDefaultPickUpDelay();
+                    extraDrops.add(extraEntity);
+                    remaining -= countToAdd;
+                }
+            }
+        }
+
+        try {
+            event.getDrops().addAll(extraDrops);
+        } catch (UnsupportedOperationException e) {
+            for (ItemEntity extra : extraDrops) {
+                host.level().addFreshEntity(extra);
+            }
+        }
+
+        // Mensaje flotante al jugador sobre la barra de acción (evita saturar el chat)
+        if (attackerEntity instanceof Player player) {
+            sendFloatingMessage(player, Component.literal("💎 ¡Botín Purificado x" + multiplier + "!" + (lootingLevel > 0 ? " [Botín " + lootingLevel + "]" : ""))
+                    .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
+            if (host.level() instanceof ServerLevel sl) {
+                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, host.getX(), host.getY() + 0.8D, host.getZ(), 16, 0.4D, 0.4D, 0.4D, 0.05D);
             }
         }
     }

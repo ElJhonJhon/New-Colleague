@@ -66,7 +66,7 @@ public class PickupGroundItemGoal extends Goal {
                 priority = 80.0D;
             } else if (this.mob.getProfession() == KoboldProfession.GUARD && (KoboldGirlEntity.isShield(stack) || KoboldGirlEntity.isWeapon(stack))) {
                 priority = 80.0D;
-            } else if (this.mob.getProfession() == KoboldProfession.CARPENTER && (stack.is(ItemTags.LOGS) || stack.is(ItemTags.PLANKS) || stack.is(ItemTags.SAPLINGS) || stack.is(Items.STICK))) {
+            } else if (this.mob.getProfession() == KoboldProfession.CARPENTER && (KoboldGirlEntity.isAxe(stack) || stack.is(ItemTags.LOGS) || stack.is(ItemTags.PLANKS) || stack.is(ItemTags.SAPLINGS) || stack.is(Items.STICK))) {
                 priority = 80.0D;
             } else if (this.mob.getProfession() == KoboldProfession.MINER && (KoboldGirlEntity.isMineralOrResource(stack) || stack.is(ItemTags.STONE_CRAFTING_MATERIALS) || stack.is(ItemTags.DIRT) || stack.is(Items.COBBLESTONE) || stack.is(Items.DIRT))) {
                 priority = 80.0D;

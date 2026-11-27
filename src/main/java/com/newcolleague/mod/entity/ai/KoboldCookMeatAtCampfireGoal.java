@@ -94,6 +94,9 @@ public class KoboldCookMeatAtCampfireGoal extends MoveToBlockGoal {
         if (this.isReachedTarget()) {
             this.kobold.getLookControl().setLookAt(this.blockPos.getX() + 0.5D, this.blockPos.getY() + 0.5D, this.blockPos.getZ() + 0.5D);
             this.cookingTicks++;
+            if (this.cookingTicks % 15 == 1) {
+                this.kobold.triggerActionAnimation();
+            }
 
             if (this.kobold.level() instanceof ServerLevel serverLevel) {
                 if (this.cookingTicks % 5 == 0) {
@@ -101,9 +104,16 @@ public class KoboldCookMeatAtCampfireGoal extends MoveToBlockGoal {
                             this.blockPos.getX() + 0.5D, this.blockPos.getY() + 0.5D, this.blockPos.getZ() + 0.5D,
                             2, 0.1D, 0.2D, 0.1D, 0.02D);
                 }
-                if (this.cookingTicks >= 25) {
+                int requiredTicks = switch (this.kobold.getProfessionTier()) {
+                    case 4 -> 10;
+                    case 3 -> 15;
+                    case 2 -> 20;
+                    default -> 25;
+                };
+                if (this.cookingTicks >= requiredTicks) {
                     this.cookingTicks = 0;
                     if (this.kobold.cookOneRawMeat()) {
+                        this.kobold.addTribeProsperity(1);
                         serverLevel.playSound(null, this.blockPos, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS, 1.0F, 1.0F);
                         serverLevel.sendParticles(ParticleTypes.FLAME,
                                 this.blockPos.getX() + 0.5D, this.blockPos.getY() + 0.6D, this.blockPos.getZ() + 0.5D,

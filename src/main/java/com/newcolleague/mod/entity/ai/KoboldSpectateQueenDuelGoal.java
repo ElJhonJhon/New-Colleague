@@ -59,7 +59,8 @@ public class KoboldSpectateQueenDuelGoal extends Goal {
         if (this.mob.isUsingItem()) {
             this.mob.stopUsingItem();
         }
-        this.mob.unequipHands();
+        // Mantener equipadas sus herramientas, armas o escudos durante todo el duelo
+        this.mob.autoEquipWeaponsAndShield();
         this.repathTimer = 0;
     }
 
@@ -86,8 +87,9 @@ public class KoboldSpectateQueenDuelGoal extends Goal {
         }
         this.mob.setSpectatingDuel(true);
 
-        if (!this.mob.getMainHandItem().isEmpty() || !this.mob.getOffhandItem().isEmpty()) {
-            this.mob.unequipHands();
+        // Mantener sus armas, herramientas o escudo equipados de forma continua
+        if (this.mob.getMainHandItem().isEmpty()) {
+            this.mob.autoEquipWeaponsAndShield();
         }
         if (this.mob.getTarget() != null) {
             this.mob.setTarget(null);

@@ -1,6 +1,7 @@
 package com.newcolleague.mod.entity.ai;
 
 import com.newcolleague.mod.entity.KoboldGirlEntity;
+import com.newcolleague.mod.entity.AbstractTribalEntity.KoboldProfession;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -29,6 +30,10 @@ public class ShareResourcesGoal extends Goal {
     @Override
     public boolean canUse() {
         if (this.mob.isSleeping()) {
+            return false;
+        }
+        // En horario de trabajo, las súbditas con profesión están enfocadas en su oficio
+        if (this.mob.getProfession() != KoboldProfession.NONE && this.mob.isWorkScheduleTime()) {
             return false;
         }
         if (this.cooldown > 0) {
@@ -80,6 +85,9 @@ public class ShareResourcesGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
+        if (this.mob.getProfession() != KoboldProfession.NONE && this.mob.isWorkScheduleTime()) {
+            return false;
+        }
         return !this.mob.isSleeping()
                 && this.targetKobold != null
                 && this.targetKobold.isAlive()

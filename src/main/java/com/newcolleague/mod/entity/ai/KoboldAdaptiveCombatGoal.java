@@ -17,6 +17,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.projectile.EvokerFangs;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
@@ -31,9 +34,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion;
+import net.minecraft.world.item.alchemy.PotionContents;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Meta: Combate Adaptable según el arma equipada (o Magia Pura para la Reina)
@@ -56,6 +63,9 @@ public class KoboldAdaptiveCombatGoal extends Goal {
     private int queenRegenCooldown = 0;
     private int queenFireballBurstRemaining = 0;
     private int queenFireballBurstInterval = 0;
+
+    // Cooldown táctico de lanzamiento de pociones de la Alquimista
+    private int alchemistPotionCooldown = 0;
 
     public KoboldAdaptiveCombatGoal(KoboldGirlEntity mob) {
         this.mob = mob;
@@ -105,8 +115,8 @@ public class KoboldAdaptiveCombatGoal extends Goal {
         this.queenFireballBurstInterval = 0;
 
         LivingEntity target = this.mob.getTarget();
-        if (this.mob.isAnyQueen()) {
-            this.mob.unequipHands(); // La reina combate exclusivamente con magia pura
+        if (this.mob.isMagicUser()) {
+            this.mob.unequipHands(); // La reina y la hechicera combaten exclusivamente con magia pura
         } else if (target instanceof Animal) {
             this.mob.equipForCombat(false); // Caza de animales: solo arma, sin escudo
         } else {
@@ -154,6 +164,11 @@ public class KoboldAdaptiveCombatGoal extends Goal {
             return;
         }
 
+        if (this.mob.isEating()) {
+            this.mob.getNavigation().stop();
+            return;
+        }
+
         this.mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
         if (this.mob.isMagicUser() || (isRangedWeapon(this.mob.getMainHandItem()) && this.mob.hasArrows())) {
             this.faceTargetDirectly(target);
@@ -170,9 +185,15 @@ public class KoboldAdaptiveCombatGoal extends Goal {
             return;
         }
 
-        // Uso defensivo del escudo si está amenazada por un enemigo no animal
+        // Si es Alquimista: Comprobación de apoyo táctico arrojadizo (Curación a aliadas críticas o "La Peste" a enemigos)
+        if (this.mob.getProfession() == KoboldProfession.ALCHEMIST) {
+            this.tickAlchemistCombatSupport(target, dist);
+        }
+
+        // Uso defensivo del escudo si está amenazada por un enemigo no animal o Creeper a punto de explotar
         if (!(target instanceof Animal) && KoboldGirlEntity.isShield(this.mob.getOffhandItem())) {
-            if (dist <= 3.5D && this.attackCooldown > 4) {
+            boolean isCreeperThreat = target instanceof Creeper creeper && (creeper.isIgnited() || creeper.getSwellDir() > 0 || dist <= 5.0D);
+            if ((dist <= 3.5D && this.attackCooldown > 4) || isCreeperThreat) {
                 if (!this.mob.isUsingItem()) {
                     this.mob.startUsingItem(InteractionHand.OFF_HAND);
                 }
@@ -198,10 +219,14 @@ public class KoboldAdaptiveCombatGoal extends Goal {
             }
             if (isMace(held)) {
                 this.tickMaceTactic(target, dist);
+            } else if (isTrident(held)) {
+                this.tickTridentTactic(target, dist, held);
             } else if (isSpear(held)) {
                 this.tickSpearTactic(target, dist);
+            } else if (held.is(ItemTags.AXES)) {
+                this.tickAxeTactic(target, dist, held);
             } else {
-                this.tickDefaultMeleeTactic(target, dist, held);
+                this.tickSwordTactic(target, dist, held);
             }
         }
     }
@@ -213,12 +238,75 @@ public class KoboldAdaptiveCombatGoal extends Goal {
         boolean canSee = this.mob.hasLineOfSight(target);
         boolean obstructed = this.isLineOfFireObstructed(target);
         boolean isCrossbow = held.getItem() instanceof CrossbowItem;
+        boolean isCreeper = target instanceof Creeper;
+        Creeper creeper = isCreeper ? (Creeper) target : null;
+        boolean creeperPrimed = creeper != null && (creeper.isIgnited() || creeper.getSwellDir() > 0);
+
         // Sincronización exacta con la animación bowattack (duración 1.29s = 26 ticks; tensión máxima a 0.96s = 19 ticks)
         int releaseTick = isCrossbow ? 22 : 19;
         int animEndTick = isCrossbow ? 28 : 26;
 
         // Manejo de movimiento táctico: retroceso encarando, strafing y búsqueda activa de ángulo despejado
-        if (obstructed) {
+        if (isCreeper) {
+            // ==================== TÁCTICA ESPECIALIZADA ANTI-CREEPER A DISTANCIA ====================
+            // Distancia de seguridad obligatoria: 10 a 18 bloques. NUNCA acercarse a un Creeper.
+            this.mob.getNavigation().stop();
+            this.faceTargetDirectly(target);
+
+            this.strafeChangeTimer++;
+            if (this.strafeChangeTimer > 25) {
+                this.strafeClockwise = !this.strafeClockwise;
+                this.strafeChangeTimer = 0;
+            }
+            if (this.mob.horizontalCollision) {
+                this.strafeClockwise = !this.strafeClockwise;
+            }
+
+            if (creeperPrimed || dist < 10.0D) {
+                // Zona Crítica de Peligro: Retroceso de emergencia a máxima velocidad encarando al Creeper
+                float sideSpeed = this.strafeClockwise ? 0.35F : -0.35F;
+                if (this.mob.horizontalCollision) {
+                    sideSpeed = this.strafeClockwise ? 1.0F : -1.0F;
+                }
+                this.mob.getMoveControl().strafe(-1.0F, sideSpeed);
+
+                // Si está en radio inminente de explosión (< 6.0 bloques o hinchándose), salto evasivo hacia atrás
+                if ((creeperPrimed || dist < 6.0D) && this.mob.onGround()) {
+                    double dx = target.getX() - this.mob.getX();
+                    double dz = target.getZ() - this.mob.getZ();
+                    double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
+                    this.mob.setDeltaMovement((-dx / hDist) * 0.48D, 0.28D, (-dz / hDist) * 0.48D);
+                    this.mob.hurtMarked = true;
+                }
+
+                // Si el Creeper se infla a quemarropa (< 4.5 bloques), cancelar tensado del arco y huir de inmediato
+                if (creeperPrimed && dist < 4.5D && this.rangedChargeTicks > 0) {
+                    if (this.mob.isUsingItem()) {
+                        this.mob.stopUsingItem();
+                    }
+                    this.mob.stopTriggeredAnim("attack", "bowattack");
+                    this.rangedChargeTicks = 0;
+                    this.heldBowObstructedTicks = 0;
+                    this.attackCooldown = 12;
+                }
+            } else if (dist <= 16.0D) {
+                // Zona Óptima de Disparo (10 a 16 bloques): Kiting constante hacia atrás
+                // Como el Creeper camina frontalmente hacia ella, la Kobold retrocede continuamente
+                // a velocidad controlada (-0.65F) mientras apunta y dispara, manteniendo siempre la brecha segura.
+                float sideSpeed = this.strafeClockwise ? 0.45F : -0.45F;
+                if (obstructed) {
+                    sideSpeed = this.strafeClockwise ? 0.85F : -0.85F;
+                }
+                this.mob.getMoveControl().strafe(-0.65F, sideSpeed);
+            } else if (dist <= 20.0D) {
+                // Zona de Contención (16 a 20 bloques): Mantener distancia lateral y disparar
+                this.mob.getMoveControl().strafe(0.0F, this.strafeClockwise ? 0.6F : -0.6F);
+            } else {
+                // Solo si el Creeper está a más de 20 bloques, avanzar con cautela manteniendo la guardia
+                this.mob.getNavigation().moveTo(target, 1.15D);
+                this.faceTargetDirectly(target);
+            }
+        } else if (obstructed) {
             this.obstructedAngleTimer++;
             if (this.obstructedAngleTimer > 12 && this.obstructedAngleTimer % 12 == 0) {
                 this.strafeClockwise = !this.strafeClockwise;
@@ -237,7 +325,11 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                 this.mob.getMoveControl().strafe(-0.75F, this.strafeClockwise ? 0.35F : -0.35F);
             } else if (dist > 14.0D) {
                 // Avanzar hacia el objetivo encarando
-                this.mob.getNavigation().moveTo(target, 1.25D);
+                double moveSpeed = 1.25D;
+                if (this.mob.getProfession() == KoboldProfession.HUNTER && this.mob.getProfessionTier() >= 3 && target instanceof Animal) {
+                    moveSpeed += 0.15D;
+                }
+                this.mob.getNavigation().moveTo(target, moveSpeed);
                 this.faceTargetDirectly(target);
             } else {
                 // Distancia óptima (6 a 14 bloques): Strafing evasivo
@@ -302,10 +394,41 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                     arrowStack = new ItemStack(Items.ARROW);
                 }
                 Arrow arrow = new Arrow(this.mob.level(), this.mob, arrowStack, held);
-                if (this.mob.getProfession() == KoboldProfession.VIGILANT) {
-                    arrow.setBaseDamage(2.0D * 1.05D);
+                if (this.mob.getProfession() == KoboldProfession.HUNTER) {
+                    int tier = this.mob.getProfessionTier();
+                    double mult = switch (tier) {
+                        case 4 -> 1.50D;
+                        case 3 -> 1.30D;
+                        case 2 -> 1.15D;
+                        default -> 1.0D;
+                    };
+                    arrow.setBaseDamage(2.0D * mult);
                     arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
+                } else if (this.mob.getProfession() == KoboldProfession.VIGILANT) {
+                    int tier = this.mob.getProfessionTier();
+                    double mult = switch (tier) {
+                        case 4 -> 1.70D;
+                        case 3 -> 1.40D;
+                        case 2 -> 1.20D;
+                        default -> 1.05D;
+                    };
+                    if (tier >= 4 && this.mob.getRandom().nextFloat() < 0.30F) {
+                        mult *= 1.5D;
+                        arrow.setCritArrow(true);
+                    }
+                    if (tier >= 3 && (target instanceof Enemy || target instanceof Monster)) {
+                        arrow.igniteForSeconds(5.0F);
+                    }
+                    arrow.setBaseDamage(2.0D * mult);
+                    arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
+
+                    if (target.distanceToSqr(this.mob) > 256.0D) {
+                        this.mob.addProfessionXP(4);
+                    } else {
+                        this.mob.addProfessionXP(2);
+                    }
                 }
+                this.mob.damageRangedWeapon(1);
                 double dx = target.getX() - this.mob.getX();
                 double dy = target.getY(0.33D) - arrow.getY();
                 double dz = target.getZ() - this.mob.getZ();
@@ -325,7 +448,17 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                 // Fin completo de la animación (1.29s / tick 26) -> Reinicio del ciclo y enfriamiento
                 this.rangedChargeTicks = 0;
                 this.heldBowObstructedTicks = 0;
-                this.attackCooldown = isCrossbow ? 25 : 18;
+                if (this.mob.getProfession() == KoboldProfession.VIGILANT) {
+                    int tier = this.mob.getProfessionTier();
+                    this.attackCooldown = switch (tier) {
+                        case 4 -> isCrossbow ? 13 : 9;
+                        case 3 -> isCrossbow ? 17 : 12;
+                        case 2 -> isCrossbow ? 21 : 15;
+                        default -> isCrossbow ? 25 : 18;
+                    };
+                } else {
+                    this.attackCooldown = isCrossbow ? 25 : 18;
+                }
 
                 // Si se quedó sin flechas, cambiar de arma de inmediato
                 if (!this.mob.hasArrows()) {
@@ -344,6 +477,25 @@ public class KoboldAdaptiveCombatGoal extends Goal {
 
     // --- Táctica de Mazo (Salto aéreo y Smash Attack de impacto) ---
     private void tickMaceTactic(LivingEntity target, double dist) {
+        boolean isCreeper = target instanceof Creeper;
+        Creeper creeper = isCreeper ? (Creeper) target : null;
+        boolean creeperPrimed = creeper != null && (creeper.isIgnited() || creeper.getSwellDir() > 0);
+
+        // Retroceso de precaución contra Creepers hinchándose o durante cooldown
+        if (isCreeper && (creeperPrimed || (dist < 4.0D && this.attackCooldown > 0))) {
+            this.mob.getNavigation().stop();
+            this.faceTargetDirectly(target);
+            this.mob.getMoveControl().strafe(-1.0F, this.strafeClockwise ? 0.35F : -0.35F);
+            if (creeperPrimed && dist < 5.0D && this.mob.onGround()) {
+                double dx = target.getX() - this.mob.getX();
+                double dz = target.getZ() - this.mob.getZ();
+                double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
+                this.mob.setDeltaMovement((-dx / hDist) * 0.5D, 0.28D, (-dz / hDist) * 0.5D);
+                this.mob.hurtMarked = true;
+            }
+            return;
+        }
+
         // Salto acrobático de Mazo desde 4 a 7.5 bloques en el suelo
         if (dist >= 4.0D && dist <= 7.5D && this.mob.onGround() && this.leapCooldown <= 0) {
             double dx = target.getX() - this.mob.getX();
@@ -393,6 +545,14 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                         other.knockback(0.7D, -kx, -kz, this.mob.damageSources().mace(this.mob), 1.0F);
                     }
 
+                    if (isCreeper) {
+                        double dx = target.getX() - this.mob.getX();
+                        double dz = target.getZ() - this.mob.getZ();
+                        double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
+                        this.mob.setDeltaMovement((-dx / hDist) * 0.55D, 0.28D, (-dz / hDist) * 0.55D);
+                        this.mob.hurtMarked = true;
+                    }
+
                     this.mob.resetFallDistance();
                     this.isLeapingForSmash = false;
                     this.attackCooldown = 22;
@@ -414,6 +574,13 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                     if (wasAlive && (!target.isAlive() || target.getHealth() <= 0.0F)) {
                         this.mob.onSlainTargetDrops(serverLevel, target);
                     }
+                    if (isCreeper) {
+                        double dx = target.getX() - this.mob.getX();
+                        double dz = target.getZ() - this.mob.getZ();
+                        double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
+                        this.mob.setDeltaMovement((-dx / hDist) * 0.5D, 0.25D, (-dz / hDist) * 0.5D);
+                        this.mob.hurtMarked = true;
+                    }
                     this.attackCooldown = 20;
                 }
             }
@@ -422,6 +589,24 @@ public class KoboldAdaptiveCombatGoal extends Goal {
 
     // --- Táctica de Lanza / Arma Cinética / Tridente (Rango extendido y Spacing) ---
     private void tickSpearTactic(LivingEntity target, double dist) {
+        boolean isCreeper = target instanceof Creeper;
+        Creeper creeper = isCreeper ? (Creeper) target : null;
+        boolean creeperPrimed = creeper != null && (creeper.isIgnited() || creeper.getSwellDir() > 0);
+
+        if (isCreeper && (creeperPrimed || (dist < 4.0D && this.attackCooldown > 0))) {
+            this.mob.getNavigation().stop();
+            this.faceTargetDirectly(target);
+            this.mob.getMoveControl().strafe(-1.0F, this.strafeClockwise ? 0.35F : -0.35F);
+            if (creeperPrimed && dist < 5.0D && this.mob.onGround()) {
+                double dx = target.getX() - this.mob.getX();
+                double dz = target.getZ() - this.mob.getZ();
+                double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
+                this.mob.setDeltaMovement((-dx / hDist) * 0.5D, 0.28D, (-dz / hDist) * 0.5D);
+                this.mob.hurtMarked = true;
+            }
+            return;
+        }
+
         this.mob.getNavigation().moveTo(target, 1.35D);
 
         // Ataque con rango extendido de hasta 3.8 bloques
@@ -445,16 +630,39 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                 double dx = target.getX() - this.mob.getX();
                 double dz = target.getZ() - this.mob.getZ();
                 double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
-                this.mob.setDeltaMovement((-dx / hDist) * 0.35D, 0.22D, (-dz / hDist) * 0.35D);
+                double retreatFactor = isCreeper ? 0.55D : 0.35D;
+                this.mob.setDeltaMovement((-dx / hDist) * retreatFactor, 0.24D, (-dz / hDist) * retreatFactor);
                 this.mob.hurtMarked = true;
                 this.attackCooldown = 22;
             }
         }
     }
 
-    // --- Táctica Cuerpo a Cuerpo por defecto (Espadas, Hachas, Puños) ---
-    private void tickDefaultMeleeTactic(LivingEntity target, double dist, ItemStack held) {
-        this.mob.getNavigation().moveTo(target, 1.35D);
+    // --- Táctica de Hacha (Rompe-Líneas / Vanguardia Pesada) ---
+    private void tickAxeTactic(LivingEntity target, double dist, ItemStack held) {
+        boolean isCreeper = target instanceof Creeper;
+        Creeper creeper = isCreeper ? (Creeper) target : null;
+        boolean creeperPrimed = creeper != null && (creeper.isIgnited() || creeper.getSwellDir() > 0);
+
+        if (isCreeper && (creeperPrimed || (dist < 3.8D && this.attackCooldown > 0))) {
+            this.mob.getNavigation().stop();
+            this.faceTargetDirectly(target);
+            this.mob.getMoveControl().strafe(-1.0F, this.strafeClockwise ? 0.35F : -0.35F);
+            if (creeperPrimed && dist < 5.0D && this.mob.onGround()) {
+                double dx = target.getX() - this.mob.getX();
+                double dz = target.getZ() - this.mob.getZ();
+                double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
+                this.mob.setDeltaMovement((-dx / hDist) * 0.5D, 0.28D, (-dz / hDist) * 0.5D);
+                this.mob.hurtMarked = true;
+            }
+            return;
+        }
+
+        double meleeSpeed = 1.35D;
+        if (this.mob.getProfession() == KoboldProfession.HUNTER && this.mob.getProfessionTier() >= 3 && target instanceof Animal) {
+            meleeSpeed += 0.15D;
+        }
+        this.mob.getNavigation().moveTo(target, meleeSpeed);
 
         if (dist <= 2.2D && this.attackCooldown <= 0) {
             if (this.mob.level() instanceof ServerLevel serverLevel) {
@@ -467,49 +675,206 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                 if (wasAlive && (!target.isAlive() || target.getHealth() <= 0.0F)) {
                     this.mob.onSlainTargetDrops(serverLevel, target);
                 }
-                if (held.is(ItemTags.AXES)) {
-                    this.attackCooldown = 28;
-                    double kx = target.getX() - this.mob.getX();
-                    double kz = target.getZ() - this.mob.getZ();
-                    target.knockback(0.4D, -kx, -kz, this.mob.damageSources().mobAttack(this.mob), 1.0F);
-                } else {
-                    this.attackCooldown = 18;
-                    serverLevel.playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(),
-                            SoundEvents.PLAYER_ATTACK_SWEEP, this.mob.getSoundSource(), 0.8F, 1.0F);
+                this.mob.damageAxe(1);
+                this.attackCooldown = 24;
+
+                double kx = target.getX() - this.mob.getX();
+                double kz = target.getZ() - this.mob.getZ();
+                target.knockback(0.55D, -kx, -kz, this.mob.damageSources().mobAttack(this.mob), 1.0F);
+
+                if (isCreeper) {
+                    double dx = target.getX() - this.mob.getX();
+                    double dz = target.getZ() - this.mob.getZ();
+                    double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
+                    this.mob.setDeltaMovement((-dx / hDist) * 0.5D, 0.25D, (-dz / hDist) * 0.5D);
+                    this.mob.hurtMarked = true;
                 }
             }
         }
     }
 
-    // --- Táctica de Magia Pura de la Reina (Exhalar Fuego Blaze, Colmillos de Evocador, Rayos de Guardián, Absorción III y Regeneración II) ---
+    // --- Táctica de Espada (Duelista / Infantería Ligera con Barrido de Área) ---
+    private void tickSwordTactic(LivingEntity target, double dist, ItemStack held) {
+        boolean isCreeper = target instanceof Creeper;
+        Creeper creeper = isCreeper ? (Creeper) target : null;
+        boolean creeperPrimed = creeper != null && (creeper.isIgnited() || creeper.getSwellDir() > 0);
+
+        if (isCreeper && (creeperPrimed || (dist < 3.8D && this.attackCooldown > 0))) {
+            this.mob.getNavigation().stop();
+            this.faceTargetDirectly(target);
+            this.mob.getMoveControl().strafe(-1.0F, this.strafeClockwise ? 0.35F : -0.35F);
+            if (creeperPrimed && dist < 5.0D && this.mob.onGround()) {
+                double dx = target.getX() - this.mob.getX();
+                double dz = target.getZ() - this.mob.getZ();
+                double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
+                this.mob.setDeltaMovement((-dx / hDist) * 0.5D, 0.28D, (-dz / hDist) * 0.5D);
+                this.mob.hurtMarked = true;
+            }
+            return;
+        }
+
+        double meleeSpeed = 1.35D;
+        if (this.mob.getProfession() == KoboldProfession.HUNTER && this.mob.getProfessionTier() >= 3 && target instanceof Animal) {
+            meleeSpeed += 0.15D;
+        }
+        this.mob.getNavigation().moveTo(target, meleeSpeed);
+
+        if (dist <= 2.2D && this.attackCooldown <= 0) {
+            if (this.mob.level() instanceof ServerLevel serverLevel) {
+                if (this.mob.isUsingItem()) {
+                    this.mob.stopUsingItem();
+                }
+                boolean wasAlive = target.isAlive();
+                this.mob.swing(InteractionHand.MAIN_HAND);
+                this.mob.doHurtTarget(serverLevel, target);
+                if (wasAlive && (!target.isAlive() || target.getHealth() <= 0.0F)) {
+                    this.mob.onSlainTargetDrops(serverLevel, target);
+                }
+                this.mob.damageMeleeWeapon(1);
+                this.attackCooldown = 15;
+
+                // Ataque de Barrido (Sweep Attack)
+                serverLevel.playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(),
+                        SoundEvents.PLAYER_ATTACK_SWEEP, this.mob.getSoundSource(), 0.9F, 1.0F);
+                serverLevel.sendParticles(ParticleTypes.SWEEP_ATTACK,
+                        target.getX(), target.getY() + 0.9D, target.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+
+                List<LivingEntity> nearby = serverLevel.getEntitiesOfClass(LivingEntity.class,
+                        target.getBoundingBox().inflate(1.8D, 0.5D, 1.8D),
+                        e -> e != this.mob && e != target && !(e instanceof KoboldGirlEntity) && e.isAlive() && !this.mob.isAlliedTo(e));
+                for (LivingEntity other : nearby) {
+                    other.hurtServer(serverLevel, this.mob.damageSources().mobAttack(this.mob), 2.5F);
+                    double sx = other.getX() - this.mob.getX();
+                    double sz = other.getZ() - this.mob.getZ();
+                    other.knockback(0.35D, -sx, -sz, this.mob.damageSources().mobAttack(this.mob), 1.0F);
+                }
+
+                if (isCreeper) {
+                    double dx = target.getX() - this.mob.getX();
+                    double dz = target.getZ() - this.mob.getZ();
+                    double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
+                    this.mob.setDeltaMovement((-dx / hDist) * 0.5D, 0.25D, (-dz / hDist) * 0.5D);
+                    this.mob.hurtMarked = true;
+                }
+            }
+        }
+    }
+
+    // --- Táctica de Tridente (Empaladora Marina / Tempestad) ---
+    private void tickTridentTactic(LivingEntity target, double dist, ItemStack held) {
+        boolean isCreeper = target instanceof Creeper;
+        Creeper creeper = isCreeper ? (Creeper) target : null;
+        boolean creeperPrimed = creeper != null && (creeper.isIgnited() || creeper.getSwellDir() > 0);
+
+        if (isCreeper && (creeperPrimed || (dist < 3.8D && this.attackCooldown > 0))) {
+            this.mob.getNavigation().stop();
+            this.faceTargetDirectly(target);
+            this.mob.getMoveControl().strafe(-1.0F, this.strafeClockwise ? 0.35F : -0.35F);
+            if (creeperPrimed && dist < 5.0D && this.mob.onGround()) {
+                double dx = target.getX() - this.mob.getX();
+                double dz = target.getZ() - this.mob.getZ();
+                double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
+                this.mob.setDeltaMovement((-dx / hDist) * 0.5D, 0.28D, (-dz / hDist) * 0.5D);
+                this.mob.hurtMarked = true;
+            }
+            return;
+        }
+
+        double tridentSpeed = this.mob.isInWaterOrRain() ? 1.55D : 1.35D;
+        this.mob.getNavigation().moveTo(target, tridentSpeed);
+
+        if (dist <= 2.8D && this.attackCooldown <= 0) {
+            if (this.mob.level() instanceof ServerLevel serverLevel) {
+                if (this.mob.isUsingItem()) {
+                    this.mob.stopUsingItem();
+                }
+                boolean wasAlive = target.isAlive();
+                this.mob.swing(InteractionHand.MAIN_HAND);
+                this.mob.doHurtTarget(serverLevel, target);
+                if (wasAlive && (!target.isAlive() || target.getHealth() <= 0.0F)) {
+                    this.mob.onSlainTargetDrops(serverLevel, target);
+                }
+                this.mob.damageMeleeWeapon(1);
+                this.attackCooldown = 18;
+
+                serverLevel.playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(),
+                        SoundEvents.TRIDENT_THROW.value(), this.mob.getSoundSource(), 1.0F, 1.2F);
+
+                if (this.mob.isInWaterOrRain()) {
+                    serverLevel.sendParticles(ParticleTypes.SPLASH,
+                            target.getX(), target.getY() + 0.8D, target.getZ(), 8, 0.2D, 0.2D, 0.2D, 0.05D);
+                }
+
+                if (isCreeper) {
+                    double dx = target.getX() - this.mob.getX();
+                    double dz = target.getZ() - this.mob.getZ();
+                    double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
+                    this.mob.setDeltaMovement((-dx / hDist) * 0.5D, 0.25D, (-dz / hDist) * 0.5D);
+                    this.mob.hurtMarked = true;
+                }
+            }
+        }
+    }
+
+    // --- Táctica de Magia Pura de la Reina y Hechicera (Escalada por Tiers) ---
     private void tickQueenMagicTactic(LivingEntity target, double dist) {
         Level level = this.mob.level();
         if (!(level instanceof ServerLevel serverLevel)) return;
 
-        // 1. GESTIÓN DE BUFFS PROPIOS: Absorción III y Regeneración II
+        boolean isCreeper = target instanceof Creeper;
+        Creeper creeper = isCreeper ? (Creeper) target : null;
+        boolean creeperPrimed = creeper != null && (creeper.isIgnited() || creeper.getSwellDir() > 0);
+
+        boolean isQueen = this.mob.isAnyQueen();
+        int magicTier = isQueen
+                ? (this.mob.getVillageTier() != null ? this.mob.getVillageTier().getLevel() : 1)
+                : this.mob.getProfessionTier();
+
+        // 1. GESTIÓN DE BUFFS PROPIOS Y AURAS EN COMBATE
         if (this.queenAbsorptionCooldown > 0) this.queenAbsorptionCooldown--;
         if (this.queenRegenCooldown > 0) this.queenRegenCooldown--;
 
-        // Absorción III (+12 HP dorados / 6 corazones dorados)
-        if (this.queenAbsorptionCooldown <= 0 && !this.mob.hasEffect(MobEffects.ABSORPTION)) {
-            this.mob.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 600, 2, false, true)); // 30s, Nivel 3 (amp 2)
-            this.queenAbsorptionCooldown = 400; // 20s cooldown
-            serverLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
-                    this.mob.getX(), this.mob.getY() + 1.0D, this.mob.getZ(),
-                    24, 0.4D, 0.5D, 0.4D, 0.15D);
-            serverLevel.playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(),
-                    SoundEvents.EVOKER_CAST_SPELL, this.mob.getSoundSource(), 1.0F, 1.2F);
+        if (magicTier >= 2) {
+            // Absorción escalada: T2 = +4 HP (amp 0), T3 = +8 HP (amp 1), T4 = +12/+16 HP (amp 2/3)
+            if (this.queenAbsorptionCooldown <= 0 && !this.mob.hasEffect(MobEffects.ABSORPTION)) {
+                int amp = magicTier >= 4 ? (isQueen ? 3 : 2) : (magicTier == 3 ? 1 : 0);
+                this.mob.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 600, amp, false, true));
+                this.queenAbsorptionCooldown = magicTier >= 4 ? 300 : (magicTier == 3 ? 400 : 500);
+                serverLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
+                        this.mob.getX(), this.mob.getY() + 1.0D, this.mob.getZ(),
+                        20, 0.4D, 0.5D, 0.4D, 0.15D);
+                serverLevel.playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(),
+                        SoundEvents.EVOKER_CAST_SPELL, this.mob.getSoundSource(), 1.0F, 1.2F);
+            }
+
+            // Regeneración propia cuando su vida baja del 75%
+            if (this.queenRegenCooldown <= 0 && this.mob.getHealth() < this.mob.getMaxHealth() * 0.75F && !this.mob.hasEffect(MobEffects.REGENERATION)) {
+                int regenAmp = magicTier >= 3 ? 1 : 0;
+                int regenDur = magicTier >= 3 ? 240 : 160;
+                this.mob.addEffect(new MobEffectInstance(MobEffects.REGENERATION, regenDur, regenAmp, false, true));
+                this.queenRegenCooldown = magicTier >= 3 ? 360 : 500;
+                serverLevel.sendParticles(ParticleTypes.HEART,
+                        this.mob.getX(), this.mob.getY() + 1.2D, this.mob.getZ(),
+                        8, 0.3D, 0.4D, 0.3D, 0.05D);
+                serverLevel.playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(),
+                        SoundEvents.BEACON_POWER_SELECT, this.mob.getSoundSource(), 1.0F, 1.4F);
+            }
         }
 
-        // Regeneración II (Cura continua cuando su vida baja del 85%)
-        if (this.queenRegenCooldown <= 0 && this.mob.getHealth() < this.mob.getMaxHealth() * 0.85F && !this.mob.hasEffect(MobEffects.REGENERATION)) {
-            this.mob.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 240, 1, false, true)); // 12s, Nivel 2 (amp 1)
-            this.queenRegenCooldown = 360; // 18s cooldown
-            serverLevel.sendParticles(ParticleTypes.HEART,
-                    this.mob.getX(), this.mob.getY() + 1.2D, this.mob.getZ(),
-                    8, 0.3D, 0.4D, 0.3D, 0.05D);
-            serverLevel.playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(),
-                    SoundEvents.BEACON_POWER_SELECT, this.mob.getSoundSource(), 1.0F, 1.4F);
+        // Aura Arcana / Soberana aliada en combate para maestras Tier 4
+        if (magicTier >= 4 && this.mob.tickCount % 40 == 0) {
+            List<com.newcolleague.mod.entity.AbstractTribalEntity> allies = serverLevel.getEntitiesOfClass(
+                    com.newcolleague.mod.entity.AbstractTribalEntity.class,
+                    this.mob.getBoundingBox().inflate(10.0D),
+                    a -> a != this.mob && a.isAlive() && (Objects.equals(a.getTribeName(), this.mob.getTribeName()) || a.getOwner() == this.mob.getOwner())
+            );
+            for (com.newcolleague.mod.entity.AbstractTribalEntity ally : allies) {
+                ally.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 80, 0, false, false));
+                ally.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 80, 0, false, false));
+            }
+            if (!allies.isEmpty()) {
+                serverLevel.sendParticles(ParticleTypes.ENCHANT, this.mob.getX(), this.mob.getY() + 1.0D, this.mob.getZ(), 6, 0.3D, 0.3D, 0.3D, 0.05D);
+            }
         }
 
         // 2. POSICIONAMIENTO Y MANIOBRA TÁCTICA DE MAGA
@@ -531,6 +896,10 @@ public class KoboldAdaptiveCombatGoal extends Goal {
             // Durante la canalización del rayo de guardián se queda concentrada mirando fijamente al objetivo
             this.mob.getNavigation().stop();
             this.faceTargetDirectly(target);
+            if (isCreeper) {
+                // Retroceder durante la canalización si el Creeper se aproxima
+                this.mob.getMoveControl().strafe(dist < 12.0D ? -0.85F : -0.4F, this.strafeClockwise ? 0.25F : -0.25F);
+            }
         } else if (this.mob.isInQueenDuel() || this.mob.isInPlayerDuel()) {
             // Posicionamiento táctico en duelo: Mantener distancia suficiente (5.0 a 7.5 bloques)
             // para permitir el uso dinámico y constante de toda la variedad de ataques mágicos
@@ -566,6 +935,52 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                     this.strafeChangeTimer = 0;
                 }
                 this.mob.getMoveControl().strafe(0.0F, this.strafeClockwise ? 0.45F : -0.45F);
+            }
+        } else if (isCreeper) {
+            // ==================== TÁCTICA ESPECIALIZADA ANTI-CREEPER DE MAGIA PURA ====================
+            // Distancia de seguridad obligatoria: 10 a 18 bloques. NUNCA acercarse a un Creeper.
+            this.mob.getNavigation().stop();
+            this.faceTargetDirectly(target);
+
+            this.strafeChangeTimer++;
+            if (this.strafeChangeTimer > 25) {
+                this.strafeClockwise = !this.strafeClockwise;
+                this.strafeChangeTimer = 0;
+            }
+            if (this.mob.horizontalCollision) {
+                this.strafeClockwise = !this.strafeClockwise;
+            }
+
+            if (creeperPrimed || dist < 10.0D) {
+                // Zona Crítica de Peligro: Retroceso a máxima velocidad encarando al Creeper
+                float sideSpeed = this.strafeClockwise ? 0.35F : -0.35F;
+                if (this.mob.horizontalCollision) {
+                    sideSpeed = this.strafeClockwise ? 1.0F : -1.0F;
+                }
+                this.mob.getMoveControl().strafe(-1.0F, sideSpeed);
+
+                // Salto evasivo hacia atrás si está en radio inminente de explosión (< 6.0 bloques o hinchándose)
+                if ((creeperPrimed || dist < 6.0D) && this.mob.onGround()) {
+                    double dx = target.getX() - this.mob.getX();
+                    double dz = target.getZ() - this.mob.getZ();
+                    double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
+                    this.mob.setDeltaMovement((-dx / hDist) * 0.48D, 0.28D, (-dz / hDist) * 0.48D);
+                    this.mob.hurtMarked = true;
+                }
+            } else if (dist <= 16.0D) {
+                // Zona Óptima de Magia (10 a 16 bloques): Kiting activo hacia atrás a juego con el avance del Creeper
+                float sideSpeed = this.strafeClockwise ? 0.45F : -0.45F;
+                if (obstructed) {
+                    sideSpeed = this.strafeClockwise ? 0.85F : -0.85F;
+                }
+                this.mob.getMoveControl().strafe(-0.65F, sideSpeed);
+            } else if (dist <= 20.0D) {
+                // Zona de Contención (16 a 20 bloques): Mantener distancia lateral
+                this.mob.getMoveControl().strafe(0.0F, this.strafeClockwise ? 0.55F : -0.55F);
+            } else {
+                // Rango lejano (> 20 bloques): Acercarse con cautela
+                this.mob.getNavigation().moveTo(target, 1.15D);
+                this.faceTargetDirectly(target);
             }
         } else {
             // Distancia óptima de combate mágico (fuera de duelo en campo abierto: 5.5 a 14 bloques)
@@ -615,6 +1030,9 @@ public class KoboldAdaptiveCombatGoal extends Goal {
         if (this.queenBeamChannelTicks > 0) {
             this.queenBeamChannelTicks++;
             this.faceTargetDirectly(target);
+            if (isCreeper) {
+                this.mob.getMoveControl().strafe(dist < 12.0D ? -0.85F : -0.35F, this.strafeClockwise ? 0.25F : -0.25F);
+            }
 
             // Efecto visual y sonoro denso del rayo del guardián
             Vec3 from = this.mob.getEyePosition().add(0.0D, -0.2D, 0.0D);
@@ -650,8 +1068,14 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                 this.queenBeamChannelTicks = 0;
                 this.queenSpellCooldown = 25; // Cooldown post-rayo más dinámico
 
+                boolean isEmpress = isQueen && magicTier >= 4;
+                float laserDamage = isEmpress ? 14.0F : 9.0F;
+
                 boolean wasAlive = target.isAlive();
-                target.hurtServer(serverLevel, this.mob.damageSources().indirectMagic(this.mob, this.mob), 9.0F);
+                target.hurtServer(serverLevel, this.mob.damageSources().indirectMagic(this.mob, this.mob), laserDamage);
+                if (isEmpress) {
+                    target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 2, false, true));
+                }
                 if (wasAlive && (!target.isAlive() || target.getHealth() <= 0.0F)) {
                     this.mob.onSlainTargetDrops(serverLevel, target);
                 }
@@ -660,8 +1084,8 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                         SoundEvents.ELDER_GUARDIAN_CURSE, this.mob.getSoundSource(), 1.2F, 1.3F);
                 serverLevel.playSound(null, target.getX(), target.getY(), target.getZ(),
                         SoundEvents.TRIDENT_THUNDER.value(), this.mob.getSoundSource(), 1.0F, 1.4F);
-                serverLevel.sendParticles(ParticleTypes.EXPLOSION, target.getX(), target.getY() + 1.0D, target.getZ(), 2, 0.2D, 0.2D, 0.2D, 0.0D);
-                serverLevel.sendParticles(ParticleTypes.SONIC_BOOM, target.getX(), target.getY() + 1.0D, target.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                serverLevel.sendParticles(ParticleTypes.EXPLOSION, target.getX(), target.getY() + 1.0D, target.getZ(), isEmpress ? 4 : 2, 0.2D, 0.2D, 0.2D, 0.0D);
+                serverLevel.sendParticles(ParticleTypes.SONIC_BOOM, target.getX(), target.getY() + 1.0D, target.getZ(), isEmpress ? 2 : 1, 0.0D, 0.0D, 0.0D, 0.0D);
             }
             return;
         }
@@ -673,16 +1097,30 @@ public class KoboldAdaptiveCombatGoal extends Goal {
         }
 
         if (!canSee) {
-            this.mob.getNavigation().moveTo(target, 1.25D);
-            this.faceTargetDirectly(target);
+            if (isCreeper && dist <= 20.0D) {
+                this.mob.getNavigation().stop();
+                this.faceTargetDirectly(target);
+                this.mob.getMoveControl().strafe(-0.3F, this.strafeClockwise ? 0.85F : -0.85F);
+            } else {
+                this.mob.getNavigation().moveTo(target, 1.25D);
+                this.faceTargetDirectly(target);
+            }
             return;
         }
 
-        // A. Evoker Fangs si el objetivo está muy cerca (< 4.0 bloques): Anillo defensivo de colmillos en 360 grados
-        if (dist <= 4.0D) {
+        // A. Defensa ante invasión de distancia cercana (< 4.0 bloques, o si es Creeper a <= 6.0 bloques)
+        if (dist <= 4.0D || (isCreeper && dist <= 6.0D)) {
             this.faceTargetDirectly(target);
-            this.castEvokerFangsRing(serverLevel);
-            this.queenSpellCooldown = 28;
+            if (magicTier >= 3) {
+                this.castEvokerFangsRing(serverLevel, magicTier >= 4 ? 12 : 8);
+                this.queenSpellCooldown = 26;
+            } else if (magicTier == 2) {
+                this.castBlazeFireAttack(serverLevel, target, dist);
+                this.queenSpellCooldown = 28;
+            } else {
+                this.castArcanePush(serverLevel, target);
+                this.queenSpellCooldown = 28;
+            }
             return;
         }
 
@@ -691,27 +1129,87 @@ public class KoboldAdaptiveCombatGoal extends Goal {
             return;
         }
 
-        // B. Rango de combate medio/largo con ángulo despejado: Variedad completa de ataques
+        // B. Rango de combate medio/largo con ángulo despejado según Tier mágico
         this.faceTargetDirectly(target);
-        float roll = this.mob.getRandom().nextFloat();
-        if (roll < 0.35F && dist >= 4.0D && dist <= 20.0D) {
-            // Hechizo 1: Iniciar canalización del Rayo del Guardián del Océano
-            this.queenBeamChannelTicks = 1;
-            this.mob.triggerMagicLaserAnimation();
-            serverLevel.playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(),
-                    SoundEvents.GUARDIAN_ATTACK, this.mob.getSoundSource(), 1.0F, 0.8F);
-        } else if (roll < 0.70F && dist <= 16.0D) {
-            // Hechizo 2: Colmillos de Evocador en hilera hacia el objetivo
-            this.castEvokerFangsLine(serverLevel, target, dist);
+        if (magicTier == 1) {
+            // Tier 1 (Novicia / Princesa): Disparo individual certero de bola de fuego mágica
+            this.castSingleBlazeFireball(serverLevel, target);
+            this.queenSpellCooldown = 32;
+        } else if (magicTier == 2) {
+            // Tier 2 (Maga / Reina): Ráfaga de fuego Blaze y disparo rápido
+            if (this.mob.getRandom().nextFloat() < 0.65F) {
+                this.castBlazeFireAttack(serverLevel, target, dist);
+            } else {
+                this.castSingleBlazeFireball(serverLevel, target);
+            }
+            this.queenSpellCooldown = 28;
+        } else if (magicTier == 3) {
+            // Tier 3 (Bruja / Gran Reina): Colmillos en hilera, ráfagas ígneas y maleficios arcanos
+            float roll = this.mob.getRandom().nextFloat();
+            if (roll < 0.40F && dist <= 16.0D) {
+                this.castEvokerFangsLine(serverLevel, target, dist);
+            } else if (roll < 0.75F) {
+                this.castBlazeFireAttack(serverLevel, target, dist);
+            } else {
+                this.castArcaneCurse(serverLevel, target);
+            }
             this.queenSpellCooldown = 26;
         } else {
-            // Hechizo 3: Exhalar Fuego similar a un Blaze (ráfaga de bolas de fuego + llamarada)
-            this.castBlazeFireAttack(serverLevel, target, dist);
-            this.queenSpellCooldown = 28;
+            // Tier 4 (Hechicera / Emperatriz): Arsenal completo con Rayo del Guardián del Océano
+            float roll = this.mob.getRandom().nextFloat();
+            if (roll < 0.35F && dist >= 4.0D && dist <= 22.0D) {
+                this.queenBeamChannelTicks = 1;
+                this.mob.triggerMagicLaserAnimation();
+                serverLevel.playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(),
+                        SoundEvents.GUARDIAN_ATTACK, this.mob.getSoundSource(), 1.0F, 0.8F);
+            } else if (roll < 0.70F && dist <= 16.0D) {
+                this.castEvokerFangsLine(serverLevel, target, dist);
+                this.queenSpellCooldown = 24;
+            } else {
+                this.castBlazeFireAttack(serverLevel, target, dist);
+                this.queenSpellCooldown = 26;
+            }
         }
     }
 
-    private void castEvokerFangsRing(ServerLevel serverLevel) {
+    private void castArcanePush(ServerLevel serverLevel, LivingEntity target) {
+        this.faceTargetDirectly(target);
+        Vec3 dir = target.position().subtract(this.mob.position()).normalize();
+        target.push(dir.x * 0.9D, 0.32D, dir.z * 0.9D);
+        target.hurtMarked = true;
+        boolean wasAlive = target.isAlive();
+        target.hurtServer(serverLevel, this.mob.damageSources().indirectMagic(this.mob, this.mob), 2.5F);
+        if (wasAlive && (!target.isAlive() || target.getHealth() <= 0.0F)) {
+            this.mob.onSlainTargetDrops(serverLevel, target);
+        }
+        serverLevel.playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(),
+                SoundEvents.WIND_CHARGE_BURST.value(), this.mob.getSoundSource(), 1.0F, 1.2F);
+        serverLevel.sendParticles(ParticleTypes.CLOUD,
+                this.mob.getX() + dir.x * 0.6D, this.mob.getY() + 0.8D, this.mob.getZ() + dir.z * 0.6D,
+                12, dir.x * 0.3D, 0.1D, dir.z * 0.3D, 0.1D);
+        serverLevel.sendParticles(ParticleTypes.ENCHANT,
+                target.getX(), target.getY() + 0.8D, target.getZ(),
+                10, 0.3D, 0.3D, 0.3D, 0.05D);
+    }
+
+    private void castArcaneCurse(ServerLevel serverLevel, LivingEntity target) {
+        this.faceTargetDirectly(target);
+        this.mob.triggerMagicFangLineaAnimation();
+        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 0, false, true));
+        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 120, 0, false, true));
+        boolean wasAlive = target.isAlive();
+        target.hurtServer(serverLevel, this.mob.damageSources().indirectMagic(this.mob, this.mob), 3.5F);
+        if (wasAlive && (!target.isAlive() || target.getHealth() <= 0.0F)) {
+            this.mob.onSlainTargetDrops(serverLevel, target);
+        }
+        serverLevel.playSound(null, target.getX(), target.getY(), target.getZ(),
+                SoundEvents.ELDER_GUARDIAN_CURSE, this.mob.getSoundSource(), 0.6F, 1.6F);
+        serverLevel.sendParticles(ParticleTypes.WITCH,
+                target.getX(), target.getY() + 1.0D, target.getZ(),
+                18, 0.4D, 0.4D, 0.4D, 0.05D);
+    }
+
+    private void castEvokerFangsRing(ServerLevel serverLevel, int fangCount) {
         LivingEntity target = this.mob.getTarget();
         if (target != null && target.isAlive()) {
             this.faceTargetDirectly(target);
@@ -723,10 +1221,10 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                 this.mob.getX(), this.mob.getY() + 0.8D, this.mob.getZ(),
                 16, 0.4D, 0.4D, 0.4D, 0.2D);
 
-        for (int i = 0; i < 8; i++) {
-            float angle = (float) (i * Math.PI / 4.0D);
-            double fx = this.mob.getX() + Math.cos(angle) * 2.2D;
-            double fz = this.mob.getZ() + Math.sin(angle) * 2.2D;
+        for (int i = 0; i < fangCount; i++) {
+            float angle = (float) (i * 2.0D * Math.PI / fangCount);
+            double fx = this.mob.getX() + Math.cos(angle) * (fangCount > 8 ? 2.5D : 2.2D);
+            double fz = this.mob.getZ() + Math.sin(angle) * (fangCount > 8 ? 2.5D : 2.2D);
             BlockPos targetGround = serverLevel.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(fx, this.mob.getY(), fz));
             double fy = targetGround.getY();
             EvokerFangs fangs = new EvokerFangs(serverLevel, fx, fy, fz, (float) Math.toDegrees(angle), 1, this.mob);
@@ -887,12 +1385,95 @@ public class KoboldAdaptiveCombatGoal extends Goal {
         return stack.getItem() instanceof MaceItem || stack.is(ItemTags.MACE_ENCHANTABLE);
     }
 
+    private static boolean isTrident(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        return stack.getItem() instanceof TridentItem || stack.getItem().getDescriptionId().toLowerCase().contains("trident");
+    }
+
     private static boolean isSpear(ItemStack stack) {
         if (stack.isEmpty()) return false;
-        if (stack.has(DataComponents.KINETIC_WEAPON) || stack.is(ItemTags.SPEARS) || stack.getItem() instanceof TridentItem) {
+        if (stack.has(DataComponents.KINETIC_WEAPON) || stack.is(ItemTags.SPEARS)) {
             return true;
         }
         String id = stack.getItem().getDescriptionId().toLowerCase();
-        return id.contains("spear") || id.contains("trident") || id.contains("lance") || id.contains("lanza");
+        return id.contains("spear") || id.contains("lance") || id.contains("lanza");
+    }
+
+    private void tickAlchemistCombatSupport(LivingEntity target, double dist) {
+        if (this.alchemistPotionCooldown > 0) {
+            this.alchemistPotionCooldown--;
+            return;
+        }
+
+        Level level = this.mob.level();
+        if (!(level instanceof ServerLevel)) return;
+
+        // 1. Prioridad: Sanar aliada cercana en peligro crítico (< 40% HP)
+        List<KoboldGirlEntity> woundedAllies = level.getEntitiesOfClass(
+                KoboldGirlEntity.class,
+                this.mob.getBoundingBox().inflate(12.0D, 4.0D, 12.0D),
+                k -> k != this.mob && k.isAlive()
+                        && (this.mob.getTribeName().equals(k.getTribeName()) || (this.mob.isOwned() && k.isOwned()))
+                        && k.getHealth() <= k.getMaxHealth() * 0.40F
+        );
+
+        if (!woundedAllies.isEmpty()) {
+            KoboldGirlEntity ally = woundedAllies.get(0);
+            int healSlot = this.findSplashPotionInInventory(true);
+            if (healSlot != -1) {
+                ItemStack potionStack = this.mob.getInventory().removeItem(healSlot, 1);
+                ThrownSplashPotion thrown = new ThrownSplashPotion(level, this.mob, potionStack);
+                double dx = ally.getX() - this.mob.getX();
+                double dy = ally.getY(0.5D) - this.mob.getEyeY();
+                double dz = ally.getZ() - this.mob.getZ();
+                thrown.shoot(dx, dy + 0.3D, dz, 0.75F, 1.0F);
+                level.addFreshEntity(thrown);
+
+                this.mob.playSound(SoundEvents.SPLASH_POTION_THROW, 1.0F, 1.0F);
+                this.alchemistPotionCooldown = 80; // 4s cooldown
+                return;
+            }
+        }
+
+        // 2. Apoyo ofensivo si el enemigo está a distancia media (4m a 12m)
+        if (dist >= 4.0D && dist <= 12.0D) {
+            int harmSlot = this.findSplashPotionInInventory(false);
+            if (harmSlot != -1) {
+                ItemStack potionStack = this.mob.getInventory().removeItem(harmSlot, 1);
+                ThrownSplashPotion thrown = new ThrownSplashPotion(level, this.mob, potionStack);
+                double dx = target.getX() - this.mob.getX();
+                double dy = target.getY(0.5D) - this.mob.getEyeY();
+                double dz = target.getZ() - this.mob.getZ();
+                thrown.shoot(dx, dy + 0.3D, dz, 0.75F, 1.0F);
+                level.addFreshEntity(thrown);
+
+                this.mob.playSound(SoundEvents.SPLASH_POTION_THROW, 1.0F, 1.0F);
+                this.alchemistPotionCooldown = 100; // 5s cooldown
+            }
+        }
+    }
+
+    private int findSplashPotionInInventory(boolean beneficial) {
+        Container inv = this.mob.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack stack = inv.getItem(i);
+            if (stack.is(Items.SPLASH_POTION)) {
+                PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
+                if (contents != null) {
+                    boolean hasBeneficial = false;
+                    boolean hasHarmful = false;
+                    for (MobEffectInstance inst : contents.getAllEffects()) {
+                        if (inst.getEffect().value().isBeneficial()) {
+                            hasBeneficial = true;
+                        } else {
+                            hasHarmful = true;
+                        }
+                    }
+                    if (beneficial && hasBeneficial) return i;
+                    if (!beneficial && hasHarmful) return i;
+                }
+            }
+        }
+        return -1;
     }
 }

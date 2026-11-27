@@ -31,4 +31,15 @@ public class ModEntities {
                     .sized(2.2F, 3.4F)
                     .clientTrackingRange(12)
                     .build(SPIKE_BEAST_KEY));
+
+    public static final ResourceKey<EntityType<?>> SPECIAL_ATTACK_SPIKE_KEY =
+            ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(NewColleagueMod.MODID, "special_attack_spike"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<com.newcolleague.mod.entity.boss.SpecialAttackSpikeEntity>> SPECIAL_ATTACK_SPIKE =
+            ENTITIES.register("special_attack_spike", () -> EntityType.Builder.<com.newcolleague.mod.entity.boss.SpecialAttackSpikeEntity>of(
+                            com.newcolleague.mod.entity.boss.SpecialAttackSpikeEntity::new, MobCategory.MISC)
+                    .sized(1.2F, 1.8F)
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build(SPECIAL_ATTACK_SPIKE_KEY));
 }

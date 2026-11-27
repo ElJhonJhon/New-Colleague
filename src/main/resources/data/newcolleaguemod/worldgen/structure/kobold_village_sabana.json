@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:jigsaw",
+  "biomes": "#newcolleaguemod:has_structure/kobold_village_sabana",
+  "max_distance_from_center": 100,
+  "project_start_to_heightmap": "WORLD_SURFACE_WG",
+  "size": 7,
+  "spawn_overrides": {},
+  "start_height": {
+    "absolute": 0
+  },
+  "start_pool": "newcolleaguemod:sabana/start_pool",
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_thin",
+  "use_expansion_hack": true,
+  "pool_aliases": [
+    {
+      "type": "minecraft:direct",
+      "alias": "newcolleaguemod:planicie/kobold_farms",
+      "target": "newcolleaguemod:sabana/kobold_farms"
+    },
+    {
+      "type": "minecraft:direct",
+      "alias": "newcolleaguemod:planicie/kobold_tents",
+      "target": "newcolleaguemod:sabana/kobold_tents"
+    },
+    {
+      "type": "minecraft:direct",
+      "alias": "newcolleaguemod:planicie/kobold_storages",
+      "target": "newcolleaguemod:sabana/kobold_storages"
+    },
+    {
+      "type": "minecraft:direct",
+      "alias": "newcolleaguemod:planicie/guard_towers",
+      "target": "newcolleaguemod:sabana/guard_towers"
+    }
+  ]
+}

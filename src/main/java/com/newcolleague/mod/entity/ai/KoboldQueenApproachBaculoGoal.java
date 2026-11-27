@@ -1,6 +1,7 @@
 package com.newcolleague.mod.entity.ai;
 
 import com.newcolleague.mod.entity.KoboldGirlEntity;
+import com.newcolleague.mod.sound.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -108,7 +109,7 @@ public class KoboldQueenApproachBaculoGoal extends Goal {
                             this.mob.getX(), this.mob.getY() + 1.3D, this.mob.getZ(),
                             8, 0.3D, 0.3D, 0.3D, 0.05D);
                 }
-                this.mob.playSound(SoundEvents.VILLAGER_YES, 0.8F, 1.1F);
+                this.mob.playSound(ModSounds.KOBOLD_ACCEPT.get(), 0.85F, 1.05F);
             }
 
             this.particleTimer++;

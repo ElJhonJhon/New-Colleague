@@ -4,8 +4,10 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.newcolleague.mod.NewColleagueMod;
 import com.newcolleague.mod.entity.KoboldGirlEntity;
 import com.newcolleague.mod.entity.KoboldTribeVariant;
@@ -25,6 +27,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 import java.util.List;
+import java.util.Locale;
 
 @EventBusSubscriber(modid = NewColleagueMod.MODID)
 public class KoboldLanguageCommand {
@@ -57,11 +60,13 @@ public class KoboldLanguageCommand {
                         .then(Commands.argument("target", EntityArgument.player())
                                 .executes(ctx -> executeResetAll(ctx, EntityArgument.getPlayer(ctx, "target")))))
                 .then(Commands.literal("variant")
-                        .then(Commands.argument("id", IntegerArgumentType.integer(0, KoboldTribeVariant.getTotalVariants() - 1))
-                                .executes(ctx -> executeSetVariant(ctx, IntegerArgumentType.getInteger(ctx, "id")))))
+                        .then(Commands.argument("nombre_o_id", StringArgumentType.word())
+                                .suggests(SUGGEST_VARIANTS)
+                                .executes(ctx -> executeSetVariantInput(ctx, StringArgumentType.getString(ctx, "nombre_o_id")))))
                 .then(Commands.literal("tribe_variant")
-                        .then(Commands.argument("id", IntegerArgumentType.integer(0, KoboldTribeVariant.getTotalVariants() - 1))
-                                .executes(ctx -> executeSetTribeVariant(ctx, IntegerArgumentType.getInteger(ctx, "id")))))
+                        .then(Commands.argument("nombre_o_id", StringArgumentType.word())
+                                .suggests(SUGGEST_VARIANTS)
+                                .executes(ctx -> executeSetTribeVariantInput(ctx, StringArgumentType.getString(ctx, "nombre_o_id")))))
                 .then(Commands.literal("survivor")
                         .executes(ctx -> executeSetSurvivor(ctx, true))
                         .then(Commands.argument("enabled", BoolArgumentType.bool())
@@ -176,6 +181,53 @@ public class KoboldLanguageCommand {
         int r1 = executeResetLanguage(ctx, target);
         int r2 = executeResetTribe(ctx, 128.0D);
         return r1 + r2;
+    }
+
+    private static final SuggestionProvider<CommandSourceStack> SUGGEST_VARIANTS = (context, builder) -> {
+        for (KoboldTribeVariant v : KoboldTribeVariant.values()) {
+            builder.suggest(v.name().toLowerCase(Locale.ROOT));
+            builder.suggest(v.getSerializedName());
+        }
+        builder.suggest("sabana");
+        builder.suggest("abedul");
+        builder.suggest("cerezos");
+        builder.suggest("taiga");
+        builder.suggest("planicie");
+        for (int i = 0; i < KoboldTribeVariant.getTotalVariants(); i++) {
+            builder.suggest(String.valueOf(i));
+        }
+        return builder.buildFuture();
+    };
+
+    private static int parseVariant(String input) {
+        try {
+            int id = Integer.parseInt(input);
+            if (id >= 0 && id < KoboldTribeVariant.getTotalVariants()) {
+                return id;
+            }
+        } catch (NumberFormatException ignored) {}
+        KoboldTribeVariant variant = KoboldTribeVariant.byName(input);
+        return variant != null ? variant.getId() : -1;
+    }
+
+    private static int executeSetVariantInput(CommandContext<CommandSourceStack> ctx, String input) {
+        int id = parseVariant(input);
+        if (id < 0) {
+            ctx.getSource().sendFailure(Component.literal("Variante '" + input + "' no reconocida. Opciones: sabana, abedul, cerezos, taiga, planicie (o 0 a 4).")
+                    .withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        return executeSetVariant(ctx, id);
+    }
+
+    private static int executeSetTribeVariantInput(CommandContext<CommandSourceStack> ctx, String input) {
+        int id = parseVariant(input);
+        if (id < 0) {
+            ctx.getSource().sendFailure(Component.literal("Variante '" + input + "' no reconocida. Opciones: sabana, abedul, cerezos, taiga, planicie (o 0 a 4).")
+                    .withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        return executeSetTribeVariant(ctx, id);
     }
 
     private static int executeSetVariant(CommandContext<CommandSourceStack> ctx, int variantId) {

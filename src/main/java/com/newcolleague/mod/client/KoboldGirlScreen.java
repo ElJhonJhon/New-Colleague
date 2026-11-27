@@ -36,16 +36,36 @@ public class KoboldGirlScreen extends AbstractContainerScreen<KoboldGirlMenu> {
         if (kobold != null && this.minecraft != null && this.minecraft.player != null && kobold.isOwnedBy(this.minecraft.player)) {
             int x = this.leftPos;
             int y = this.topPos;
-            this.addRenderableWidget(Button.builder(
-                    Component.literal("✎ Renombrar").withStyle(ChatFormatting.YELLOW),
-                    btn -> {
-                        String currentName = kobold.getCustomGivenName();
-                        if (currentName.isEmpty()) {
-                            currentName = kobold.isAnyQueen() ? kobold.getQueenTitle() : kobold.getProfession().getDisplayName();
+            if (kobold.getProfession() == com.newcolleague.mod.entity.AbstractTribalEntity.KoboldProfession.GUARD && kobold.getProfessionTier() >= 3) {
+                this.addRenderableWidget(Button.builder(
+                        Component.literal("✎").withStyle(ChatFormatting.YELLOW),
+                        btn -> {
+                            String currentName = kobold.getCustomGivenName();
+                            if (currentName.isEmpty()) {
+                                currentName = kobold.isAnyQueen() ? kobold.getQueenTitle() : kobold.getProfession().getDisplayName();
+                            }
+                            this.minecraft.setScreenAndShow(new RenameKoboldScreen(kobold.getId(), currentName, false));
                         }
-                        this.minecraft.setScreenAndShow(new RenameKoboldScreen(kobold.getId(), currentName, false));
-                    }
-            ).bounds(x + 102, y + 66, 66, 13).build());
+                ).bounds(x + 102, y + 66, 28, 13).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Renombrar súbdita"))).build());
+
+                this.addRenderableWidget(Button.builder(
+                        Component.literal("⚔ Arma").withStyle(ChatFormatting.AQUA),
+                        btn -> {
+                            this.minecraft.setScreenAndShow(new GuardSpecialtyScreen(kobold.getId(), kobold.getWeaponSpecialty(), kobold.getCustomGivenName()));
+                        }
+                ).bounds(x + 132, y + 66, 36, 13).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Especialización de armas (Tier 3+)"))).build());
+            } else {
+                this.addRenderableWidget(Button.builder(
+                        Component.literal("✎ Renombrar").withStyle(ChatFormatting.YELLOW),
+                        btn -> {
+                            String currentName = kobold.getCustomGivenName();
+                            if (currentName.isEmpty()) {
+                                currentName = kobold.isAnyQueen() ? kobold.getQueenTitle() : kobold.getProfession().getDisplayName();
+                            }
+                            this.minecraft.setScreenAndShow(new RenameKoboldScreen(kobold.getId(), currentName, false));
+                        }
+                ).bounds(x + 102, y + 66, 66, 13).build());
+            }
         }
     }
 

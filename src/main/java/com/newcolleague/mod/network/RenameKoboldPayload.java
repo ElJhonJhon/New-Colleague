@@ -2,6 +2,7 @@ package com.newcolleague.mod.network;
 
 import com.newcolleague.mod.NewColleagueMod;
 import com.newcolleague.mod.entity.KoboldGirlEntity;
+import com.newcolleague.mod.sound.ModSounds;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -62,7 +63,7 @@ public record RenameKoboldPayload(int entityId, String newName, boolean isTribeR
             } else {
                 kobold.setCustomGivenName(cleanedName);
                 kobold.updateRulerCustomName();
-                kobold.playSound(SoundEvents.VILLAGER_YES, 1.0F, 1.2F);
+                kobold.playSound(ModSounds.KOBOLD_ACCEPT.get(), 1.0F, 1.1F);
                 if (kobold.level() instanceof ServerLevel sl) {
                     sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, kobold.getX(), kobold.getY() + 1.2D, kobold.getZ(), 8, 0.3D, 0.3D, 0.3D, 0.05D);
                 }

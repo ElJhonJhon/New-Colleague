@@ -8,6 +8,7 @@ import com.geckolib.animation.RawAnimation;
 import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.util.GeckoLibUtil;
+import com.newcolleague.mod.entity.AbstractTribalEntity;
 import com.newcolleague.mod.entity.ModItems;
 import com.newcolleague.mod.item.BaculoItem;
 import com.newcolleague.mod.item.BaculoTier;
@@ -22,12 +23,16 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -80,6 +85,8 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
             SynchedEntityData.defineId(AbstractBossBeastEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_STUN_TICKS =
             SynchedEntityData.defineId(AbstractBossBeastEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_KNOCKOUT_COUNT =
+            SynchedEntityData.defineId(AbstractBossBeastEntity.class, EntityDataSerializers.INT);
 
     protected final ServerBossEvent bossEvent;
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -88,7 +95,7 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
     protected static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("idle");
     protected static final RawAnimation WALK_ANIM = RawAnimation.begin().thenLoop("walk");
     protected static final RawAnimation ATTACK_ANIM = RawAnimation.begin().thenPlay("attack");
-    protected static final RawAnimation STUNNED_ANIM = RawAnimation.begin().thenLoop("stunned");
+    protected static final RawAnimation STUN_ANIM = RawAnimation.begin().thenLoop("stun");
 
     public AbstractBossBeastEntity(EntityType<? extends TamableAnimal> entityType, Level level) {
         super(entityType, level);
@@ -105,6 +112,7 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
         super.defineSynchedData(builder);
         builder.define(DATA_BEAST_STATE, BeastState.COMBAT.getId());
         builder.define(DATA_STUN_TICKS, 0);
+        builder.define(DATA_KNOCKOUT_COUNT, 0);
     }
 
     public BeastState getBeastState() {
@@ -124,6 +132,14 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
         this.entityData.set(DATA_STUN_TICKS, Math.max(0, ticks));
     }
 
+    public int getKnockoutCount() {
+        return this.entityData.get(DATA_KNOCKOUT_COUNT);
+    }
+
+    public void setKnockoutCount(int count) {
+        this.entityData.set(DATA_KNOCKOUT_COUNT, Math.max(0, count));
+    }
+
     public boolean isStunned() {
         return this.getBeastState() == BeastState.STUNNED;
     }
@@ -138,6 +154,19 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
     }
 
     @Override
+    protected boolean considersEntityAsAlly(Entity other) {
+        if (this.isTame()) {
+            EntityReference<LivingEntity> ownerRef = this.getOwnerReference();
+            if (other instanceof AbstractTribalEntity kobold && ownerRef != null && kobold.getOwnerUUID() != null) {
+                if (ownerRef.getUUID().equals(kobold.getOwnerUUID())) {
+                    return true;
+                }
+            }
+        }
+        return super.considersEntityAsAlly(other);
+    }
+
+    @Override
     public boolean isFood(ItemStack stack) {
         return false;
     }
@@ -148,9 +177,9 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
     public float getTameChanceForStaffLevel(int staffLevel) {
         return switch (staffLevel) {
             case 1 -> 0.05F; // Adoquín: 5%
-            case 2 -> 0.15F; // Pizarra Profunda: 15%
-            case 3 -> 0.25F; // Cobre: 25%
-            case 4 -> 0.40F; // Hierro: 40%
+            case 2 -> 0.05F; // Pizarra Profunda: 5%
+            case 3 -> 0.08F; // Cobre: 8%
+            case 4 -> 0.10F; // Hierro: 10%
             case 5 -> 0.60F; // Oro: 60%
             case 6 -> 0.80F; // Diamante: 80%
             case 7 -> 1.00F; // Netherita: 100%
@@ -160,14 +189,52 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
 
     @Override
     public boolean hurtServer(ServerLevel serverLevel, DamageSource source, float amount) {
-        // Si no está domesticada y no está aturdida, interceptar golpe letal para pasar a fase ATURDIDO
-        if (!this.isTame() && this.getBeastState() != BeastState.STUNNED) {
-            if (this.getHealth() - amount <= 0.0F) {
+        return super.hurtServer(serverLevel, source, amount);
+    }
+
+    @Override
+    protected void actuallyHurt(ServerLevel serverLevel, DamageSource source, float amount) {
+        float preHealth = this.getHealth();
+        BeastState preState = this.getBeastState();
+
+        super.actuallyHurt(serverLevel, source, amount);
+
+        // Si el daño no ignora invulnerabilidad (/kill, vacío), gestionar aturdimiento y penalización por golpes en STUN
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return;
+        }
+
+        // 1. Interceptar golpe letal tras reducciones de armadura/magia para pasar a estado ATURDIDO (hasta 2 intentos)
+        if (!this.isTame() && preState != BeastState.STUNNED && this.getHealth() <= 0.0F) {
+            int currentKo = this.getKnockoutCount();
+            if (currentKo < 2) {
+                this.setKnockoutCount(currentKo + 1);
                 this.enterStunnedState();
-                return true;
+            }
+            return;
+        }
+
+        // 2. Mientras está ATURDIDO sigue siendo vulnerable, pero cada golpe real reduce mucho su tiempo restante de stun
+        float actualDamage = Math.max(0.0F, preHealth - this.getHealth());
+        if (preState == BeastState.STUNNED && this.getHealth() > 0.0F && actualDamage > 0.1F) {
+            int penaltyTicks = Math.max(160, (int) (actualDamage * 22.0F));
+            int newTicks = Math.max(0, this.getStunTicks() - penaltyTicks);
+            this.setStunTicks(newTicks);
+            this.updateBossBarProgress();
+
+            if (source.getEntity() instanceof Player player) {
+                this.sendOverlayMessage(player, Component.literal("⚠ ¡Golpear a la bestia aturdida acelera su recuperación!")
+                        .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+            }
+
+            if (newTicks <= 0) {
+                if (this.getKnockoutCount() >= 2) {
+                    this.failAndDie();
+                } else {
+                    this.enterEnragedState();
+                }
             }
         }
-        return super.hurtServer(serverLevel, source, amount);
     }
 
     /**
@@ -176,50 +243,121 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
     protected void enterStunnedState() {
         this.setBeastState(BeastState.STUNNED);
         this.setStunTicks(1200); // 60 segundos de aturdimiento
-        this.setHealth(Math.min(20.0F, this.getMaxHealth() * 0.1F));
+        // Mayor reserva de vida durante el aturdimiento para evitar muertes accidentales rápidas sin volverla inmune
+        this.setHealth(Math.max(80.0F, this.getMaxHealth() * 0.35F));
         this.setTarget(null);
         this.getNavigation().stop();
+        this.setXRot(0.0F);
+        this.yHeadRot = this.yBodyRot;
 
         if (this.level() instanceof ServerLevel sl) {
-            sl.playSound(null, this.getX(), this.getY(), this.getZ(),
-                    SoundEvents.RAVAGER_STUNNED, SoundSource.HOSTILE, 1.5F, 0.8F);
+            this.playStunnedSound(sl);
             sl.sendParticles(ParticleTypes.CRIT, this.getX(), this.getY() + 1.5D, this.getZ(),
                     40, 0.8D, 0.5D, 0.8D, 0.2D);
 
-            Component alert = Component.literal("⚔ ¡")
-                    .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
-                    .append(this.getDisplayName().copy().withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD))
-                    .append(Component.literal(" ha colapsado aturdido! Acércate con tu Báculo de Mando para someterlo.")
-                            .withStyle(ChatFormatting.GOLD));
-
-            for (ServerPlayer player : sl.getPlayers(p -> p.distanceToSqr(this) <= 2500.0D)) {
-                player.sendSystemMessage(alert);
+            int ko = this.getKnockoutCount();
+            Component alert;
+            if (ko == 1) {
+                alert = Component.literal("⚔ ¡")
+                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
+                        .append(this.getDisplayName().copy().withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD))
+                        .append(Component.literal(" colapsó aturdido! (1/2) - ¡Usa tu Báculo de Mando!")
+                                .withStyle(ChatFormatting.GOLD));
+            } else {
+                alert = Component.literal("⚠ ¡")
+                        .withStyle(ChatFormatting.RED, ChatFormatting.BOLD)
+                        .append(this.getDisplayName().copy().withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD))
+                        .append(Component.literal(" colapsó aturdido! (¡ÚLTIMA OPORTUNIDAD 2/2! - Somételo o morirá)")
+                                .withStyle(ChatFormatting.RED));
             }
+
+            this.broadcastOverlayMessage(sl, 2500.0D, alert);
         }
     }
 
     /**
-     * Se recupera del aturdimiento y entra en estado enfurecido si no fue domesticado a tiempo.
+     * Se recupera del aturdimiento y entra en estado enfurecido si no fue domesticado a tiempo (tras el 1er noqueo).
      */
     protected void enterEnragedState() {
         this.setBeastState(BeastState.ENRAGED);
         this.setHealth(this.getMaxHealth() * 0.4F);
 
         if (this.level() instanceof ServerLevel sl) {
-            sl.playSound(null, this.getX(), this.getY(), this.getZ(),
-                    SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 2.0F, 0.7F);
+            this.playEnragedSound(sl);
             sl.sendParticles(ParticleTypes.ANGRY_VILLAGER, this.getX(), this.getY() + 2.0D, this.getZ(),
                     25, 1.0D, 0.5D, 1.0D, 0.1D);
 
-            Component alert = Component.literal("⚠ ¡")
+            Component alert = Component.literal("☠ ¡")
                     .withStyle(ChatFormatting.RED, ChatFormatting.BOLD)
                     .append(this.getDisplayName().copy().withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD))
-                    .append(Component.literal(" se ha recuperado y entra en un frenesí de furia!")
+                    .append(Component.literal(" se recuperó y entra en un frenesí de furia!")
                             .withStyle(ChatFormatting.RED));
 
-            for (ServerPlayer player : sl.getPlayers(p -> p.distanceToSqr(this) <= 2500.0D)) {
-                player.sendSystemMessage(alert);
-            }
+            this.broadcastOverlayMessage(sl, 2500.0D, alert);
+        }
+    }
+
+    protected void playStunnedSound(ServerLevel sl) {
+        sl.playSound(null, this.getX(), this.getY(), this.getZ(),
+                SoundEvents.RAVAGER_STUNNED, SoundSource.HOSTILE, 1.5F, 0.8F);
+    }
+
+    protected void playEnragedSound(ServerLevel sl) {
+        sl.playSound(null, this.getX(), this.getY(), this.getZ(),
+                SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 2.0F, 0.7F);
+    }
+
+    protected void playFailDeathSound(ServerLevel sl) {
+        sl.playSound(null, this.getX(), this.getY(), this.getZ(),
+                SoundEvents.RAVAGER_DEATH, SoundSource.HOSTILE, 2.0F, 0.7F);
+    }
+
+    protected void playTameResistSound(ServerLevel sl) {
+        sl.playSound(null, this.getX(), this.getY(), this.getZ(),
+                SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.0F, 1.2F);
+    }
+
+    /**
+     * Falla definitiva tras expirar la segunda oportunidad de noqueo: la bestia muere.
+     */
+    protected void failAndDie() {
+        if (this.isDeadOrDying()) return;
+        if (this.level() instanceof ServerLevel sl) {
+            this.playFailDeathSound(sl);
+            sl.sendParticles(ParticleTypes.LARGE_SMOKE, this.getX(), this.getY() + 1.5D, this.getZ(),
+                    45, 1.0D, 0.8D, 1.0D, 0.1D);
+
+            Component deathMsg = Component.literal("☠ ¡")
+                    .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD)
+                    .append(this.getDisplayName().copy().withStyle(ChatFormatting.RED, ChatFormatting.BOLD))
+                    .append(Component.literal(" sucumbió definitivamente tras agotarse su segunda oportunidad!")
+                            .withStyle(ChatFormatting.DARK_RED));
+
+            this.broadcastOverlayMessage(sl, 2500.0D, deathMsg);
+        }
+        this.bossEvent.setVisible(false);
+        this.setHealth(0.0F);
+        this.die(this.damageSources().generic());
+    }
+
+    /**
+     * Envía un aviso flotante (en la barra de acción / encima del inventario)
+     * para no entorpecer la vista del jugador ni llenar el chat.
+     */
+    protected void sendOverlayMessage(Player player, Component message) {
+        if (player instanceof ServerPlayer sp) {
+            sp.sendSystemMessage(message, true);
+        } else {
+            player.sendSystemMessage(message);
+        }
+    }
+
+    /**
+     * Envía un aviso flotante en la barra de acción a todos los jugadores cercanos a la bestia.
+     */
+    protected void broadcastOverlayMessage(ServerLevel sl, double radiusSq, Component message) {
+        for (ServerPlayer player : sl.getPlayers(p -> p.distanceToSqr(this) <= radiusSq)) {
+            player.sendSystemMessage(message, true);
         }
     }
 
@@ -238,7 +376,12 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
                                 4, 0.4D, 0.3D, 0.4D, 0.02D);
                     }
                 } else {
-                    this.enterEnragedState();
+                    // El tiempo de aturdimiento expiró
+                    if (this.getKnockoutCount() >= 2) {
+                        this.failAndDie();
+                    } else {
+                        this.enterEnragedState();
+                    }
                 }
             }
 
@@ -264,6 +407,7 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
                         this.tame(player);
                         this.setBeastState(BeastState.TAMED);
                         this.setStunTicks(0);
+                        this.setKnockoutCount(0);
                         this.setHealth(this.getMaxHealth() * 0.5F);
 
                         sl.playSound(null, this.getX(), this.getY(), this.getZ(),
@@ -275,41 +419,55 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
                         sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, this.getX(), this.getY() + 2.0D, this.getZ(),
                                 40, 1.2D, 1.0D, 1.2D, 0.15D);
 
-                        Component msg = Component.literal("✨ ¡Has sometido la voluntad de la bestia! ")
+                        Component msg = Component.literal("✨ ¡Voluntad sometida! ")
                                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
-                                .append(Component.literal("Ahora te reconoce como su amo supremo gracias a tu Báculo de ")
+                                .append(Component.literal("Domesticado con éxito usando tu Báculo de ")
                                         .withStyle(ChatFormatting.YELLOW))
-                                .append(Component.literal(tier.getDisplayName()).withStyle(tier.getFormatting(), ChatFormatting.BOLD))
-                                .append(Component.literal("."));
-                        player.sendSystemMessage(msg);
+                                .append(Component.literal(tier.getDisplayName()).withStyle(tier.getFormatting(), ChatFormatting.BOLD));
+                        this.sendOverlayMessage(player, msg);
+
+                        // Ascenso legendario del Báculo de Mando al Nivel 6 (Diamante) por doblegar a un Boss titánico
+                        BaculoItem.upgradePlayerStaff(player, 6);
+                        player.sendSystemMessage(Component.literal("👑 ¡Hazaña Legendaria! Has sometido a una bestia titánica. Tu Báculo de Mando ha absorbido su esencia primordial y asciende al rango de ")
+                                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
+                                .append(Component.literal("💎 Diamante (Nivel 6)").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD))
+                                .append(Component.literal(".").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)));
                     } else {
                         // Intento Fallido: Resistencia y retroceso
-                        sl.playSound(null, this.getX(), this.getY(), this.getZ(),
-                                SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.0F, 1.2F);
+                        this.playTameResistSound(sl);
                         sl.sendParticles(ParticleTypes.ANGRY_VILLAGER, this.getX(), this.getY() + 1.8D, this.getZ(),
                                 12, 0.6D, 0.4D, 0.6D, 0.05D);
 
                         // Reducir tiempo de aturdimiento en 150 ticks (~7.5s) por la conmoción
-                        this.setStunTicks(this.getStunTicks() - 150);
+                        int newTicks = this.getStunTicks() - 150;
+                        this.setStunTicks(newTicks);
 
                         // Empujar al jugador hacia atrás
                         Vec3 push = player.position().subtract(this.position()).normalize().scale(0.8D);
                         player.setDeltaMovement(push.x, 0.35D, push.z);
                         player.hurtMarked = true;
 
-                        Component failMsg = Component.literal("✖ ¡La bestia se resiste a la energía del báculo! ")
-                                .withStyle(ChatFormatting.RED)
-                                .append(Component.literal("(Probabilidad: " + (int)(chance * 100) + "% con " + tier.getDisplayName() + "). ")
-                                        .withStyle(ChatFormatting.GRAY))
-                                .append(Component.literal("¡El tiempo de aturdimiento disminuye!").withStyle(ChatFormatting.YELLOW));
-                        player.sendSystemMessage(failMsg);
+                        Component failMsg = Component.literal("✖ ¡Se resistió a la energía! ")
+                                .withStyle(ChatFormatting.RED, ChatFormatting.BOLD)
+                                .append(Component.literal("(" + (int)(chance * 100) + "% con " + tier.getDisplayName() + ") - ¡Tiempo reducido!")
+                                        .withStyle(ChatFormatting.YELLOW));
+                        this.sendOverlayMessage(player, failMsg);
+
+                        // Si el tiempo llega a cero por los fallos consecutivos:
+                        if (newTicks <= 0) {
+                            if (this.getKnockoutCount() >= 2) {
+                                this.failAndDie();
+                            } else {
+                                this.enterEnragedState();
+                            }
+                        }
                     }
                 }
                 return InteractionResult.SUCCESS;
             } else {
                 if (!this.level().isClientSide()) {
-                    player.sendSystemMessage(Component.literal("¡La bestia está aturdida! Usa el Báculo de Mando para someterla.")
-                            .withStyle(ChatFormatting.YELLOW));
+                    this.sendOverlayMessage(player, Component.literal("✦ ¡La bestia está aturdida! Usa el Báculo de Mando para someterla.")
+                            .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD));
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -317,14 +475,42 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
 
         // Fase 2: Comandos de domesticada (Sentarse / Seguir)
         if (this.isTame() && this.isOwnedBy(player)) {
+            // Si la bestia está durmiendo, el dueño debe despertarla primero con clic derecho para que empiece a seguirlo
+            if (this instanceof SpikeBeastEntity spike && spike.isSleeping()) {
+                if (!this.level().isClientSide()) {
+                    spike.wakeUp();
+                    this.setOrderedToSit(false);
+                    this.sendOverlayMessage(player, Component.literal("✨ ¡Has despertado a " + this.getDisplayName().getString() + "! Ahora te seguirá lealmente.")
+                            .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
+                }
+                return InteractionResult.SUCCESS;
+            }
+
+            // Si se está desperezando en su animación de despertar
+            if (this instanceof SpikeBeastEntity spike && spike.isWaking()) {
+                if (!this.level().isClientSide()) {
+                    this.sendOverlayMessage(player, Component.literal("✦ " + this.getDisplayName().getString() + " se está desperezando...")
+                            .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD));
+                }
+                return InteractionResult.SUCCESS;
+            }
+
             if (player.isSecondaryUseActive()) {
                 if (!this.level().isClientSide()) {
                     boolean nowSitting = !this.isOrderedToSit();
                     this.setOrderedToSit(nowSitting);
                     Component stanceMsg = nowSitting
-                            ? Component.literal("La bestia colosal monta guardia inmóvil aquí.").withStyle(ChatFormatting.AQUA)
-                            : Component.literal("La bestia colosal ahora te seguirá lealmente.").withStyle(ChatFormatting.GREEN);
-                    player.sendSystemMessage(stanceMsg);
+                            ? Component.literal("🛡 Modo Guardia: La bestia monta guardia aquí.").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
+                            : Component.literal("🐾 Siguiendo lealmente a su amo.").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD);
+                    this.sendOverlayMessage(player, stanceMsg);
+                }
+                return InteractionResult.SUCCESS;
+            } else {
+                // Montar a la bestia si el jugador no está agachado
+                if (!this.level().isClientSide()) {
+                    if (!this.isVehicle()) {
+                        player.startRiding(this);
+                    }
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -343,11 +529,13 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
             }
             case STUNNED -> {
                 int secLeft = Math.max(0, this.getStunTicks() / 20);
+                int ko = this.getKnockoutCount();
+                String chanceStr = ko <= 1 ? "Intento 1/2" : "¡ÚLTIMA OPORTUNIDAD 2/2!";
                 this.bossEvent.setName(Component.literal("✦ ")
                         .append(this.getDisplayName())
-                        .append(Component.literal(" [¡ATURDIDO! - Somételo: " + secLeft + "s]"))
-                        .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD));
-                this.bossEvent.setColor(BossEvent.BossBarColor.YELLOW);
+                        .append(Component.literal(" [¡ATURDIDO! - " + secLeft + "s (" + chanceStr + ")]"))
+                        .withStyle(ko <= 1 ? ChatFormatting.YELLOW : ChatFormatting.RED, ChatFormatting.BOLD));
+                this.bossEvent.setColor(ko <= 1 ? BossEvent.BossBarColor.YELLOW : BossEvent.BossBarColor.RED);
                 this.bossEvent.setVisible(true);
             }
             case ENRAGED -> {
@@ -373,10 +561,12 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
         if (this.isStunned()) {
             this.bossEvent.setProgress((float) this.getStunTicks() / 1200.0F);
             int secLeft = Math.max(0, this.getStunTicks() / 20);
+            int ko = this.getKnockoutCount();
+            String chanceStr = ko <= 1 ? "Intento 1/2" : "¡ÚLTIMA OPORTUNIDAD 2/2!";
             this.bossEvent.setName(Component.literal("✦ ")
                     .append(this.getDisplayName())
-                    .append(Component.literal(" [¡ATURDIDO! - Somételo: " + secLeft + "s]"))
-                    .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD));
+                    .append(Component.literal(" [¡ATURDIDO! - " + secLeft + "s (" + chanceStr + ")]"))
+                    .withStyle(ko <= 1 ? ChatFormatting.YELLOW : ChatFormatting.RED, ChatFormatting.BOLD));
         } else {
             this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
         }
@@ -401,6 +591,7 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
         super.addAdditionalSaveData(output);
         output.putInt("BeastState", this.getBeastState().getId());
         output.putInt("StunTicks", this.getStunTicks());
+        output.putInt("KnockoutCount", this.getKnockoutCount());
     }
 
     @Override
@@ -408,6 +599,7 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
         super.readAdditionalSaveData(input);
         this.setBeastState(BeastState.byId(input.getIntOr("BeastState", BeastState.COMBAT.getId())));
         this.setStunTicks(input.getIntOr("StunTicks", 0));
+        this.setKnockoutCount(input.getIntOr("KnockoutCount", 0));
         this.updateBossBarState();
     }
 
@@ -424,7 +616,7 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
 
     protected PlayState animPredicate(AnimationTest<AbstractBossBeastEntity> event) {
         if (this.isStunned()) {
-            return event.setAndContinue(STUNNED_ANIM);
+            return event.setAndContinue(STUN_ANIM);
         }
         if (event.isMoving()) {
             return event.setAndContinue(WALK_ANIM);

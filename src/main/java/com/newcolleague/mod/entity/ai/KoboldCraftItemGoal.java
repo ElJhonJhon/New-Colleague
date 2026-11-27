@@ -51,7 +51,7 @@ public class KoboldCraftItemGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (this.kobold.isSleeping() || this.kobold.isInPowerStruggle() || !this.kobold.isAlive()) return false;
+        if (this.kobold.isSleeping() || this.kobold.isInPowerStruggle() || !this.kobold.isAlive() || this.kobold.isMagicUser()) return false;
         if (!this.kobold.isWorkStance()) return false;
         if (this.failedCraftCooldown > 0) {
             this.failedCraftCooldown--;
@@ -180,6 +180,7 @@ public class KoboldCraftItemGoal extends Goal {
     }
 
     public Item getNeededTool() {
+        if (this.kobold.isMagicUser()) return Items.AIR;
         KoboldProfession prof = this.kobold.getProfession();
         if (prof == KoboldProfession.MINER) {
             if (!this.kobold.hasPickaxe()) return Items.STONE_PICKAXE;
@@ -190,6 +191,7 @@ public class KoboldCraftItemGoal extends Goal {
             if (!this.kobold.hasHoe()) return Items.STONE_HOE;
         } else if (prof == KoboldProfession.BUILDER) {
             if (!this.kobold.hasPickaxe()) return Items.STONE_PICKAXE;
+            if (!this.kobold.hasShovel()) return Items.STONE_SHOVEL;
             if (!this.kobold.hasAxe()) return Items.STONE_AXE;
         } else if (prof == KoboldProfession.HUNTER) {
             if (!this.kobold.hasAxe() && !this.kobold.hasWeaponInInventory()) return Items.STONE_AXE;
@@ -294,6 +296,7 @@ public class KoboldCraftItemGoal extends Goal {
         }
 
         ItemStack toolStack = new ItemStack(toolItem);
+        this.kobold.triggerActionAnimation();
         this.kobold.setItemSlot(EquipmentSlot.MAINHAND, toolStack);
         this.kobold.swing(InteractionHand.MAIN_HAND);
         this.kobold.playSound(SoundEvents.VILLAGER_WORK_TOOLSMITH, 1.0F, 1.0F);

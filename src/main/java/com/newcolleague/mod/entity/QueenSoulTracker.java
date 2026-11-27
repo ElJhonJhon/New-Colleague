@@ -45,4 +45,8 @@ public class QueenSoulTracker {
             ACTIVE_SOULS.remove(playerUUID);
         }
     }
+
+    public static void reset() {
+        ACTIVE_SOULS.clear();
+    }
 }

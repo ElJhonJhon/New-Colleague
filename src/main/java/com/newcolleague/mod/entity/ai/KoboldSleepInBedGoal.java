@@ -34,7 +34,7 @@ public class KoboldSleepInBedGoal extends Goal {
         if (this.mob.getSleepCooldown() > 0 || this.mob.isInPowerStruggle()) {
             return false;
         }
-        if (this.mob.isOwned() && this.mob.getCommandStance() == CommandStance.FOLLOW) {
+        if (this.mob.isOwned() && (this.mob.getCommandStance() == CommandStance.FOLLOW || this.mob.getCommandStance() == CommandStance.GUARD)) {
             return false;
         }
         if (this.mob.isInQueenDuel() || KoboldGirlEntity.getNearbyQueenDuel(this.mob.level(), this.mob.position(), 24.0D) != null) {
@@ -62,7 +62,7 @@ public class KoboldSleepInBedGoal extends Goal {
         if (this.mob.getSleepCooldown() > 0 || this.mob.isInPowerStruggle()) {
             return false;
         }
-        if (this.mob.isOwned() && this.mob.getCommandStance() == CommandStance.FOLLOW) {
+        if (this.mob.isOwned() && (this.mob.getCommandStance() == CommandStance.FOLLOW || this.mob.getCommandStance() == CommandStance.GUARD)) {
             return false;
         }
         if (this.mob.isInQueenDuel() || KoboldGirlEntity.getNearbyQueenDuel(this.mob.level(), this.mob.position(), 24.0D) != null) {
@@ -199,6 +199,7 @@ public class KoboldSleepInBedGoal extends Goal {
                     }
 
                     if (depositedAny) {
+                        this.mob.triggerActionAnimation();
                         this.mob.playSound(SoundEvents.ARMOR_STAND_PLACE, 1.0F, 1.0F);
                         if (this.mob.level() instanceof ServerLevel serverLevel) {
                             serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,

@@ -43,7 +43,7 @@ public class KoboldPatrolPathsGoal extends Goal {
         if (!this.mob.isDefender() && !this.mob.isAnyQueen()) {
             return false;
         }
-        // Si está durmiendo o es hora de dormir (durante el atardecer para defensoras o de 3:00 AM a 6:00 AM para la reina), no patrulla
+        // Si está durmiendo o es hora de dormir (durante el atardecer para defensoras), no patrulla
         if (this.mob.isSleeping() || this.mob.isSleepTime()) {
             return false;
         }
@@ -61,10 +61,6 @@ public class KoboldPatrolPathsGoal extends Goal {
         }
         // Durante la jornada de almacenamiento, si tiene exceso de comida o mochila llena, ceder el paso para almacenar en cofres
         if (this.mob.isStorageAndOrganizationTime() && (this.mob.hasExcessFoodToStore() || !this.mob.hasFreeInventorySlot())) {
-            return false;
-        }
-        // Si la reina está cazando presas durante la mañana, no patrulla simultáneamente
-        if (this.mob.isAnyQueen() && this.mob.isMorningWorkTime() && this.mob.isHunting()) {
             return false;
         }
 
@@ -103,9 +99,6 @@ public class KoboldPatrolPathsGoal extends Goal {
             return false;
         }
         if (this.mob.isStorageAndOrganizationTime() && (this.mob.hasExcessFoodToStore() || !this.mob.hasFreeInventorySlot())) {
-            return false;
-        }
-        if (this.mob.isAnyQueen() && this.mob.isMorningWorkTime() && this.mob.isHunting()) {
             return false;
         }
 
@@ -209,6 +202,18 @@ public class KoboldPatrolPathsGoal extends Goal {
                 this.lastPatrolPos = this.patrolTarget;
                 this.patrolTarget = this.findPatrolWaypoint();
                 this.sentryInspectionTicks = 0;
+
+                // Recompensa de XP de patrulla y vigilancia para el escuadrón
+                this.mob.addProfessionXP(1);
+                List<KoboldGirlEntity> squadFollowers = this.mob.level().getEntitiesOfClass(
+                        KoboldGirlEntity.class,
+                        this.mob.getBoundingBox().inflate(12.0D, 6.0D, 12.0D),
+                        k -> k.isAlive() && k.isDefender() && this.mob.getUUID().equals(k.getPatrolSquadLeaderUUID())
+                );
+                for (KoboldGirlEntity follower : squadFollowers) {
+                    follower.addProfessionXP(1);
+                }
+
                 if (this.patrolTarget != null) {
                     this.mob.getNavigation().moveTo(
                             this.patrolTarget.getX() + 0.5D,

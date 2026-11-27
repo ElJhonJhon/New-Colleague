@@ -28,7 +28,7 @@ public class KoboldHerdingGoal extends Goal {
     public boolean canUse() {
         if (this.kobold.isSleeping() || this.kobold.isInPowerStruggle()) return false;
         if (this.kobold.getTarget() != null) return false;
-        if (this.kobold.getProfession() != KoboldProfession.FARMER && this.kobold.getProfession() != KoboldProfession.HUNTER && !this.kobold.isAnyQueen()) {
+        if (this.kobold.getProfession() != KoboldProfession.FARMER && this.kobold.getProfession() != KoboldProfession.HUNTER) {
             return false;
         }
         if (this.feedCooldown > 0) {
@@ -55,7 +55,8 @@ public class KoboldHerdingGoal extends Goal {
                     a.getBoundingBox().inflate(16.0D),
                     la -> la.isAlive() && !la.isBaby()
             );
-            if (localSpecies.size() <= 2) {
+            // Mantener una población ganadera saludable en la aldea (hasta 8 adultos por especie)
+            if (localSpecies.size() <= 8) {
                 this.targetAnimal = a;
                 return true;
             }
@@ -81,7 +82,11 @@ public class KoboldHerdingGoal extends Goal {
         this.kobold.getLookControl().setLookAt(this.targetAnimal, 30.0F, 30.0F);
         double distSqr = this.kobold.distanceToSqr(this.targetAnimal);
         if (distSqr <= 5.0D) {
-            KoboldGirlEntity.tryFeedAnimal(this.kobold, this.targetAnimal);
+            if (KoboldGirlEntity.tryFeedAnimal(this.kobold, this.targetAnimal)) {
+                if (this.kobold.getProfession() == KoboldProfession.FARMER) {
+                    this.kobold.addProfessionXP(5); // +5 XP por reproducción animal
+                }
+            }
             this.feedCooldown = 80;
             this.targetAnimal = null;
             this.kobold.getNavigation().stop();

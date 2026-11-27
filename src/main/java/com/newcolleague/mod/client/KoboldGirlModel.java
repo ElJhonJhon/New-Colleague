@@ -23,6 +23,14 @@ public class KoboldGirlModel extends DefaultedEntityGeoModel<KoboldGirlEntity> {
     private static final Map<Integer, Identifier> VARIANT_SURVIVOR_TEXTURE_CACHE = new ConcurrentHashMap<>();
     private static final Map<Identifier, Boolean> RESOURCE_EXISTS_CACHE = new ConcurrentHashMap<>();
 
+    private static final String[][] ALT_SURVIVOR_CANDIDATES = new String[][] {
+            {"textures/entity/kobold_girl_survivor.png"},
+            {"textures/entity/kobold_girl_sabana_survivor.png", "textures/entity/kobold_girl_orange_survivor.png", "textures/entity/kobold_girl_red_survivor.png"},
+            {"textures/entity/kobold_girl_abedul_survivor.png", "textures/entity/kobold_girl_gray_survivor.png", "textures/entity/kobold_girl_blue_survivor.png"},
+            {"textures/entity/kobold_girl_cerezos_survivor.png", "textures/entity/kobold_girl_pink_survivor.png", "textures/entity/kobold_girl_green_survivor.png"},
+            {"textures/entity/kobold_girl_taiga_survivor.png", "textures/entity/kobold_girl_brown_survivor.png", "textures/entity/kobold_girl_purple_survivor.png"}
+    };
+
     public KoboldGirlModel() {
         super(Identifier.fromNamespaceAndPath(NewColleagueMod.MODID, "kobold_girl"));
     }
@@ -33,22 +41,31 @@ public class KoboldGirlModel extends DefaultedEntityGeoModel<KoboldGirlEntity> {
         int variantId = renderState.getOrDefaultGeckolibData(KoboldGirlRenderer.TRIBE_VARIANT, 0);
 
         if (isSurvivor) {
-            // 1. Intentar la textura de sobreviviente específica de este color/tribu (ej. kobold_girl_red_survivor.png)
+            // 1. Textura de sobreviviente por variante
             Identifier survivorVariantTexture = VARIANT_SURVIVOR_TEXTURE_CACHE.computeIfAbsent(variantId, id -> {
+                if (id >= 0 && id < ALT_SURVIVOR_CANDIDATES.length) {
+                    for (String candidate : ALT_SURVIVOR_CANDIDATES[id]) {
+                        Identifier loc = Identifier.fromNamespaceAndPath(NewColleagueMod.MODID, candidate);
+                        if (isResourceAvailable(loc)) {
+                            return loc;
+                        }
+                    }
+                }
                 KoboldTribeVariant variant = KoboldTribeVariant.byId(id);
                 return Identifier.fromNamespaceAndPath(NewColleagueMod.MODID, variant.getSurvivorTexturePath());
             });
+
             if (isResourceAvailable(survivorVariantTexture)) {
                 return survivorVariantTexture;
             }
 
-            // 2. Si aún no existe la versión por color, intentar la textura de sobreviviente genérica (kobold_girl_survivor.png)
+            // 2. Textura de sobreviviente genérica
             if (isResourceAvailable(GENERIC_SURVIVOR_TEXTURE)) {
                 return GENERIC_SURVIVOR_TEXTURE;
             }
         }
 
-        // 3. Textura estándar de la variante de tribu (ej. kobold_girl_red.png)
+        // 3. Textura estándar de la variante según bioma
         Identifier texture = VARIANT_TEXTURE_CACHE.computeIfAbsent(variantId, id -> {
             KoboldTribeVariant variant = KoboldTribeVariant.byId(id);
             return Identifier.fromNamespaceAndPath(NewColleagueMod.MODID, variant.getTexturePath());
@@ -58,7 +75,7 @@ public class KoboldGirlModel extends DefaultedEntityGeoModel<KoboldGirlEntity> {
             return texture;
         }
 
-        // 4. Fallback final seguro si aún no se ha dibujado el archivo
+        // 4. Fallback seguro a la textura original
         return DEFAULT_TEXTURE;
     }
 

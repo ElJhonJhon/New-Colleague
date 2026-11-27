@@ -3,6 +3,7 @@ package com.newcolleague.mod.entity.ai;
 import com.newcolleague.mod.entity.KoboldGirlEntity;
 import com.newcolleague.mod.entity.AbstractTribalEntity.CommandStance;
 import com.newcolleague.mod.entity.AbstractTribalEntity.KoboldProfession;
+import com.newcolleague.mod.sound.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -182,8 +183,8 @@ public class KoboldScoutGoal extends Goal {
     }
 
     private void deliverReportToQueen(KoboldGirlEntity queen) {
-        this.kobold.playSound(SoundEvents.VILLAGER_YES, 1.0F, 1.2F);
-        queen.playSound(SoundEvents.VILLAGER_YES, 1.0F, 1.0F);
+        this.kobold.playSound(ModSounds.KOBOLD_ACCEPT.get(), 1.0F, 1.08F);
+        queen.playSound(ModSounds.KOBOLD_ACCEPT.get(), 1.0F, 1.0F);
         if (this.kobold.level() instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.kobold.getX(), this.kobold.getY() + 1.2D, this.kobold.getZ(), 8, 0.3D, 0.3D, 0.3D, 0.05D);
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, queen.getX(), queen.getY() + 1.2D, queen.getZ(), 8, 0.3D, 0.3D, 0.3D, 0.05D);

@@ -110,6 +110,7 @@ public class KoboldRetrieveArmorGoal extends Goal {
             }
 
             if (retrievedAny) {
+                this.mob.triggerActionAnimation();
                 this.mob.playSound(SoundEvents.ARMOR_EQUIP_GENERIC.value(), 1.0F, 1.0F);
                 if (this.mob.level() instanceof ServerLevel serverLevel) {
                     serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,

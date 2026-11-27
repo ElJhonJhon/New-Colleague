@@ -50,12 +50,28 @@ public class KoboldGirlMenu extends AbstractContainerMenu {
         // Mano principal (Arma)
         this.addSlot(new Slot(this.equipContainer, 4, 80, 26) {
             @Override
+            public boolean mayPlace(ItemStack stack) {
+                if (kobold != null && (kobold.isMagicUser() || !kobold.isEquipmentAllowedByTribeTier(stack))) {
+                    return false;
+                }
+                return super.mayPlace(stack);
+            }
+
+            @Override
             public Identifier getNoItemIcon() {
                 return Identifier.withDefaultNamespace("container/slot/sword");
             }
         });
         // Mano secundaria (Escudo / Secundario)
         this.addSlot(new Slot(this.equipContainer, 5, 80, 48) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                if (kobold != null && (kobold.isMagicUser() || !kobold.isEquipmentAllowedByTribeTier(stack))) {
+                    return false;
+                }
+                return super.mayPlace(stack);
+            }
+
             @Override
             public Identifier getNoItemIcon() {
                 return InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD;
@@ -123,7 +139,7 @@ public class KoboldGirlMenu extends AbstractContainerMenu {
                 // 1. Intentar equipar en ranuras de armadura (Slots 0..3)
                 Equippable equippable = itemstack1.get(DataComponents.EQUIPPABLE);
                 boolean placedInArmor = false;
-                if (equippable != null && equippable.slot().isArmor()) {
+                if (equippable != null && equippable.slot().isArmor() && this.kobold != null && this.kobold.isEquipmentAllowedByTribeTier(itemstack1)) {
                     int armorSlotIndex = switch (equippable.slot()) {
                         case HEAD -> 0;
                         case CHEST -> 1;
@@ -139,7 +155,7 @@ public class KoboldGirlMenu extends AbstractContainerMenu {
                 }
 
                 // 2. Si es escudo, intentar colocar en mano secundaria (Slot 5)
-                if (!placedInArmor && (itemstack1.getItem() instanceof ShieldItem || itemstack1.is(ItemTags.CHEST_ARMOR_ENCHANTABLE))) {
+                if (this.kobold != null && !this.kobold.isMagicUser() && !placedInArmor && (itemstack1.getItem() instanceof ShieldItem || itemstack1.is(ItemTags.CHEST_ARMOR_ENCHANTABLE)) && this.kobold.isEquipmentAllowedByTribeTier(itemstack1)) {
                     if (!this.slots.get(5).hasItem()) {
                         if (this.moveItemStackTo(itemstack1, 5, 6, false)) {
                             placedInArmor = true;
@@ -148,7 +164,7 @@ public class KoboldGirlMenu extends AbstractContainerMenu {
                 }
 
                 // 3. Si es arma, intentar colocar en mano principal (Slot 4) si está libre
-                if (!placedInArmor && AbstractTribalEntity.isWeapon(itemstack1)) {
+                if (this.kobold != null && !this.kobold.isMagicUser() && !placedInArmor && AbstractTribalEntity.isWeapon(itemstack1) && this.kobold.isEquipmentAllowedByTribeTier(itemstack1)) {
                     if (!this.slots.get(4).hasItem()) {
                         if (this.moveItemStackTo(itemstack1, 4, 5, false)) {
                             placedInArmor = true;
@@ -199,7 +215,7 @@ public class KoboldGirlMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return this.mob.fitsArmorSlot(stack, this.slot);
+            return this.mob.fitsArmorSlot(stack, this.slot) && this.mob.isEquipmentAllowedByTribeTier(stack);
         }
 
         @Override

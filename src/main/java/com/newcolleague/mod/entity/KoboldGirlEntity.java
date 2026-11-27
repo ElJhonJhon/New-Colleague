@@ -11,6 +11,7 @@ import com.newcolleague.mod.entity.ai.*;
 import com.newcolleague.mod.item.BaculoEventHandler;
 import com.newcolleague.mod.item.BaculoItem;
 import com.newcolleague.mod.network.OpenQueenDialoguePayload;
+import com.newcolleague.mod.sound.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -78,6 +79,11 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
     private static final RawAnimation MAGIC_FANG_CIRCULO_ANIM = RawAnimation.begin().thenPlay("magic_fang_circulo");
     private static final RawAnimation MAGIC_LASER_ANIM = RawAnimation.begin().thenPlay("magic_laser");
     private static final RawAnimation MAGIC_IDIOMA_ANIM = RawAnimation.begin().thenPlay("magic_idioma");
+    private static final RawAnimation SPECTATOR_ANIM = RawAnimation.begin().thenLoop("spectator");
+    private static final RawAnimation SPECTATOR_GUARDIA_ANIM = RawAnimation.begin().thenLoop("spectatorGuardia");
+    private static final RawAnimation HACER_ALGO_ANIM = RawAnimation.begin().thenPlay("hacer_algo");
+    private static final RawAnimation HI_PLAYER_ANIM = RawAnimation.begin().thenPlay("hi_player");
+    private static final RawAnimation EAT_ANIM = RawAnimation.begin().thenPlay("eat");
 
 
     public KoboldGirlEntity(EntityType<? extends PathfinderMob> entityType, Level level) {
@@ -295,6 +301,8 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
     protected void registerGoals() {
         // Metas de supervivencia y combate
         this.goalSelector.addGoal(0, new FloatGoal(this));
+        // Apertura autónoma de puertas (cualquier tipo de puerta excepto trampillas)
+        this.goalSelector.addGoal(0, new KoboldOpenDoorGoal(this, true));
 
         // 0. Meta de la Reina leal: reprender con un solo puñetazo a las súbditas rebeldes que ataquen al gobernante
         this.goalSelector.addGoal(1, new QueenReprimandRebelGoal(this));
@@ -307,6 +315,9 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
 
         // 2. Al despertar por cualquier causa, tomar inmediatamente su armadura del soporte asignado
         this.goalSelector.addGoal(2, new KoboldRetrieveArmorGoal(this));
+
+        // 1. Minado quirúrgico / radar cuando acompaña al dueño (Exclusivo Mineras)
+        this.goalSelector.addGoal(1, new KoboldMinerFollowerGoal(this, 1.25D));
 
         // 2. Metas de gobernante: Seguir al dueño o mantener posición asignada
         this.goalSelector.addGoal(2, new KoboldFollowOwnerGoal(this, 1.25D));
@@ -327,6 +338,9 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
         // 5. Interacción con el Báculo: Todas las Kobold Girls súbditas se quedan inmóviles mirando al jugador
         this.goalSelector.addGoal(5, new KoboldStareAtBaculoGoal(this));
 
+        // 5. Ceremonia y Festejo de Inauguración de Obras Tribales (Súbditas libres celebran y festejan en corro)
+        this.goalSelector.addGoal(5, new KoboldInaugurationFestivalGoal(this));
+
         // 6. Comportamiento social: Compartir comida y flechas con Kobold Girls necesitadas de su tribu
         this.goalSelector.addGoal(6, new ShareResourcesGoal(this));
 
@@ -338,6 +352,12 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
 
         // 9. Patrullar caminos de tierra y sus alrededores día y noche (Exclusivo Guardias y Vigilantes)
         this.goalSelector.addGoal(9, new KoboldPatrolPathsGoal(this, 1.05D));
+
+        // 9. Compostar excedentes y extraer polvo de hueso en compostadores de la granja (Exclusivo Granjeras)
+        this.goalSelector.addGoal(9, new KoboldFarmerCompostGoal(this, 1.15D));
+
+        // 9. Fertilizar cultivos inmaduros con polvo de hueso para acelerar cosechas (Exclusivo Granjeras)
+        this.goalSelector.addGoal(9, new KoboldFarmerFertilizeGoal(this, 1.15D));
 
         // 9. Cosechar activamente cultivos 100% maduros y sembrar tierra arada (Exclusivo Granjeras)
         this.goalSelector.addGoal(9, new HarvestCropGoal(this, 1.15D));
@@ -366,9 +386,13 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
         // 11. Usar cofres para almacenar excedentes (bloques, semillas, comida) y reabastecerse de comida
         this.goalSelector.addGoal(11, new KoboldChestGoal(this));
 
+        // 12. Estancia y desplazamiento regio seguro de la Reina (se mantiene cerca de sus súbditas y aldea)
+        this.goalSelector.addGoal(12, new KoboldQueenVillageGoal(this, 0.8D));
+
         // 12. Paseo y vida cotidiana seguro (prioriza Dirt Path y evita precipicios/peligros)
         this.goalSelector.addGoal(12, new SafeKoboldStrollGoal(this, 1.0D));
         this.goalSelector.addGoal(13, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(13, new LookAtPlayerGoal(this, AbstractTribalEntity.class, 6.0F));
         this.goalSelector.addGoal(14, new RandomLookAroundGoal(this));
 
         // Selección de Objetivos
@@ -482,19 +506,19 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
                             .withHoverEvent(new HoverEvent.ShowText(Component.literal("??? (Lengua desconocida)").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC)))
                     );
             player.sendSystemMessage(speaker.copy().append(galacticText));
-            this.playSound(SoundEvents.VILLAGER_NO, 0.8F, 1.1F);
+            this.playSound(ModSounds.KOBOLD_DENY.get(), 0.8F, 1.1F);
         } else if (!this.isOwnedBy(player)) {
             // Entiende el idioma pero la tribu no es aliada suya: responde en español
             String phrase = KOBOLD_STRANGER_DIALOGUES[this.getRandom().nextInt(KOBOLD_STRANGER_DIALOGUES.length)];
             Component message = Component.literal(phrase).withStyle(ChatFormatting.AQUA);
             player.sendSystemMessage(speaker.copy().append(message));
-            this.playSound(SoundEvents.VILLAGER_NO, 0.8F, 1.0F);
+            this.playSound(ModSounds.KOBOLD_DENY.get(), 0.8F, 1.0F);
         } else if (this.isAnyQueen()) {
             // Es la Reina aliada y leal al jugador: responde con dignidad y lealtad real
             String phrase = KOBOLD_QUEEN_ALLY_DIALOGUES[this.getRandom().nextInt(KOBOLD_QUEEN_ALLY_DIALOGUES.length)];
             Component message = Component.literal(phrase).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
             player.sendSystemMessage(speaker.copy().append(message));
-            this.playSound(SoundEvents.VILLAGER_YES, 0.8F, 1.2F);
+            this.playSound(ModSounds.KOBOLD_ACCEPT.get(), 0.8F, 1.2F);
             if (this.level() instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2D, this.getZ(), 6, 0.3D, 0.3D, 0.3D, 0.05D);
             }
@@ -503,7 +527,7 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
             String phrase = KOBOLD_ALLY_DIALOGUES[this.getRandom().nextInt(KOBOLD_ALLY_DIALOGUES.length)];
             Component message = Component.literal(phrase).withStyle(ChatFormatting.GREEN);
             player.sendSystemMessage(speaker.copy().append(message));
-            this.playSound(SoundEvents.VILLAGER_YES, 0.8F, 1.2F);
+            this.playSound(ModSounds.KOBOLD_ACCEPT.get(), 0.8F, 1.2F);
             if (this.level() instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2D, this.getZ(), 4, 0.2D, 0.2D, 0.2D, 0.05D);
             }
@@ -537,7 +561,7 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
         } else {
             player.sendSystemMessage(speaker.copy().append(Component.literal(phrase).withStyle(ChatFormatting.RED, ChatFormatting.BOLD)));
         }
-        this.playSound(SoundEvents.VILLAGER_NO, 1.0F, 0.8F);
+        this.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 0.8F);
     }
 
     /* =========================================================================
@@ -585,6 +609,14 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
     private static final Map<UUID, Integer> LAST_FOREIGN_SURPRISE_INDEX = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> LAST_FOREIGN_GENERIC_INDEX = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> LAST_TEACHER_DIALOG_INDEX = new ConcurrentHashMap<>();
+
+    public static void resetDialogData() {
+        LAST_KOBOLD_TALK_TICK.clear();
+        LAST_INTERACTION_TICK.clear();
+        LAST_FOREIGN_SURPRISE_INDEX.clear();
+        LAST_FOREIGN_GENERIC_INDEX.clear();
+        LAST_TEACHER_DIALOG_INDEX.clear();
+    }
 
     public String getTribeOrQueenKey() {
         if (this.hasTribe()) {
@@ -756,7 +788,7 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
                 if (this.level() instanceof ServerLevel serverLevel) {
                     serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2D, this.getZ(), 8, 0.3D, 0.3D, 0.3D, 0.05D);
                 }
-                this.playSound(SoundEvents.VILLAGER_YES, 0.8F, 1.1F);
+                this.playSound(ModSounds.KOBOLD_ACCEPT.get(), 0.8F, 1.1F);
             } else if (!hasMetTribe(player, this)) {
                 // Primer encuentro con la Reina de OTRA tribu: Sorpresa, intriga e incredulidad elegida de forma aleatoria
                 markTribeAsMet(player, this);
@@ -767,7 +799,7 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
                     serverLevel.sendParticles(ParticleTypes.ENCHANT, this.getX(), this.getY() + 1.2D, this.getZ(), 14, 0.4D, 0.4D, 0.4D, 0.1D);
                     serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2D, this.getZ(), 6, 0.3D, 0.3D, 0.3D, 0.05D);
                 }
-                this.playSound(SoundEvents.VILLAGER_YES, 0.9F, 1.3F);
+                this.playSound(ModSounds.KOBOLD_ACCEPT.get(), 0.9F, 1.3F);
             } else {
                 // Interacciones posteriores con la Reina de otra tribu: Preguntas genéricas / curiosas que van rotando
                 String line = getNextCyclingDialogue(player.getUUID(), FOREIGN_QUEEN_GENERIC_DIALOGUES, LAST_FOREIGN_GENERIC_INDEX);
@@ -776,7 +808,7 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
                 if (this.level() instanceof ServerLevel serverLevel) {
                     serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2D, this.getZ(), 6, 0.3D, 0.3D, 0.3D, 0.03D);
                 }
-                this.playSound(SoundEvents.VILLAGER_YES, 0.8F, 1.0F);
+                this.playSound(ModSounds.KOBOLD_ACCEPT.get(), 0.8F, 1.0F);
             }
             return;
         }
@@ -904,6 +936,32 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
         }
     }
 
+    private int lastActionAnimTick = -1;
+
+    @Override
+    public void triggerActionAnimation() {
+        if (!this.level().isClientSide() && !this.isSleeping() && !this.isDownedQueen()) {
+            if (this.tickCount - this.lastActionAnimTick >= 10) {
+                this.lastActionAnimTick = this.tickCount;
+                this.triggerAnim("action", "hacer_algo");
+            }
+        }
+    }
+
+    @Override
+    public void triggerHiPlayerAnimation() {
+        if (!this.level().isClientSide() && !this.isSleeping() && !this.isDownedQueen()) {
+            this.triggerAnim("action", "hi_player");
+        }
+    }
+
+    @Override
+    public void triggerEatAnimation() {
+        if (!this.level().isClientSide() && !this.isSleeping() && !this.isDownedQueen()) {
+            this.triggerAnim("eat", "eat");
+        }
+    }
+
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>("movement", 5, this::movementPredicate));
@@ -917,6 +975,15 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
                 .triggerableAnim("magic_fang_circulo", MAGIC_FANG_CIRCULO_ANIM)
                 .triggerableAnim("magic_laser", MAGIC_LASER_ANIM)
                 .triggerableAnim("magic_idioma", MAGIC_IDIOMA_ANIM));
+        controllers.add(new AnimationController<>("action", 2, state -> PlayState.STOP)
+                .triggerableAnim("hacer_algo", HACER_ALGO_ANIM)
+                .triggerableAnim("hi_player", HI_PLAYER_ANIM));
+        controllers.add(new AnimationController<>("eat", 2, state -> {
+            if (this.isEating() && !this.isSleeping() && !this.isDownedQueen()) {
+                return state.setAndContinue(EAT_ANIM);
+            }
+            return PlayState.STOP;
+        }).triggerableAnim("eat", EAT_ANIM));
     }
 
     private PlayState movementPredicate(AnimationTest<KoboldGirlEntity> state) {
@@ -925,6 +992,12 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
         }
         if (state.isMoving()) {
             return state.setAndContinue(WALK_ANIM);
+        }
+        if (this.isSpectatingDuel()) {
+            if (this.getProfession() == KoboldProfession.GUARD) {
+                return state.setAndContinue(SPECTATOR_GUARDIA_ANIM);
+            }
+            return state.setAndContinue(SPECTATOR_ANIM);
         }
         return state.setAndContinue(IDLE_ANIM);
     }

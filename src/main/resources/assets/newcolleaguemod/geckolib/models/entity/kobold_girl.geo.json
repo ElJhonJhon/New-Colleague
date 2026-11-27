@@ -18,14 +18,20 @@
 				{
 					"name": "Cabeza",
 					"parent": "cuerpo",
-					"pivot": [0, 14, 0],
+					"pivot": [0, 14, 0]
+				},
+				{
+					"name": "craneo",
+					"parent": "Cabeza",
+					"pivot": [0, 23, 0],
+					"rotation": [0, 2.5, 0],
 					"cubes": [
 						{"origin": [-3, 23, -3], "size": [6, 6, 6], "uv": [0, 0]}
 					]
 				},
 				{
 					"name": "corona",
-					"parent": "Cabeza",
+					"parent": "craneo",
 					"pivot": [0, 23, 0],
 					"rotation": [0, -45, 0],
 					"cubes": [
@@ -42,7 +48,7 @@
 				},
 				{
 					"name": "Parpados",
-					"parent": "Cabeza",
+					"parent": "craneo",
 					"pivot": [0, 27, 0]
 				},
 				{
@@ -63,7 +69,7 @@
 				},
 				{
 					"name": "Osico",
-					"parent": "Cabeza",
+					"parent": "craneo",
 					"pivot": [-0.5, 23, 0]
 				},
 				{
@@ -84,7 +90,7 @@
 				},
 				{
 					"name": "Cuernos1",
-					"parent": "Cabeza",
+					"parent": "craneo",
 					"pivot": [0, 24.93, -3],
 					"rotation": [-57.5, 0, 0],
 					"cubes": [

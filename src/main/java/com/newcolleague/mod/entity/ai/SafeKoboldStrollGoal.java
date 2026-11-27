@@ -2,6 +2,7 @@ package com.newcolleague.mod.entity.ai;
 
 import com.newcolleague.mod.entity.KoboldGirlEntity;
 import com.newcolleague.mod.entity.AbstractTribalEntity.CommandStance;
+import com.newcolleague.mod.entity.AbstractTribalEntity.KoboldProfession;
 import com.newcolleague.mod.village.VillageProject;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
@@ -24,11 +25,28 @@ public class SafeKoboldStrollGoal extends WaterAvoidingRandomStrollGoal {
         if (this.kobold.isOwned() && this.kobold.getCommandStance() != CommandStance.WORK) {
             return false;
         }
+        // En horario laboral, las súbditas con profesión asignada deben enfocarse al 100% en su trabajo y no deambular
+        if (this.kobold.getProfession() != KoboldProfession.NONE && this.kobold.isWorkScheduleTime()) {
+            return false;
+        }
         // Guardias y Vigilantes patrullan de forma activa y continua los caminos con KoboldPatrolPathsGoal
         if (this.kobold.isDefender()) {
             return false;
         }
+        // La Reina dispone de su propio paseo y estancia regia segura mediante KoboldQueenVillageGoal
+        if (this.kobold.isAnyQueen()) {
+            return false;
+        }
         return super.canUse();
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        // Interrumpir el paseo inmediatamente si comienza el horario de trabajo de una súbdita con profesión
+        if (this.kobold.getProfession() != KoboldProfession.NONE && this.kobold.isWorkScheduleTime()) {
+            return false;
+        }
+        return super.canContinueToUse();
     }
 
     @Override

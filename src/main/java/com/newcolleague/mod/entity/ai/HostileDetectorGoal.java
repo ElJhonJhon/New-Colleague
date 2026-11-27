@@ -20,9 +20,18 @@ public class HostileDetectorGoal extends NearestAttackableTargetGoal<LivingEntit
     public HostileDetectorGoal(KoboldGirlEntity mob) {
         super(mob, LivingEntity.class, 0, true, false, (target, level) -> {
             if (target instanceof KoboldGirlEntity) return false;
-            double maxRange = mob.isDefender() ? 16.0D : RANGE;
+            double maxRange = RANGE;
+            if (mob.isDefender() || mob.isAnyQueen()) {
+                maxRange = switch (mob.getProfessionTier()) {
+                    case 4 -> 32.0D;
+                    case 3 -> 26.0D;
+                    case 2 -> 20.0D;
+                    default -> 16.0D;
+                };
+            }
             if (mob.distanceToSqr(target) > (maxRange * maxRange)) return false;
             if (!mob.hasLineOfSight(target)) return false;
+            if (!mob.canAttack(target)) return false;
             if (target instanceof Enemy || target instanceof Monster) return true;
             if (target instanceof Mob otherMob && otherMob.getTarget() instanceof Player) return true;
             return false;
@@ -58,6 +67,15 @@ public class HostileDetectorGoal extends NearestAttackableTargetGoal<LivingEntit
 
     @Override
     protected AABB getTargetSearchArea(double targetDistance) {
-        return this.mob.getBoundingBox().inflate(RANGE, 4.0D, RANGE);
+        double r = RANGE;
+        if (this.kobold.isDefender() || this.kobold.isAnyQueen()) {
+            r = switch (this.kobold.getProfessionTier()) {
+                case 4 -> 32.0D;
+                case 3 -> 26.0D;
+                case 2 -> 20.0D;
+                default -> 16.0D;
+            };
+        }
+        return this.mob.getBoundingBox().inflate(r, 6.0D, r);
     }
 }

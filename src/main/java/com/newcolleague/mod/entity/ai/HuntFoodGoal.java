@@ -20,7 +20,13 @@ public class HuntFoodGoal extends NearestAttackableTargetGoal<Animal> {
             if (!(target instanceof Animal animal)) return false;
             // Proteger crías siempre
             if (animal.isBaby()) return false;
-            if (mob.distanceToSqr(target) > 256.0D) return false;
+            double maxRange = switch (mob.getProfessionTier()) {
+                case 4 -> 32.0D;
+                case 3 -> 26.0D;
+                case 2 -> 20.0D;
+                default -> 16.0D;
+            };
+            if (mob.distanceToSqr(target) > maxRange * maxRange) return false;
             if (!mob.hasLineOfSight(target)) return false;
 
             // Proteger el último ejemplar adulto solitario salvo si la cazadora necesita comida con urgencia
@@ -48,7 +54,7 @@ public class HuntFoodGoal extends NearestAttackableTargetGoal<Animal> {
         if (this.kobold.isOwned() && this.kobold.getCommandStance() != CommandStance.WORK) {
             return false;
         }
-        if (this.kobold.getProfession() != KoboldProfession.HUNTER && !this.kobold.isAnyQueen()) {
+        if (this.kobold.getProfession() != KoboldProfession.HUNTER) {
             return false;
         }
         // Cazar durante la jornada diurna de trabajo mientras no sea hora de dormir
@@ -56,10 +62,6 @@ public class HuntFoodGoal extends NearestAttackableTargetGoal<Animal> {
             return false;
         }
         if (this.kobold.isInventoryFullOfMeat()) {
-            return false;
-        }
-        // Si la reina ya tiene suficiente carne recolectada (>= 16), cede el paso a las cazadoras
-        if (this.kobold.isAnyQueen() && this.kobold.countRawMeatInInventory() >= 16) {
             return false;
         }
         return super.canUse();
@@ -73,16 +75,13 @@ public class HuntFoodGoal extends NearestAttackableTargetGoal<Animal> {
         if (this.kobold.isOwned() && this.kobold.getCommandStance() != CommandStance.WORK) {
             return false;
         }
-        if (this.kobold.getProfession() != KoboldProfession.HUNTER && !this.kobold.isAnyQueen()) {
+        if (this.kobold.getProfession() != KoboldProfession.HUNTER) {
             return false;
         }
         if (!this.kobold.isWorkScheduleTime() || this.kobold.isSleepTime()) {
             return false;
         }
         if (this.kobold.isInventoryFullOfMeat()) {
-            return false;
-        }
-        if (this.kobold.isAnyQueen() && this.kobold.countRawMeatInInventory() >= 16) {
             return false;
         }
         LivingEntity target = this.mob.getTarget();

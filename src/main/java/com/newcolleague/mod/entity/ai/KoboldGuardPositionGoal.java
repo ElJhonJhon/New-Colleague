@@ -32,6 +32,17 @@ public class KoboldGuardPositionGoal extends Goal {
     }
 
     @Override
+    public boolean canContinueToUse() {
+        if (!this.mob.isOwned() || this.mob.isRebel() || !this.mob.isAlive() || this.mob.isSleeping()) return false;
+        if (this.mob.getCommandStance() != CommandStance.GUARD) return false;
+        if (this.mob.getTarget() != null && this.mob.getTarget().isAlive()) return false;
+        if (this.mob.getNavigation().isDone()) return false;
+        BlockPos guardPos = this.mob.getGuardPosition();
+        if (guardPos == null) return false;
+        return this.mob.distanceToSqr(Vec3.atBottomCenterOf(guardPos)) > 4.0D;
+    }
+
+    @Override
     public void start() {
         BlockPos guardPos = this.mob.getGuardPosition();
         if (guardPos != null) {

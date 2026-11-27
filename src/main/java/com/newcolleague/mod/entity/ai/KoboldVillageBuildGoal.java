@@ -3,10 +3,12 @@ package com.newcolleague.mod.entity.ai;
 import com.newcolleague.mod.entity.KoboldGirlEntity;
 import com.newcolleague.mod.entity.AbstractTribalEntity.CommandStance;
 import com.newcolleague.mod.entity.AbstractTribalEntity.KoboldProfession;
+import com.newcolleague.mod.sound.ModSounds;
 import com.newcolleague.mod.village.NbtStructureLoader;
 import com.newcolleague.mod.village.VillageProject;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -25,6 +27,7 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -45,6 +48,7 @@ public class KoboldVillageBuildGoal extends Goal {
     public enum BuildPhase {
         TERRAFORMING_CLEAR,
         TERRAFORMING_FILL,
+        DEPOSITING_TO_CHEST,
         FETCHING_FROM_CHEST,
         GATHERING_FROM_NATURE,
         BUILDING,
@@ -76,8 +80,8 @@ public class KoboldVillageBuildGoal extends Goal {
         if (this.kobold.isOwned() && this.kobold.getCommandStance() != CommandStance.WORK) {
             return false;
         }
-        // Exclusivo para la profesión de Constructora dentro de su horario laboral diurno
-        if (this.kobold.getProfession() != KoboldProfession.BUILDER) {
+        // Exclusivo para la profesión de Constructora dentro de su horario laboral diurno (las reinas y otras profesiones nunca construyen)
+        if (this.kobold.isAnyQueen() || this.kobold.getProfession() != KoboldProfession.BUILDER) {
             return false;
         }
         if (!this.kobold.isWorkScheduleTime() || this.kobold.isSleepTime()) {
@@ -85,12 +89,52 @@ public class KoboldVillageBuildGoal extends Goal {
         }
 
         if (--this.searchCooldown > 0) return false;
-        this.searchCooldown = 20 + this.kobold.getRandom().nextInt(20);
+        this.searchCooldown = this.kobold.isWorkScheduleTime() ? 2 + this.kobold.getRandom().nextInt(3) : 20 + this.kobold.getRandom().nextInt(20);
 
         VillageProject project = this.getProject();
         if (project == null || project.isCompleted()) return false;
 
         return this.findTarget(project);
+    }
+
+    private int getRequiredBuildingTicks() {
+        int tier = this.kobold.getProfessionTier();
+        return switch (tier) {
+            case 4 -> 7;
+            case 3 -> 11;
+            case 2 -> 15;
+            default -> 18;
+        };
+    }
+
+    private int getRequiredTerraformTicks() {
+        int tier = this.kobold.getProfessionTier();
+        return switch (tier) {
+            case 4 -> 6;
+            case 3 -> 10;
+            case 2 -> 13;
+            default -> 16;
+        };
+    }
+
+    private int getRequiredFetchTicks() {
+        int tier = this.kobold.getProfessionTier();
+        return switch (tier) {
+            case 4 -> 6;
+            case 3 -> 9;
+            case 2 -> 12;
+            default -> 15;
+        };
+    }
+
+    private int getRequiredGatherTicks() {
+        int tier = this.kobold.getProfessionTier();
+        return switch (tier) {
+            case 4 -> 8;
+            case 3 -> 12;
+            case 2 -> 16;
+            default -> 20;
+        };
     }
 
     private @Nullable VillageProject getProject() {
@@ -107,54 +151,58 @@ public class KoboldVillageBuildGoal extends Goal {
     private boolean findTarget(VillageProject project) {
         Level level = this.kobold.level();
 
-        // 1. Fase de Nivelado / Terraforming
+        // 0. Prioridad logística: Si la constructora tiene inventario lleno o madera/roca acumulada del despeje, depositar en cofres comunales
+        if (this.hasExcessHarvestedMaterials()) {
+            BlockPos chest = this.findNearbyAvailableChest(level);
+            if (chest != null) {
+                this.chestTarget = chest;
+                this.targetPos = chest;
+                this.currentPhase = BuildPhase.DEPOSITING_TO_CHEST;
+                return true;
+            }
+        }
+
+        // 1. Fase de Nivelado / Terraforming y Tala Previa
         if (!project.isTerraformed()) {
             BlockPos terraformPos = project.findNextTerraformTarget(level);
             if (terraformPos != null) {
                 BlockState state = level.getBlockState(terraformPos);
-                if (VillageProject.isClearableNaturalBlock(state)) {
+                if (VillageProject.isClearableNaturalBlock(state) || VillageProject.isGroundObstacleVegetationOrStump(state)) {
+                    this.kobold.equipBuilderToolFor(state);
                     this.targetPos = terraformPos;
                     this.currentPhase = BuildPhase.TERRAFORMING_CLEAR;
                     return true;
                 } else if (VillageProject.isHoleNeedingFill(state)) {
-                    if (this.hasItem(Items.DIRT)) {
-                        this.targetPos = terraformPos;
-                        this.currentPhase = BuildPhase.TERRAFORMING_FILL;
-                        return true;
-                    }
-
-                    BlockPos chest = this.findNearbyChestWithItem(level, Items.DIRT);
-                    if (chest != null) {
-                        this.chestTarget = chest;
-                        this.itemToFetch = Items.DIRT;
-                        this.targetPos = chest;
-                        this.currentPhase = BuildPhase.FETCHING_FROM_CHEST;
-                        return true;
-                    }
-
-                    BlockPos dirtSource = this.findNearbyNaturalDirt(level, this.kobold.blockPosition(), 16);
-                    if (dirtSource != null) {
-                        this.gatherTarget = dirtSource;
-                        this.targetPos = dirtSource;
-                        this.currentPhase = BuildPhase.GATHERING_FROM_NATURE;
-                        return true;
-                    }
-
-                    this.missingMaterialItem = Items.DIRT;
-                    this.currentPhase = BuildPhase.WAITING_FOR_MATERIALS;
-                    this.targetPos = project.getOrigin().offset(2, 1, 2);
+                    BlockState underfillState = (level instanceof ServerLevel sl) ? project.getUnderfillBlockState(terraformPos, sl) : Blocks.DIRT.defaultBlockState();
+                    this.kobold.equipBuilderToolFor(underfillState);
+                    this.targetPos = terraformPos;
+                    this.currentPhase = BuildPhase.TERRAFORMING_FILL;
                     return true;
                 }
             } else {
                 project.setTerraformed(true);
+                // Si culminó el despeje y la constructora aún tiene recursos en su bolsa, hacer entrega final al depósito comunal
+                if (this.hasAnyHarvestedMaterials()) {
+                    BlockPos chest = this.findNearbyAvailableChest(level);
+                    if (chest != null) {
+                        this.chestTarget = chest;
+                        this.targetPos = chest;
+                        this.currentPhase = BuildPhase.DEPOSITING_TO_CHEST;
+                        return true;
+                    }
+                }
             }
         }
 
         // 2. Fase de Construcción de Bloques del Blueprint
-        // Fast-forward si los bloques del blueprint ya están colocados físicamente en el mundo
+        // Fast-forward si los bloques del blueprint ya están colocados físicamente en el mundo o son técnicos
         while (!project.isCompleted()) {
             NbtStructureLoader.BlueprintEntry current = project.getCurrentEntry();
             if (current == null) break;
+            if (NbtStructureLoader.isTechnicalBlock(current.state())) {
+                project.advanceBuild();
+                continue;
+            }
             BlockPos checkPos = project.getWorldPosForEntry(current);
             if (matchesBlueprint(level.getBlockState(checkPos), current.state())) {
                 project.advanceBuild();
@@ -168,15 +216,22 @@ public class KoboldVillageBuildGoal extends Goal {
             if (queen != null) {
                 queen.onStructureCompleted(project);
             }
+            this.kobold.triggerHiPlayerAnimation();
+            this.kobold.playSound(ModSounds.KOBOLD_ACCEPT.get(), 1.0F, 1.0F);
             return false;
         }
 
         NbtStructureLoader.BlueprintEntry entry = project.getCurrentEntry();
         if (entry != null) {
+            if (NbtStructureLoader.isTechnicalBlock(entry.state())) {
+                project.advanceBuild();
+                return true;
+            }
             BlockPos worldPos = project.getWorldPosForEntry(entry);
             Item required = NbtStructureLoader.getRequiredItemForBlock(entry.state());
 
             if (required == Items.AIR) {
+                this.kobold.equipBuilderToolFor(entry.state());
                 this.targetPos = worldPos;
                 this.currentPhase = BuildPhase.BUILDING;
                 return true;
@@ -184,6 +239,7 @@ public class KoboldVillageBuildGoal extends Goal {
 
             // 2.A: ¿Tiene el ítem en su inventario o puede craftearlo?
             if (this.hasOrCanCraft(required)) {
+                this.kobold.equipBuilderToolFor(entry.state());
                 this.targetPos = worldPos;
                 this.currentPhase = BuildPhase.BUILDING;
                 this.missingMaterialItem = null;
@@ -203,9 +259,12 @@ public class KoboldVillageBuildGoal extends Goal {
             }
 
             // 2.C: Recolectar directamente de la naturaleza si es madera, piedra, tierra o semillas
+            int tier = this.kobold.getProfessionTier();
             if (isWoodProduct(required)) {
-                BlockPos treePos = this.findNearbyTreeLog(level, this.kobold.blockPosition(), 24);
+                int treeRadius = tier >= 3 ? 32 : 24;
+                BlockPos treePos = this.findNearbyTreeLog(level, this.kobold.blockPosition(), treeRadius);
                 if (treePos != null) {
+                    this.kobold.equipAxe();
                     this.gatherTarget = treePos;
                     this.targetPos = treePos;
                     this.currentPhase = BuildPhase.GATHERING_FROM_NATURE;
@@ -214,8 +273,10 @@ public class KoboldVillageBuildGoal extends Goal {
             }
 
             if (required == Items.COBBLESTONE) {
-                BlockPos stonePos = this.findNearbyStone(level, this.kobold.blockPosition(), 20);
+                int stoneRadius = tier >= 3 ? 28 : 20;
+                BlockPos stonePos = this.findNearbyStone(level, this.kobold.blockPosition(), stoneRadius);
                 if (stonePos != null) {
+                    this.kobold.equipPickaxe();
                     this.gatherTarget = stonePos;
                     this.targetPos = stonePos;
                     this.currentPhase = BuildPhase.GATHERING_FROM_NATURE;
@@ -224,8 +285,10 @@ public class KoboldVillageBuildGoal extends Goal {
             }
 
             if (required == Items.DIRT) {
-                BlockPos dirtPos = this.findNearbyNaturalDirt(level, this.kobold.blockPosition(), 16);
+                int dirtRadius = tier >= 3 ? 24 : 16;
+                BlockPos dirtPos = this.findNearbyNaturalDirt(level, this.kobold.blockPosition(), dirtRadius);
                 if (dirtPos != null) {
+                    this.kobold.equipShovel();
                     this.gatherTarget = dirtPos;
                     this.targetPos = dirtPos;
                     this.currentPhase = BuildPhase.GATHERING_FROM_NATURE;
@@ -234,8 +297,10 @@ public class KoboldVillageBuildGoal extends Goal {
             }
 
             if (required == Items.WHEAT_SEEDS) {
-                BlockPos grassPos = this.findNearbyTallGrass(level, this.kobold.blockPosition(), 20);
+                int grassRadius = tier >= 3 ? 28 : 20;
+                BlockPos grassPos = this.findNearbyTallGrass(level, this.kobold.blockPosition(), grassRadius);
                 if (grassPos != null) {
+                    this.kobold.equipHoe();
                     this.gatherTarget = grassPos;
                     this.targetPos = grassPos;
                     this.currentPhase = BuildPhase.GATHERING_FROM_NATURE;
@@ -246,6 +311,7 @@ public class KoboldVillageBuildGoal extends Goal {
             if (required == Items.TORCH) {
                 BlockPos treePos = this.findNearbyTreeLog(level, this.kobold.blockPosition(), 24);
                 if (treePos != null) {
+                    this.kobold.equipAxe();
                     this.gatherTarget = treePos;
                     this.targetPos = treePos;
                     this.currentPhase = BuildPhase.GATHERING_FROM_NATURE;
@@ -256,6 +322,7 @@ public class KoboldVillageBuildGoal extends Goal {
             if (isWoolProduct(required) || isBedProduct(required)) {
                 BlockPos grassPos = this.findNearbyTallGrass(level, this.kobold.blockPosition(), 24);
                 if (grassPos != null) {
+                    this.kobold.equipHoe();
                     this.gatherTarget = grassPos;
                     this.targetPos = grassPos;
                     this.currentPhase = BuildPhase.GATHERING_FROM_NATURE;
@@ -263,6 +330,7 @@ public class KoboldVillageBuildGoal extends Goal {
                 }
                 BlockPos treePos = this.findNearbyTreeLog(level, this.kobold.blockPosition(), 24);
                 if (treePos != null) {
+                    this.kobold.equipAxe();
                     this.gatherTarget = treePos;
                     this.targetPos = treePos;
                     this.currentPhase = BuildPhase.GATHERING_FROM_NATURE;
@@ -285,9 +353,9 @@ public class KoboldVillageBuildGoal extends Goal {
     }
 
     public static boolean matchesBlueprint(BlockState worldState, BlockState blueprintState) {
-        if (blueprintState == null) return true;
+        if (blueprintState == null || blueprintState.isAir() || NbtStructureLoader.isTechnicalBlock(blueprintState)) return true;
         if (worldState == null || worldState.isAir()) {
-            return blueprintState.isAir();
+            return false;
         }
         if (worldState.is(blueprintState.getBlock())) {
             if (blueprintState.getBlock() instanceof BedBlock && blueprintState.hasProperty(BedBlock.PART)) {
@@ -335,6 +403,7 @@ public class KoboldVillageBuildGoal extends Goal {
         this.workTicks = 0;
         this.waitingTicks = 0;
         this.stuckTicks = 0;
+        this.searchCooldown = this.kobold.isWorkScheduleTime() ? 2 : 20;
         this.kobold.getNavigation().stop();
     }
 
@@ -379,7 +448,7 @@ public class KoboldVillageBuildGoal extends Goal {
         this.kobold.getLookControl().setLookAt(this.targetPos.getX() + 0.5D, this.targetPos.getY() + 0.5D, this.targetPos.getZ() + 0.5D, 30.0F, 30.0F);
 
         boolean withinReach;
-        if (this.currentPhase == BuildPhase.FETCHING_FROM_CHEST) {
+        if (this.currentPhase == BuildPhase.FETCHING_FROM_CHEST || this.currentPhase == BuildPhase.DEPOSITING_TO_CHEST) {
             withinReach = distSq <= 9.0D;
         } else {
             // Alcance vertical ampliado a 8 bloques para techos y torres, tolerancia horizontal y rescate de atasco
@@ -398,13 +467,34 @@ public class KoboldVillageBuildGoal extends Goal {
         this.kobold.getNavigation().stop();
         this.workTicks++;
 
-        if (this.workTicks % 6 == 0) {
+        if (this.workTicks % 5 == 0) {
             this.kobold.swing(InteractionHand.MAIN_HAND);
+            this.kobold.triggerActionAnimation();
+            this.playRhythmicWorkFeedback(sl, this.targetPos);
         }
 
         switch (this.currentPhase) {
+            case DEPOSITING_TO_CHEST -> {
+                if (this.workTicks >= this.getRequiredFetchTicks()) {
+                    this.workTicks = 0;
+                    if (this.chestTarget != null) {
+                        sl.playSound(null, this.chestTarget, SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.8F, 1.0F);
+                        boolean deposited = this.depositHarvestedMaterialsToChest(this.chestTarget);
+                        sl.playSound(null, this.chestTarget, SoundEvents.CHEST_CLOSE, SoundSource.BLOCKS, 0.8F, 1.0F);
+                        if (deposited) {
+                            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.kobold.getX(), this.kobold.getY() + 1.5D, this.kobold.getZ(), 6, 0.3D, 0.3D, 0.3D, 0.05D);
+                            this.kobold.addProfessionXP(5);
+                        }
+                    }
+                    this.chestTarget = null;
+                    this.findTarget(project);
+                    if (this.targetPos != null) {
+                        this.navigateTowardsTarget(this.targetPos);
+                    }
+                }
+            }
             case FETCHING_FROM_CHEST -> {
-                if (this.workTicks >= 15) {
+                if (this.workTicks >= this.getRequiredFetchTicks()) {
                     this.workTicks = 0;
                     if (this.chestTarget != null && this.itemToFetch != null) {
                         sl.playSound(null, this.chestTarget, SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.8F, 1.0F);
@@ -421,15 +511,18 @@ public class KoboldVillageBuildGoal extends Goal {
                 }
             }
             case GATHERING_FROM_NATURE -> {
-                if (this.workTicks >= 20) {
+                if (this.workTicks >= this.getRequiredGatherTicks()) {
                     this.workTicks = 0;
                     if (this.gatherTarget != null) {
                         BlockState state = level.getBlockState(this.gatherTarget);
                         sl.levelEvent(2001, this.gatherTarget, Block.getId(state));
+                        this.kobold.triggerActionAnimation();
                         sl.destroyBlock(this.gatherTarget, false);
                         if (state.is(BlockTags.LOGS)) {
+                            this.kobold.equipAxe();
                             this.kobold.getInventory().addItem(new ItemStack(Items.OAK_LOG));
                             this.kobold.playSound(SoundEvents.WOOD_BREAK, 1.0F, 1.0F);
+                            this.kobold.damageAxe(1);
 
                             // Silvicultura Sostenible: replantar brote inmediatamente si el tocón tocaba tierra o césped
                             BlockPos belowPos = this.gatherTarget.below();
@@ -439,15 +532,20 @@ public class KoboldVillageBuildGoal extends Goal {
                                 this.kobold.playSound(SoundEvents.GRASS_PLACE, 1.0F, 1.0F);
                             }
                         } else if (state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(Blocks.COBBLESTONE) || state.is(Blocks.GRAVEL)) {
+                            this.kobold.equipPickaxe();
                             this.kobold.getInventory().addItem(new ItemStack(Items.COBBLESTONE));
                             this.kobold.playSound(SoundEvents.STONE_BREAK, 1.0F, 1.0F);
+                            this.kobold.damagePickaxe(1);
                         } else if (state.is(BlockTags.DIRT)) {
+                            this.kobold.equipShovel();
                             this.kobold.getInventory().addItem(new ItemStack(Items.DIRT));
                             this.kobold.playSound(SoundEvents.GRASS_BREAK, 1.0F, 1.0F);
+                            this.kobold.damageShovel(1);
                         } else if (state.is(Blocks.SHORT_GRASS) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.FERN)) {
                             this.kobold.getInventory().addItem(new ItemStack(Items.WHEAT_SEEDS));
                             this.kobold.playSound(SoundEvents.GRASS_BREAK, 1.0F, 1.0F);
                         }
+                        this.kobold.addProfessionXP(1);
                         sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.kobold.getX(), this.kobold.getY() + 1.2D, this.kobold.getZ(), 4, 0.2D, 0.2D, 0.2D, 0.05D);
                     }
                     this.findTarget(project);
@@ -457,24 +555,92 @@ public class KoboldVillageBuildGoal extends Goal {
                 }
             }
             case TERRAFORMING_CLEAR -> {
-                if (this.workTicks >= 16) {
+                if (this.workTicks >= this.getRequiredTerraformTicks()) {
                     this.workTicks = 0;
                     BlockState state = level.getBlockState(this.targetPos);
-                    if (VillageProject.isClearableNaturalBlock(state)) {
+                    if (VillageProject.isClearableNaturalBlock(state) || VillageProject.isGroundObstacleVegetationOrStump(state)) {
                         sl.levelEvent(2001, this.targetPos, Block.getId(state));
+                        this.kobold.triggerActionAnimation();
                         sl.destroyBlock(this.targetPos, false);
-                        if (state.is(BlockTags.DIRT)) {
-                            this.kobold.getInventory().addItem(new ItemStack(Items.DIRT));
-                            this.kobold.playSound(SoundEvents.GRASS_BREAK, 1.0F, 1.0F);
-                        } else if (state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(Blocks.COBBLESTONE) || state.is(Blocks.GRAVEL)) {
-                            this.kobold.getInventory().addItem(new ItemStack(Items.COBBLESTONE));
-                            this.kobold.playSound(SoundEvents.STONE_BREAK, 1.0F, 1.0F);
-                        } else if (state.is(BlockTags.LOGS)) {
-                            this.kobold.getInventory().addItem(new ItemStack(Items.OAK_LOG));
+
+                        if (state.is(BlockTags.LOGS)) {
+                            this.kobold.equipAxe();
+                            Item logItem = state.getBlock().asItem();
+                            if (logItem != Items.AIR) {
+                                this.kobold.getInventory().addItem(new ItemStack(logItem));
+                            }
                             this.kobold.playSound(SoundEvents.WOOD_BREAK, 1.0F, 1.0F);
+                            this.kobold.damageAxe(1);
+
+                            // Poda inteligente y deforestación del follaje conectado al tronco (Canopy Pruning)
+                            for (int ox = -2; ox <= 2; ox++) {
+                                for (int oy = -1; oy <= 2; oy++) {
+                                    for (int oz = -2; oz <= 2; oz++) {
+                                        BlockPos leafPos = this.targetPos.offset(ox, oy, oz);
+                                        BlockState leafState = sl.getBlockState(leafPos);
+                                        if (leafState.is(BlockTags.LEAVES)) {
+                                            sl.levelEvent(2001, leafPos, Block.getId(leafState));
+                                            sl.destroyBlock(leafPos, false);
+                                            float roll = this.kobold.getRandom().nextFloat();
+                                            if (roll < 0.20F) {
+                                                this.kobold.getInventory().addItem(new ItemStack(Items.STICK));
+                                            } else if (roll < 0.25F) {
+                                                Item saplingItem = leafState.getBlock().asItem();
+                                                if (saplingItem != Items.AIR) {
+                                                    this.kobold.getInventory().addItem(new ItemStack(saplingItem));
+                                                }
+                                            } else if (roll < 0.28F && (state.is(Blocks.OAK_LOG) || state.is(Blocks.DARK_OAK_LOG))) {
+                                                this.kobold.getInventory().addItem(new ItemStack(Items.APPLE));
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else if (state.is(BlockTags.LEAVES)) {
+                            this.kobold.equipBestWorkTool();
+                            this.kobold.playSound(SoundEvents.GRASS_BREAK, 1.0F, 1.0F);
+                            float roll = this.kobold.getRandom().nextFloat();
+                            if (roll < 0.20F) {
+                                this.kobold.getInventory().addItem(new ItemStack(Items.STICK));
+                            } else if (roll < 0.25F) {
+                                Item saplingItem = state.getBlock().asItem();
+                                if (saplingItem != Items.AIR) {
+                                    this.kobold.getInventory().addItem(new ItemStack(saplingItem));
+                                }
+                            }
+                        } else if (state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(Blocks.COBBLESTONE) || state.is(Blocks.GRAVEL)) {
+                            this.kobold.equipPickaxe();
+                            Item stoneItem = state.is(Blocks.GRAVEL) ? Items.GRAVEL : Items.COBBLESTONE;
+                            this.kobold.getInventory().addItem(new ItemStack(stoneItem));
+                            this.kobold.playSound(SoundEvents.STONE_BREAK, 1.0F, 1.0F);
+                            this.kobold.damagePickaxe(1);
+                        } else if (state.is(BlockTags.DIRT) || state.is(Blocks.SAND) || state.is(Blocks.RED_SAND)) {
+                            this.kobold.equipShovel();
+                            Item earthItem = state.is(BlockTags.SAND) ? Items.SAND : Items.DIRT;
+                            this.kobold.getInventory().addItem(new ItemStack(earthItem));
+                            this.kobold.playSound(SoundEvents.GRASS_BREAK, 1.0F, 1.0F);
+                            this.kobold.damageShovel(1);
+                        } else if (state.is(BlockTags.FLOWERS)) {
+                            Item flowerItem = state.getBlock().asItem();
+                            if (flowerItem != Items.AIR) {
+                                this.kobold.getInventory().addItem(new ItemStack(flowerItem));
+                            }
+                            this.kobold.playSound(SoundEvents.GRASS_BREAK, 1.0F, 1.0F);
+                        } else if (state.is(Blocks.BAMBOO)) {
+                            this.kobold.getInventory().addItem(new ItemStack(Items.BAMBOO));
+                            this.kobold.playSound(SoundEvents.BAMBOO_BREAK, 1.0F, 1.0F);
+                        } else if (state.is(Blocks.SUGAR_CANE)) {
+                            this.kobold.getInventory().addItem(new ItemStack(Items.SUGAR_CANE));
+                            this.kobold.playSound(SoundEvents.GRASS_BREAK, 1.0F, 1.0F);
                         } else {
+                            if (this.kobold.getRandom().nextFloat() < 0.25F) {
+                                this.kobold.getInventory().addItem(new ItemStack(Items.WHEAT_SEEDS));
+                            }
                             this.kobold.playSound(SoundEvents.GRASS_BREAK, 1.0F, 1.0F);
                         }
+
+                        this.kobold.addProfessionXP(1);
+                        sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.targetPos.getX() + 0.5D, this.targetPos.getY() + 1.1D, this.targetPos.getZ() + 0.5D, 3, 0.2D, 0.2D, 0.2D, 0.05D);
                     }
                     this.findTarget(project);
                     if (this.targetPos != null) {
@@ -483,18 +649,50 @@ public class KoboldVillageBuildGoal extends Goal {
                 }
             }
             case TERRAFORMING_FILL -> {
-                if (this.workTicks >= 16) {
+                if (this.workTicks >= this.getRequiredTerraformTicks()) {
                     this.workTicks = 0;
                     BlockState state = level.getBlockState(this.targetPos);
                     if (VillageProject.isHoleNeedingFill(state)) {
                         if (!this.clearEntitiesInBlock(sl, this.targetPos)) {
                             return;
                         }
-                        if (this.consumeItem(Items.DIRT, 1)) {
-                            sl.setBlock(this.targetPos, Blocks.DIRT.defaultBlockState(), 3);
+
+                        // Cimentación Inteligente: selección de material adaptativo (madera, roca, ladrillos o tierra)
+                        BlockState underfillState = project.getUnderfillBlockState(this.targetPos, sl);
+                        int tier = this.kobold.getProfessionTier();
+                        float saveChance = tier >= 4 ? 0.35F : (tier == 3 ? 0.25F : (tier == 2 ? 0.15F : 0.0F));
+
+                        if (underfillState.is(BlockTags.LOGS) || underfillState.is(BlockTags.PLANKS)) {
+                            this.kobold.equipAxe();
+                            if (saveChance == 0.0F || this.kobold.getRandom().nextFloat() >= saveChance) {
+                                this.consumeItem(Items.OAK_LOG, 1);
+                            }
+                            this.kobold.damageAxe(1);
+                            this.kobold.playSound(SoundEvents.WOOD_PLACE, 1.0F, 1.0F);
+                        } else if (underfillState.is(BlockTags.BASE_STONE_OVERWORLD) || underfillState.is(Blocks.COBBLESTONE)
+                                || underfillState.is(Blocks.MOSSY_COBBLESTONE) || underfillState.is(Blocks.STONE_BRICKS)
+                                || underfillState.is(Blocks.MOSSY_STONE_BRICKS)
+                                || underfillState.is(Blocks.SANDSTONE) || underfillState.is(Blocks.CUT_SANDSTONE)
+                                || underfillState.is(Blocks.MUD_BRICKS)) {
+                            this.kobold.equipPickaxe();
+                            if (saveChance == 0.0F || this.kobold.getRandom().nextFloat() >= saveChance) {
+                                this.consumeItem(Items.COBBLESTONE, 1);
+                            }
+                            this.kobold.damagePickaxe(1);
+                            this.kobold.playSound(SoundEvents.STONE_PLACE, 1.0F, 1.0F);
+                        } else {
+                            this.kobold.equipShovel();
+                            if (saveChance == 0.0F || this.kobold.getRandom().nextFloat() >= saveChance) {
+                                this.consumeItem(Items.DIRT, 1);
+                            }
+                            this.kobold.damageShovel(1);
                             this.kobold.playSound(SoundEvents.GRASS_PLACE, 1.0F, 1.0F);
-                            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.targetPos.getX() + 0.5D, this.targetPos.getY() + 1.1D, this.targetPos.getZ() + 0.5D, 3, 0.2D, 0.2D, 0.2D, 0.05D);
                         }
+
+                        this.kobold.triggerActionAnimation();
+                        sl.setBlock(this.targetPos, underfillState, 3);
+                        this.kobold.addProfessionXP(1);
+                        sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.targetPos.getX() + 0.5D, this.targetPos.getY() + 1.1D, this.targetPos.getZ() + 0.5D, 3, 0.2D, 0.2D, 0.2D, 0.05D);
                     }
                     this.findTarget(project);
                     if (this.targetPos != null) {
@@ -503,12 +701,24 @@ public class KoboldVillageBuildGoal extends Goal {
                 }
             }
             case BUILDING -> {
-                if (this.workTicks >= 18) {
+                if (this.workTicks >= this.getRequiredBuildingTicks()) {
                     this.workTicks = 0;
                     NbtStructureLoader.BlueprintEntry entry = project.getCurrentEntry();
                     if (entry != null) {
                         Item required = NbtStructureLoader.getRequiredItemForBlock(entry.state());
-                        boolean canPlace = (required == Items.AIR) || this.consumeOrCraftItem(required);
+                        boolean canPlace = (required == Items.AIR);
+                        if (!canPlace) {
+                            int tier = this.kobold.getProfessionTier();
+                            float saveChance = tier >= 4 ? 0.35F : (tier == 3 ? 0.25F : (tier == 2 ? 0.15F : 0.0F));
+                            if (saveChance > 0.0F && this.kobold.getRandom().nextFloat() < saveChance) {
+                                canPlace = true; // Ahorro de material por maestría arquitectónica
+                                if (tier >= 4) {
+                                    sl.sendParticles(ParticleTypes.ENCHANT, this.kobold.getX(), this.kobold.getY() + 1.2D, this.kobold.getZ(), 8, 0.3D, 0.3D, 0.3D, 0.1D);
+                                }
+                            } else {
+                                canPlace = this.consumeOrCraftItem(required);
+                            }
+                        }
                         if (canPlace) {
                             BlockPos worldPos = project.getWorldPosForEntry(entry);
 
@@ -527,7 +737,18 @@ public class KoboldVillageBuildGoal extends Goal {
                                 }
                             }
 
+                            // Ignorar colocación de bloques técnicos
+                            if (NbtStructureLoader.isTechnicalBlock(entry.state())) {
+                                project.advanceBuild();
+                                this.targetPos = null;
+                                this.currentPhase = BuildPhase.BUILDING;
+                                return;
+                            }
+
+                            this.kobold.equipBuilderToolFor(entry.state());
+
                             // Colocación atómica para camas: previene que la cama se destruya por orfandad
+                            this.kobold.triggerActionAnimation();
                             if (entry.isBed() && entry.state().getBlock() instanceof BedBlock) {
                                 BedPart part = entry.state().getValue(BedBlock.PART);
                                 Direction facing = entry.state().getValue(BedBlock.FACING);
@@ -542,6 +763,17 @@ public class KoboldVillageBuildGoal extends Goal {
                                 sl.setBlock(worldPos, entry.state(), 3);
                             }
 
+                            // Desgaste de herramienta coherente con el tipo de bloque colocado
+                            if (entry.state().is(BlockTags.MINEABLE_WITH_AXE) || entry.state().is(BlockTags.LOGS) || entry.state().is(BlockTags.PLANKS)) {
+                                this.kobold.damageAxe(1);
+                            } else if (entry.state().is(BlockTags.MINEABLE_WITH_SHOVEL) || entry.state().is(Blocks.DIRT_PATH)) {
+                                this.kobold.damageShovel(1);
+                            } else if (entry.state().is(BlockTags.MINEABLE_WITH_HOE) || entry.state().is(Blocks.FARMLAND)) {
+                                this.kobold.damageHoe(1);
+                            } else {
+                                this.kobold.damagePickaxe(1);
+                            }
+
                             if (entry.isBed() || entry.isChest()) {
                                 this.kobold.playSound(SoundEvents.WOOD_PLACE, 1.0F, 1.0F);
                             } else if (entry.state().is(BlockTags.WOOL)) {
@@ -550,11 +782,32 @@ public class KoboldVillageBuildGoal extends Goal {
                                 this.kobold.playSound(SoundEvents.LANTERN_PLACE, 1.0F, 1.0F);
                             } else if (entry.state().is(BlockTags.LOGS) || entry.state().is(BlockTags.PLANKS)) {
                                 this.kobold.playSound(SoundEvents.WOOD_PLACE, 1.0F, 1.0F);
+                            } else if (entry.state().is(Blocks.DIRT_PATH)) {
+                                this.kobold.playSound(SoundEvents.SHOVEL_FLATTEN, 1.0F, 1.0F);
+                            } else if (entry.state().is(Blocks.FARMLAND)) {
+                                this.kobold.playSound(SoundEvents.HOE_TILL, 1.0F, 1.0F);
+                            } else if (entry.state().is(BlockTags.DIRT) || entry.state().is(Blocks.GRASS_BLOCK)) {
+                                this.kobold.playSound(SoundEvents.GRASS_PLACE, 1.0F, 1.0F);
                             } else {
                                 this.kobold.playSound(SoundEvents.STONE_PLACE, 1.0F, 1.0F);
                             }
 
                             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, worldPos.getX() + 0.5D, worldPos.getY() + 1.1D, worldPos.getZ() + 0.5D, 4, 0.2D, 0.2D, 0.2D, 0.05D);
+
+                            boolean isKeyBlock = entry.isBed() || entry.isChest()
+                                || entry.state().is(Blocks.CRAFTING_TABLE)
+                                || entry.state().is(Blocks.CAMPFIRE)
+                                || entry.state().is(Blocks.SOUL_CAMPFIRE)
+                                || entry.state().is(Blocks.FURNACE)
+                                || entry.state().is(Blocks.BLAST_FURNACE)
+                                || entry.state().is(Blocks.SMOKER)
+                                || entry.state().is(Blocks.LANTERN)
+                                || entry.state().is(Blocks.SOUL_LANTERN)
+                                || entry.state().is(Blocks.BELL)
+                                || entry.state().is(Blocks.BARREL);
+
+                            this.kobold.addProfessionXP(isKeyBlock ? 5 : 2);
+                            this.kobold.addTribeProsperity(isKeyBlock ? 2 : 1);
                             project.advanceBuild();
                         }
                     }
@@ -564,6 +817,9 @@ public class KoboldVillageBuildGoal extends Goal {
                         if (queen != null) {
                             queen.onStructureCompleted(project);
                         }
+                        this.kobold.triggerHiPlayerAnimation();
+                        this.kobold.playSound(ModSounds.KOBOLD_ACCEPT.get(), 1.0F, 1.0F);
+                        sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.kobold.getX(), this.kobold.getY() + 1.2D, this.kobold.getZ(), 15, 0.4D, 0.5D, 0.4D, 0.05D);
                         this.targetPos = null;
                     } else {
                         this.findTarget(project);
@@ -574,6 +830,41 @@ public class KoboldVillageBuildGoal extends Goal {
                 }
             }
         }
+    }
+
+    /**
+     * Emite sonidos de golpe y partículas de fragmentos de bloque sincronizados rítmicamente
+     * para proporcionar feedback audiovisual vívido del trabajo de construcción y despeje.
+     */
+    private void playRhythmicWorkFeedback(ServerLevel sl, BlockPos pos) {
+        if (pos == null) return;
+        BlockState feedbackState;
+        switch (this.currentPhase) {
+            case TERRAFORMING_CLEAR, GATHERING_FROM_NATURE -> {
+                feedbackState = sl.getBlockState(pos);
+                if (feedbackState.isAir()) return;
+            }
+            case TERRAFORMING_FILL -> {
+                VillageProject project = this.getProject();
+                feedbackState = (project != null) ? project.getUnderfillBlockState(pos, sl) : Blocks.DIRT.defaultBlockState();
+            }
+            case BUILDING -> {
+                VillageProject project = this.getProject();
+                NbtStructureLoader.BlueprintEntry entry = (project != null) ? project.getCurrentEntry() : null;
+                feedbackState = (entry != null) ? entry.state() : Blocks.COBBLESTONE.defaultBlockState();
+            }
+            default -> {
+                return;
+            }
+        }
+
+        // Sonido rítmico de golpe/trabajo según el tipo de bloque
+        SoundType soundType = feedbackState.getSoundType();
+        sl.playSound(null, pos, soundType.getHitSound(), SoundSource.BLOCKS, 0.45F, 0.9F + this.kobold.getRandom().nextFloat() * 0.25F);
+
+        // Partículas rítmicas de impacto y fragmentos del bloque trabajado
+        sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, feedbackState),
+                pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 3, 0.2D, 0.2D, 0.2D, 0.05D);
     }
 
     private boolean hasItem(Item item) {
@@ -750,7 +1041,9 @@ public class KoboldVillageBuildGoal extends Goal {
     }
 
     private @Nullable BlockPos findNearbyChestWithItem(Level level, Item item) {
-        List<BlockPos> chests = KoboldGirlEntity.findNearbyUniqueChests(level, this.kobold.blockPosition(), 48, 10);
+        int tier = this.kobold.getProfessionTier();
+        int chestRadius = tier >= 4 ? 64 : (tier == 3 ? 58 : (tier == 2 ? 52 : 48));
+        List<BlockPos> chests = KoboldGirlEntity.findNearbyUniqueChests(level, this.kobold.blockPosition(), chestRadius, 12);
         for (BlockPos pos : chests) {
             Container c = KoboldGirlEntity.getChestContainer(level, pos);
             if (c == null || c.isEmpty()) continue;
@@ -813,6 +1106,80 @@ public class KoboldVillageBuildGoal extends Goal {
         return taken > 0;
     }
 
+    private boolean hasExcessHarvestedMaterials() {
+        if (!this.kobold.hasFreeInventorySlot()) return true;
+        int count = 0;
+        for (int i = 0; i < this.kobold.getInventory().getContainerSize(); i++) {
+            ItemStack stack = this.kobold.getInventory().getItem(i);
+            if (stack.isEmpty()) continue;
+            if (stack.is(ItemTags.LOGS) || stack.is(Items.COBBLESTONE) || stack.is(Items.DIRT)) {
+                count += stack.getCount();
+            }
+        }
+        return count >= 16;
+    }
+
+    private boolean hasAnyHarvestedMaterials() {
+        for (int i = 0; i < this.kobold.getInventory().getContainerSize(); i++) {
+            ItemStack stack = this.kobold.getInventory().getItem(i);
+            if (stack.isEmpty()) continue;
+            if (stack.is(ItemTags.LOGS) || stack.is(Items.COBBLESTONE) || stack.is(ItemTags.SAPLINGS)
+                    || stack.is(Items.STICK) || stack.is(Items.APPLE)
+                    || Block.byItem(stack.getItem()).defaultBlockState().is(BlockTags.FLOWERS)
+                    || stack.is(Items.BAMBOO) || stack.is(Items.SUGAR_CANE)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean containerHasFreeSpace(Container c) {
+        for (int i = 0; i < c.getContainerSize(); i++) {
+            ItemStack st = c.getItem(i);
+            if (st.isEmpty() || st.getCount() < st.getMaxStackSize()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private @Nullable BlockPos findNearbyAvailableChest(Level level) {
+        int tier = this.kobold.getProfessionTier();
+        int chestRadius = tier >= 4 ? 64 : (tier == 3 ? 58 : (tier == 2 ? 52 : 48));
+        List<BlockPos> chests = KoboldGirlEntity.findNearbyUniqueChests(level, this.kobold.blockPosition(), chestRadius, 12);
+        for (BlockPos pos : chests) {
+            Container c = KoboldGirlEntity.getChestContainer(level, pos);
+            if (c != null && containerHasFreeSpace(c)) {
+                return pos;
+            }
+        }
+        return null;
+    }
+
+    private boolean depositHarvestedMaterialsToChest(BlockPos chestPos) {
+        Container container = KoboldGirlEntity.getChestContainer(this.kobold.level(), chestPos);
+        if (container == null) return false;
+        boolean depositedAny = false;
+        for (int i = 0; i < this.kobold.getInventory().getContainerSize(); i++) {
+            ItemStack stack = this.kobold.getInventory().getItem(i);
+            if (stack.isEmpty()) continue;
+            if (stack.is(ItemTags.LOGS) || stack.is(ItemTags.PLANKS) || stack.is(ItemTags.SAPLINGS)
+                    || stack.is(Items.COBBLESTONE) || stack.is(Items.DIRT) || stack.is(Items.STICK)
+                    || stack.is(Items.APPLE) || stack.is(Items.WHEAT_SEEDS)
+                    || Block.byItem(stack.getItem()).defaultBlockState().is(BlockTags.FLOWERS)
+                    || stack.is(Blocks.GRAVEL.asItem()) || stack.is(Blocks.SAND.asItem())
+                    || stack.is(Items.BAMBOO) || stack.is(Items.SUGAR_CANE)) {
+                ItemStack leftover = KoboldGirlEntity.addItemToContainer(container, stack);
+                this.kobold.getInventory().setItem(i, leftover);
+                depositedAny = true;
+            }
+        }
+        if (depositedAny) {
+            container.setChanged();
+        }
+        return depositedAny;
+    }
+
     private boolean isPosInsideAnyOccupiedPlot(int x, int z) {
         KoboldGirlEntity queen = this.kobold.isAnyQueen() ? this.kobold : this.kobold.getTribeQueen();
         if (queen != null) {
@@ -839,6 +1206,7 @@ public class KoboldVillageBuildGoal extends Goal {
                     BlockState state = level.getBlockState(mpos);
                     if (state.is(BlockTags.LOGS)) {
                         if (this.isPosInsideAnyOccupiedPlot(mpos.getX(), mpos.getZ())) continue;
+                        if (!KoboldForestryGoal.isNaturalHarvestableTree(level, mpos, this.kobold)) continue;
                         double dist = center.distSqr(mpos);
                         if (dist < closestDist) {
                             closestDist = dist;
@@ -864,8 +1232,10 @@ public class KoboldVillageBuildGoal extends Goal {
                     mpos.set(checkX, y, checkZ);
                     BlockState st = level.getBlockState(mpos);
                     if (st.is(BlockTags.LOGS)) {
-                        trees++;
-                        if (trees > 4) return trees;
+                        if (KoboldForestryGoal.isNaturalHarvestableTree(level, mpos, this.kobold)) {
+                            trees++;
+                            if (trees > 4) return trees;
+                        }
                         break;
                     }
                     if (st.is(BlockTags.LEAVES)) {

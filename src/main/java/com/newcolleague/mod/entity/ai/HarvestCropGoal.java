@@ -26,6 +26,7 @@ import net.minecraft.world.phys.AABB;
 
 import java.util.List;
 
+
 /**
  * Meta de IA para Granjeras: Cosechar cultivos maduros, replantar y sembrar tierra arada.
  */
@@ -45,13 +46,13 @@ public class HarvestCropGoal extends MoveToBlockGoal {
         if (this.kobold.isOwned() && this.kobold.getCommandStance() != CommandStance.WORK) {
             return false;
         }
-        if (this.kobold.getProfession() != KoboldProfession.FARMER && !this.kobold.isAnyQueen()) {
+        if (this.kobold.getProfession() != KoboldProfession.FARMER) {
             return false;
         }
         if (!this.kobold.isWorkScheduleTime() || this.kobold.isSleepTime()) {
             return false;
         }
-        if (!this.kobold.hasFreeInventorySlot()) {
+        if (!this.canHarvestMoreCrops() && !this.kobold.hasPlantableSeeds()) {
             return false;
         }
         return super.canUse();
@@ -65,13 +66,13 @@ public class HarvestCropGoal extends MoveToBlockGoal {
         if (this.kobold.isOwned() && this.kobold.getCommandStance() != CommandStance.WORK) {
             return false;
         }
-        if (this.kobold.getProfession() != KoboldProfession.FARMER && !this.kobold.isAnyQueen()) {
+        if (this.kobold.getProfession() != KoboldProfession.FARMER) {
             return false;
         }
         if (!this.kobold.isWorkScheduleTime() || this.kobold.isSleepTime()) {
             return false;
         }
-        if (!this.kobold.hasFreeInventorySlot()) {
+        if (!this.canHarvestMoreCrops() && !this.kobold.hasPlantableSeeds()) {
             return false;
         }
         return super.canContinueToUse();
@@ -92,11 +93,16 @@ public class HarvestCropGoal extends MoveToBlockGoal {
     public void stop() {
         super.stop();
         this.kobold.setHarvesting(false);
-        this.kobold.unequipHands();
+        if (!this.kobold.isWorkScheduleTime()) {
+            this.kobold.unequipHands();
+        }
     }
 
     @Override
     protected int nextStartTick(PathfinderMob mob) {
+        if (this.kobold.isWorkScheduleTime()) {
+            return 2 + mob.getRandom().nextInt(3); // 2 a 4 ticks (fluidez continua en horario de trabajo)
+        }
         return 20 + mob.getRandom().nextInt(20);
     }
 
@@ -105,15 +111,37 @@ public class HarvestCropGoal extends MoveToBlockGoal {
         return 2.2D;
     }
 
+    private boolean canHarvestMoreCrops() {
+        var inv = this.kobold.getInventory();
+        int freeSlots = 0;
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            if (inv.getItem(i).isEmpty()) {
+                freeSlots++;
+            }
+        }
+        if (freeSlots >= 2) {
+            return true;
+        }
+        if (freeSlots == 1) {
+            // Si solo queda 1 espacio libre y ya tiene excedentes para almacenar o compostar,
+            // priorizar liberar inventario antes de cosechar más
+            if (this.kobold.hasExcessFoodToStore() || this.kobold.hasSurplusSeeds()) {
+                return false;
+            }
+            return true;
+        }
+        return false;
+    }
+
     @Override
     protected boolean isValidTarget(LevelReader level, BlockPos pos) {
         BlockState aboveState = level.getBlockState(pos.above());
         if (isMatureCropOrBerry(aboveState)) {
-            return true;
+            return this.canHarvestMoreCrops();
         }
         BlockState state = level.getBlockState(pos);
         if (isMatureCropOrBerry(state)) {
-            return true;
+            return this.canHarvestMoreCrops();
         }
 
         if (this.kobold.hasPlantableSeeds()) {
@@ -125,7 +153,8 @@ public class HarvestCropGoal extends MoveToBlockGoal {
             }
         }
 
-        if (this.kobold.hasPlantableSeeds() && isTillableSoilNearWater(level, pos)) {
+        // Solo arar tierra virgen si pertenece a una tribu conquistada y tiene el permiso asignado por el jugador
+        if (this.kobold.isOwned() && this.kobold.canTillWildLand() && this.kobold.hasPlantableSeeds() && isTillableSoilNearWater(level, pos)) {
             return true;
         }
 
@@ -170,6 +199,7 @@ public class HarvestCropGoal extends MoveToBlockGoal {
                 BlockState cropState = serverLevel.getBlockState(cropPos);
 
                 if (cropState.getBlock() instanceof CropBlock crop && crop.isMaxAge(cropState)) {
+                    this.kobold.triggerActionAnimation();
                     serverLevel.destroyBlock(cropPos, true, this.kobold.getMainHandItem().isEmpty() ? null : this.kobold);
                     this.kobold.playSound(SoundEvents.CROP_BREAK, 1.0F, 1.0F);
 
@@ -182,15 +212,71 @@ public class HarvestCropGoal extends MoveToBlockGoal {
                         this.kobold.pickUpItem(serverLevel, drop);
                     }
 
+                    int tier = this.kobold.getProfessionTier();
+
+                    // Cosecha abundante escalada por Tier
+                    float bonusChance = switch (tier) {
+                        case 4 -> 0.60F;
+                        case 3 -> 0.40F;
+                        case 2 -> 0.25F;
+                        default -> 0.0F;
+                    };
+                    if (bonusChance > 0.0F && serverLevel.getRandom().nextFloat() < bonusChance) {
+                        ItemStack bonusCrop = getCropItemForBlock(cropState);
+                        if (!bonusCrop.isEmpty()) {
+                            int count = (tier >= 4 && serverLevel.getRandom().nextFloat() < 0.35F) ? 2 : 1;
+                            bonusCrop.setCount(count);
+                            ItemStack leftover = this.kobold.getInventory().addItem(bonusCrop);
+                            if (!leftover.isEmpty()) {
+                                this.kobold.spawnAtLocation(serverLevel, leftover);
+                            }
+                        }
+                    }
+
+                    // Hallazgos agrícolas de Élite en Tier 4 ("Cosecha de Oro")
+                    if (tier >= 4) {
+                        if (cropState.is(Blocks.CARROTS) && serverLevel.getRandom().nextFloat() < 0.10F) {
+                            ItemStack goldenCarrot = new ItemStack(Items.GOLDEN_CARROT);
+                            ItemStack leftover = this.kobold.getInventory().addItem(goldenCarrot);
+                            if (!leftover.isEmpty()) this.kobold.spawnAtLocation(serverLevel, leftover);
+                            serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, cropPos.getX() + 0.5D, cropPos.getY() + 0.5D, cropPos.getZ() + 0.5D, 6, 0.2D, 0.2D, 0.2D, 0.05D);
+                        } else if (cropState.is(Blocks.POTATOES) && serverLevel.getRandom().nextFloat() < 0.10F) {
+                            ItemStack bakedPotato = new ItemStack(Items.BAKED_POTATO);
+                            ItemStack leftover = this.kobold.getInventory().addItem(bakedPotato);
+                            if (!leftover.isEmpty()) this.kobold.spawnAtLocation(serverLevel, leftover);
+                        }
+                    }
+
+                    // Replantación con aceleración de brote
                     BlockPos soilPos = cropPos.below();
                     if (serverLevel.getBlockState(soilPos).is(Blocks.FARMLAND) && serverLevel.getBlockState(cropPos).isAir()) {
-                        serverLevel.setBlock(cropPos, crop.getStateForAge(0), 3);
+                        int startingAge = 0;
+                        if (tier >= 4 && serverLevel.getRandom().nextFloat() < 0.25F) {
+                            startingAge = Math.min(crop.getMaxAge() - 1, 3); // Toque de Deméter
+                        } else if (tier >= 3 && serverLevel.getRandom().nextFloat() < 0.30F) {
+                            startingAge = Math.min(crop.getMaxAge() - 1, 1); // Tierra Fértil
+                        }
+                        serverLevel.setBlock(cropPos, crop.getStateForAge(startingAge), 3);
                         serverLevel.playSound(null, cropPos, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0F, 1.0F);
+                        if (startingAge > 0) {
+                            serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, cropPos.getX() + 0.5D, cropPos.getY() + 0.2D, cropPos.getZ() + 0.5D, 4, 0.2D, 0.1D, 0.2D, 0.02D);
+                        }
                     }
+
+                    this.kobold.damageHoe(1);
+                    this.kobold.addProfessionXP(2); // +2 XP por cosecha
+                    this.kobold.addTribeProsperity(this.kobold.getProfessionTier() >= 3 ? 2 : 1);
+
+                    // PROCESAR: Hornear pan inmediatamente al cosechar trigo para transformar la cosecha en alimento
+                    this.kobold.tryCraftBread();
+
                     this.stop();
                 } else if (cropState.getBlock() instanceof SweetBerryBushBlock) {
+                    this.kobold.triggerActionAnimation();
                     serverLevel.setBlock(cropPos, cropState.setValue(SweetBerryBushBlock.AGE, 1), 3);
-                    ItemStack berries = new ItemStack(Items.SWEET_BERRIES, 2 + this.kobold.getRandom().nextInt(2));
+                    int tier = this.kobold.getProfessionTier();
+                    int berryCount = (tier >= 3) ? (3 + this.kobold.getRandom().nextInt(3)) : (2 + this.kobold.getRandom().nextInt(2));
+                    ItemStack berries = new ItemStack(Items.SWEET_BERRIES, berryCount);
                     if (this.kobold.getInventory().canAddItem(berries)) {
                         this.kobold.getInventory().addItem(berries);
                         this.kobold.playSound(SoundEvents.ITEM_PICKUP, 0.25F, 1.2F);
@@ -198,6 +284,9 @@ public class HarvestCropGoal extends MoveToBlockGoal {
                         Block.popResource(serverLevel, cropPos, berries);
                     }
                     this.kobold.playSound(SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, 1.0F, 1.0F);
+                    this.kobold.damageHoe(1);
+                    this.kobold.addProfessionXP(2); // +2 XP por bayas
+                    this.kobold.addTribeProsperity(1);
                     this.stop();
                 } else if (serverLevel.getBlockState(this.blockPos).is(Blocks.FARMLAND)
                         || serverLevel.getBlockState(this.blockPos.below()).is(Blocks.FARMLAND)) {
@@ -213,8 +302,23 @@ public class HarvestCropGoal extends MoveToBlockGoal {
                         if (!seed.isEmpty()) {
                             BlockState newCrop = this.kobold.getCropForSeed(seed);
                             if (newCrop != null) {
+                                this.kobold.triggerActionAnimation();
+                                int tier = this.kobold.getProfessionTier();
+                                int startAge = 0;
+                                if (newCrop.getBlock() instanceof CropBlock cb) {
+                                    if (tier >= 4 && serverLevel.getRandom().nextFloat() < 0.25F) {
+                                        startAge = Math.min(cb.getMaxAge() - 1, 3);
+                                    } else if (tier >= 3 && serverLevel.getRandom().nextFloat() < 0.30F) {
+                                        startAge = Math.min(cb.getMaxAge() - 1, 1);
+                                    }
+                                    newCrop = cb.getStateForAge(startAge);
+                                }
                                 serverLevel.setBlock(plantPos, newCrop, 3);
                                 serverLevel.playSound(null, plantPos, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0F, 1.0F);
+                                this.kobold.addProfessionXP(1); // +1 XP por siembra
+                                if (startAge > 0) {
+                                    serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, plantPos.getX() + 0.5D, plantPos.getY() + 0.2D, plantPos.getZ() + 0.5D, 4, 0.2D, 0.1D, 0.2D, 0.02D);
+                                }
                             }
                         }
                     }
@@ -225,17 +329,16 @@ public class HarvestCropGoal extends MoveToBlockGoal {
                         targetPos = this.blockPos.below();
                     }
 
-                    if (isTillableSoilNearWater(serverLevel, targetPos)) {
+                    if (this.kobold.isOwned() && this.kobold.canTillWildLand() && isTillableSoilNearWater(serverLevel, targetPos)) {
+                        this.kobold.triggerActionAnimation();
                         serverLevel.setBlock(targetPos, Blocks.FARMLAND.defaultBlockState(), 3);
                         serverLevel.playSound(null, targetPos, SoundEvents.HOE_TILL, SoundSource.BLOCKS, 1.0F, 1.0F);
                         serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,
                                 targetPos.getX() + 0.5D, targetPos.getY() + 1.1D, targetPos.getZ() + 0.5D,
                                 4, 0.2D, 0.1D, 0.2D, 0.0D);
 
-                        ItemStack hoe = this.kobold.getMainHandItem();
-                        if (KoboldGirlEntity.isHoe(hoe)) {
-                            hoe.hurtAndBreak(1, serverLevel, null, item -> this.kobold.onEquippedItemBroken(item, EquipmentSlot.MAINHAND));
-                        }
+                        this.kobold.damageHoe(1);
+                        this.kobold.addProfessionXP(2); // +2 XP por arar tierra
 
                         BlockPos plantPos = targetPos.above();
                         if (serverLevel.getBlockState(plantPos).isAir() && this.kobold.hasPlantableSeeds()) {
@@ -245,6 +348,7 @@ public class HarvestCropGoal extends MoveToBlockGoal {
                                 if (newCrop != null) {
                                     serverLevel.setBlock(plantPos, newCrop, 3);
                                     serverLevel.playSound(null, plantPos, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0F, 1.0F);
+                                    this.kobold.addProfessionXP(1); // +1 XP por siembra
                                 }
                             }
                         }
@@ -253,5 +357,16 @@ public class HarvestCropGoal extends MoveToBlockGoal {
                 }
             }
         }
+    }
+
+    public static ItemStack getCropItemForBlock(BlockState state) {
+        if (state.is(Blocks.WHEAT)) return new ItemStack(Items.WHEAT);
+        if (state.is(Blocks.CARROTS)) return new ItemStack(Items.CARROT);
+        if (state.is(Blocks.POTATOES)) return new ItemStack(Items.POTATO);
+        if (state.is(Blocks.BEETROOTS)) return new ItemStack(Items.BEETROOT);
+        if (state.getBlock() instanceof SweetBerryBushBlock) return new ItemStack(Items.SWEET_BERRIES);
+        if (state.is(Blocks.PUMPKIN)) return new ItemStack(Items.PUMPKIN);
+        if (state.is(Blocks.MELON)) return new ItemStack(Items.MELON_SLICE, 3);
+        return ItemStack.EMPTY;
     }
 }

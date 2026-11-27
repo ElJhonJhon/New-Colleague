@@ -1,6 +1,7 @@
 package com.newcolleague.mod.entity.ai;
 
 import com.newcolleague.mod.entity.KoboldGirlEntity;
+import com.newcolleague.mod.sound.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -131,7 +132,7 @@ public class QueenReprimandRebelGoal extends Goal {
             }
 
             this.queen.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0F, 1.2F);
-            this.targetRebel.playSound(SoundEvents.VILLAGER_NO, 1.0F, 1.2F);
+            this.targetRebel.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 1.05F);
 
             // La rebelde detiene inmediatamente su ataque contra el jugador
             this.targetRebel.setTarget(null);
