@@ -712,7 +712,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
 
     public BlockPos getGroundFloorBeneath(BlockPos pos) {
         BlockPos.MutableBlockPos mpos = pos.mutable();
-        while (mpos.getY() > this.level().getMinY() && !this.level().getBlockState(mpos.below()).blocksMotion()) {
+        while (mpos.getY() > this.level().getMinY() && !com.newcolleague.mod.NewColleagueMod.blocksMotion(this.level().getBlockState(mpos.below()))) {
             mpos.move(Direction.DOWN);
         }
         return mpos.immutable();
@@ -748,7 +748,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
                 return true;
             }
             BlockState hitState = this.level().getBlockState(hitPos);
-            return !hitState.blocksMotion()
+            return !com.newcolleague.mod.NewColleagueMod.blocksMotion(hitState)
                     || hitState.getBlock() instanceof SweetBerryBushBlock
                     || hitState.is(Blocks.CAVE_VINES)
                     || hitState.is(Blocks.CAVE_VINES_PLANT)
@@ -847,7 +847,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
                         while (columnCheck.getY() < bushPos.getY()) {
                             columnCheck.move(Direction.UP);
                             BlockState intermediate = this.level().getBlockState(columnCheck);
-                            if (columnCheck.getY() < bushPos.getY() && intermediate.blocksMotion()
+                            if (columnCheck.getY() < bushPos.getY() && com.newcolleague.mod.NewColleagueMod.blocksMotion(intermediate)
                                     && !(intermediate.getBlock() instanceof SweetBerryBushBlock)
                                     && !intermediate.is(Blocks.CAVE_VINES)
                                     && !intermediate.is(Blocks.CAVE_VINES_PLANT)) {
@@ -907,7 +907,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
                         while (columnCheck.getY() < bushPos.getY()) {
                             columnCheck.move(Direction.UP);
                             BlockState intermediate = this.level().getBlockState(columnCheck);
-                            if (columnCheck.getY() < bushPos.getY() && intermediate.blocksMotion()
+                            if (columnCheck.getY() < bushPos.getY() && com.newcolleague.mod.NewColleagueMod.blocksMotion(intermediate)
                                     && !(intermediate.getBlock() instanceof SweetBerryBushBlock)
                                     && !intermediate.is(Blocks.CAVE_VINES)
                                     && !intermediate.is(Blocks.CAVE_VINES_PLANT)) {
@@ -1876,7 +1876,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
         if (this.attackTickCounter >= 6 && this.attackTickCounter <= 12) {
             double speed = 0.36D;
             this.setDeltaMovement(this.dashDirection.x * speed, this.getDeltaMovement().y, this.dashDirection.z * speed);
-            this.hurtMarked = true;
+            this.syncVelocity = true;
 
             sl.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.15D, this.getZ(), 2, 0.4D, 0.05D, 0.4D, 0.02D);
             if (this.attackTickCounter % 3 == 0) {
@@ -1964,7 +1964,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
                     // Lanzamiento masivo hacia adelante y arriba por el impacto del coloso
                     victim.knockback(1.5D, -activeDir.x, -activeDir.z, source, 18.0F);
                     victim.push(0, 0.45D, 0);
-                    victim.hurtMarked = true;
+                    victim.syncVelocity = true;
 
                     sl.playSound(null, victim.getX(), victim.getY(), victim.getZ(),
                             SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.HOSTILE, 1.8F, 0.8F);
@@ -1994,7 +1994,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
                 ySpeed = Math.max(ySpeed, 0.22D);
             }
             this.setDeltaMovement(activeDir.x * speed, ySpeed, activeDir.z * speed);
-            this.hurtMarked = true;
+            this.syncVelocity = true;
 
             float targetYaw = (float) (Mth.atan2(-activeDir.x, activeDir.z) * (180.0D / Math.PI));
             this.setYRot(targetYaw);
@@ -2016,7 +2016,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
         if (this.attackTickCounter >= 68) {
             this.setDeltaMovement(0, this.getDeltaMovement().y, 0);
             if (mountedRush) {
-                this.hurtMarked = true;
+                this.syncVelocity = true;
             }
             this.stopActiveAttack();
         }
@@ -2120,7 +2120,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
         // Rebote físico leve hacia atrás al impactar contra el muro
         Vec3 bounce = this.dashDirection.lengthSqr() > 1.0E-4D ? this.dashDirection.normalize() : this.getLookAngle();
         this.setDeltaMovement(-bounce.x * 0.22D, 0.18D, -bounce.z * 0.22D);
-        this.hurtMarked = true;
+        this.syncVelocity = true;
 
         // Sonido personalizado de impacto contundente contra el muro
         sl.playSound(null, this.getX(), this.getY(), this.getZ(),
@@ -2359,7 +2359,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
 
                 // Impulso físico de sobresalto lejos de Spike
                 mob.setDeltaMovement(fleeDir.x * 0.45D, 0.25D, fleeDir.z * 0.45D);
-                mob.hurtMarked = true;
+                mob.syncVelocity = true;
 
                 // Dirección de navegación hacia un punto distante lejos de Spike
                 double fleeDist = 18.0D + mob.getRandom().nextDouble() * 8.0D;
