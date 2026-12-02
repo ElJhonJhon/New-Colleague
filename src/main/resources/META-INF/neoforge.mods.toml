@@ -4,11 +4,11 @@ license="MIT"
 
 [[mods]]
 modId="newcolleaguemod"
-version="1.0.0"
+version="1.1.1"
 displayName="New Colleague"
-authors="Jhon"
+authors="ElJhonJhon"
 description='''
-New Colleague Mod featuring custom GeckoLib animated entities.
+New Colleague Mod añade una nueva civilización primitiva que puede expandirse y progresar solo si tú te lo propones
 '''
 
 [[dependencies.newcolleaguemod]]
