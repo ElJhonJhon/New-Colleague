@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
@@ -54,7 +55,7 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.entity.monster.Enderman;
+import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
 import net.minecraft.world.entity.player.Player;
@@ -65,6 +66,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CaveVines;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -74,6 +76,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -158,7 +161,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
     private static final RawAnimation FALL_SLEEP_ANIM = RawAnimation.begin().thenPlay("fall_sleep").thenLoop("sleep");
     private static final RawAnimation WAKE_UP_ANIM = RawAnimation.begin().thenPlay("fall_sleep");
     private static final RawAnimation STUN_ANIM = RawAnimation.begin().thenLoop("stun");
-    private static final RawAnimation CHARGE_STUN_ANIM = RawAnimation.begin().thenPlay("stun");
+    private static final RawAnimation CHARGE_STUN_ANIM = RawAnimation.begin().thenPlayAndHold("stun");
     private static final RawAnimation EAT_ANIM = RawAnimation.begin().thenPlay("eat");
     private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlayAndHold("fall_sleep");
 
@@ -184,6 +187,11 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
                     .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
 
     // Comportamiento territorial, de hogar y consumo de bayas
+    private static final int MAX_DAYTIME_MEAT_FEEDINGS = 3;
+    private static final double MAX_HUNT_DISTANCE_FROM_HOME = 40.0D;
+    private static final double MAX_DAYTIME_CHASE_DISTANCE_FROM_HOME = 48.0D;
+    private static final double CAVE_ROAM_RETURN_RADIUS = 18.0D;
+
     private @Nullable BlockPos homePos = null;
     private boolean isSeekingCombatBerries = false;
     private int combatBerriesCollected = 0;
@@ -192,6 +200,9 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
     private @Nullable LivingEntity storedCombatTarget = null;
     private int eveningBerriesEaten = 0;
     private long lastEveningBerryDay = -1;
+    private int daytimeMeatFeedings = 0;
+    private long lastDaytimeHuntDay = -1L;
+    private boolean currentEatConsumedMeat = false;
     private int boneMealCharges = 0;
     private int lootConsumptionLockTicks = 0;
 
@@ -423,14 +434,36 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
         return false;
     }
 
+    public boolean canCollectLootEntity(ItemEntity e, boolean handsFull) {
+        if (e == null || !e.isAlive() || e.getItem().isEmpty() || !isLootForSpike(e.getItem())) {
+            return false;
+        }
+        if (!this.hasLineOfSight(e)) {
+            return false;
+        }
+        ItemStack stack = e.getItem();
+        boolean isBoneLoot = stack.is(Items.BONE) || stack.is(Items.BONE_MEAL);
+        if (handsFull && !isBoneLoot) {
+            return false;
+        }
+        if (!this.isTame() && this.isDaytimeHuntSchedule()) {
+            if (!this.isWithinHomeRadius(e.blockPosition(), MAX_DAYTIME_CHASE_DISTANCE_FROM_HOME)) {
+                return false;
+            }
+            if (isMeatItem(stack) && !this.canHuntOrEatDaytimeMeat()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public boolean hasLootToEatOrCollect() {
         if (this.lootConsumptionLockTicks > 0) return true;
         boolean handsFull = this.getHeldFoodCount() >= 4;
         AABB area = this.getBoundingBox().inflate(16.0D, 4.0D, 16.0D);
         List<ItemEntity> items = this.level().getEntitiesOfClass(
                 ItemEntity.class, area,
-                e -> e.isAlive() && isLootForSpike(e.getItem()) && this.hasLineOfSight(e)
-                        && (!handsFull || e.getItem().is(Items.BONE) || e.getItem().is(Items.BONE_MEAL))
+                e -> this.canCollectLootEntity(e, handsFull)
         );
         return !items.isEmpty();
     }
@@ -451,6 +484,79 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
             time = this.level().getLevelData().getGameTime();
         }
         return Math.max(0L, time / 24000L);
+    }
+
+    public long getCurrentHuntingCycleDay() {
+        long time = this.level().getDefaultClockTime();
+        if (time == 0L && this.level().getLevelData() != null) {
+            time = this.level().getLevelData().getGameTime();
+        }
+        // Ciclo continuo desde el amanecer (23000) hasta el atardecer (11000)
+        return Math.max(0L, (time + 1000L) / 24000L);
+    }
+
+    public boolean isDaytimeHuntSchedule() {
+        long dayTime = this.getDayTimeOfDay();
+        return dayTime < 11000L || dayTime >= 23000L;
+    }
+
+    public boolean isSleepSchedule() {
+        long dayTime = this.getDayTimeOfDay();
+        return dayTime >= 18000L && dayTime < 23000L;
+    }
+
+    public boolean shouldPrepareToSleep() {
+        if (this.isTame() || this.isStunned() || this.isVehicle() || this.isSeekingCombatBerries()
+                || this.recentCombatTicks > 0 || this.sleepCooldownTicks > 0) {
+            return false;
+        }
+        if (this.getTarget() != null && this.getTarget().isAlive()) {
+            return false;
+        }
+        return this.isSleepSchedule();
+    }
+
+    public boolean isAtSleepSpotCenter(@Nullable BlockPos bed, double maxHorizRadius) {
+        if (bed == null) return false;
+        double dx = (bed.getX() + 0.5D) - this.getX();
+        double dz = (bed.getZ() + 0.5D) - this.getZ();
+        double dy = Math.abs(this.getY() - bed.getY());
+        return (dx * dx + dz * dz) <= (maxHorizRadius * maxHorizRadius) && dy <= 1.6D;
+    }
+
+    public void syncDaytimeHuntCycle() {
+        long cycleDay = this.getCurrentHuntingCycleDay();
+        if (this.lastDaytimeHuntDay != cycleDay) {
+            this.lastDaytimeHuntDay = cycleDay;
+            this.daytimeMeatFeedings = 0;
+        }
+    }
+
+    public int getDaytimeMeatFeedings() {
+        this.syncDaytimeHuntCycle();
+        return this.daytimeMeatFeedings;
+    }
+
+    public boolean canHuntOrEatDaytimeMeat() {
+        if (this.isTame() || !this.isDaytimeHuntSchedule()) {
+            return false;
+        }
+        this.syncDaytimeHuntCycle();
+        return this.daytimeMeatFeedings < MAX_DAYTIME_MEAT_FEEDINGS;
+    }
+
+    public boolean isWithinHomeRadius(@Nullable LivingEntity target, double maxRadius) {
+        if (this.homePos == null || target == null) return true;
+        double dx = target.getX() - (this.homePos.getX() + 0.5D);
+        double dz = target.getZ() - (this.homePos.getZ() + 0.5D);
+        return (dx * dx + dz * dz) <= (maxRadius * maxRadius);
+    }
+
+    public boolean isWithinHomeRadius(@Nullable BlockPos pos, double maxRadius) {
+        if (this.homePos == null || pos == null) return true;
+        double dx = (pos.getX() + 0.5D) - (this.homePos.getX() + 0.5D);
+        double dz = (pos.getZ() + 0.5D) - (this.homePos.getZ() + 0.5D);
+        return (dx * dx + dz * dz) <= (maxRadius * maxRadius);
     }
 
     public void eatBerryAndHeal() {
@@ -606,7 +712,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
 
     public BlockPos getGroundFloorBeneath(BlockPos pos) {
         BlockPos.MutableBlockPos mpos = pos.mutable();
-        while (mpos.getY() > this.level().getMinY() && !com.newcolleague.mod.NewColleagueMod.blocksMotion(this.level().getBlockState(mpos.below()))) {
+        while (mpos.getY() > this.level().getMinY() && !this.level().getBlockState(mpos.below()).blocksMotion()) {
             mpos.move(Direction.DOWN);
         }
         return mpos.immutable();
@@ -642,7 +748,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
                 return true;
             }
             BlockState hitState = this.level().getBlockState(hitPos);
-            return !com.newcolleague.mod.NewColleagueMod.blocksMotion(hitState)
+            return !hitState.blocksMotion()
                     || hitState.getBlock() instanceof SweetBerryBushBlock
                     || hitState.is(Blocks.CAVE_VINES)
                     || hitState.is(Blocks.CAVE_VINES_PLANT)
@@ -741,7 +847,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
                         while (columnCheck.getY() < bushPos.getY()) {
                             columnCheck.move(Direction.UP);
                             BlockState intermediate = this.level().getBlockState(columnCheck);
-                            if (columnCheck.getY() < bushPos.getY() && com.newcolleague.mod.NewColleagueMod.blocksMotion(intermediate)
+                            if (columnCheck.getY() < bushPos.getY() && intermediate.blocksMotion()
                                     && !(intermediate.getBlock() instanceof SweetBerryBushBlock)
                                     && !intermediate.is(Blocks.CAVE_VINES)
                                     && !intermediate.is(Blocks.CAVE_VINES_PLANT)) {
@@ -801,7 +907,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
                         while (columnCheck.getY() < bushPos.getY()) {
                             columnCheck.move(Direction.UP);
                             BlockState intermediate = this.level().getBlockState(columnCheck);
-                            if (columnCheck.getY() < bushPos.getY() && com.newcolleague.mod.NewColleagueMod.blocksMotion(intermediate)
+                            if (columnCheck.getY() < bushPos.getY() && intermediate.blocksMotion()
                                     && !(intermediate.getBlock() instanceof SweetBerryBushBlock)
                                     && !intermediate.is(Blocks.CAVE_VINES)
                                     && !intermediate.is(Blocks.CAVE_VINES_PLANT)) {
@@ -824,26 +930,113 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
     }
 
     public @Nullable BlockPos findNearbyMossBed(BlockPos center, int radius) {
+        List<BlockPos> candidates = new ArrayList<>();
         BlockPos.MutableBlockPos mpos = new BlockPos.MutableBlockPos();
-        BlockPos closest = null;
-        double closestDistSq = Double.MAX_VALUE;
         int currentY = center.getY();
 
-        for (int dx = -radius; dx <= radius; dx += 2) {
-            for (int dz = -radius; dz <= radius; dz += 2) {
-                for (int dy = -3; dy <= 4; dy++) {
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                for (int dy = -5; dy <= 5; dy++) {
                     mpos.set(center.getX() + dx, currentY + dy, center.getZ() + dz);
                     if (this.level().getBlockState(mpos).is(Blocks.MOSS_CARPET)) {
-                        double dSq = this.distanceToSqr(Vec3.atCenterOf(mpos));
-                        if (dSq < closestDistSq) {
-                            closestDistSq = dSq;
-                            closest = mpos.immutable();
+                        BlockPos pos = mpos.immutable();
+                        boolean clear = !this.level().getBlockState(pos.above()).isSuffocating(this.level(), pos.above())
+                                && !this.level().getBlockState(pos.above(2)).isSuffocating(this.level(), pos.above(2));
+                        if (clear) {
+                            candidates.add(pos);
                         }
                     }
                 }
             }
         }
-        return closest;
+
+        if (candidates.isEmpty()) {
+            return null;
+        }
+
+        // 1. Semilla más cercana al ancla de búsqueda
+        BlockPos seed = candidates.get(0);
+        double seedDistSq = Double.MAX_VALUE;
+        for (BlockPos pos : candidates) {
+            double dSq = pos.distSqr(center);
+            if (dSq < seedDistSq) {
+                seedDistSq = dSq;
+                seed = pos;
+            }
+        }
+
+        // 2. Filtrar el clúster contiguo de alfombra (<= 8 bloques horizontales del seed) y calcular su centroide
+        List<BlockPos> cluster = new ArrayList<>();
+        double sumX = 0.0D, sumY = 0.0D, sumZ = 0.0D;
+        for (BlockPos pos : candidates) {
+            int dx = pos.getX() - seed.getX();
+            int dz = pos.getZ() - seed.getZ();
+            if (dx * dx + dz * dz <= 64 && Math.abs(pos.getY() - seed.getY()) <= 2) {
+                cluster.add(pos);
+                sumX += pos.getX();
+                sumY += pos.getY();
+                sumZ += pos.getZ();
+            }
+        }
+
+        if (cluster.isEmpty()) {
+            return seed;
+        }
+
+        double avgX = sumX / cluster.size();
+        double avgY = sumY / cluster.size();
+        double avgZ = sumZ / cluster.size();
+
+        BlockPos centerBed = cluster.get(0);
+        double bestCenterDistSq = Double.MAX_VALUE;
+        for (BlockPos pos : cluster) {
+            double cx = pos.getX() - avgX;
+            double cy = pos.getY() - avgY;
+            double cz = pos.getZ() - avgZ;
+            double dSq = cx * cx + cy * cy + cz * cz;
+            if (dSq < bestCenterDistSq) {
+                bestCenterDistSq = dSq;
+                centerBed = pos;
+            }
+        }
+        return centerBed;
+    }
+
+    public @Nullable BlockPos resolveCenteredMossBed() {
+        if (this.homePos == null) {
+            BlockPos bed = this.findNearbyMossBed(this.blockPosition(), 32);
+            if (bed != null) {
+                this.setHomePos(bed);
+            }
+            return this.homePos;
+        }
+        // Si homePos no es alfombra o pertenecía a un borde del grupo, recentrar en el centroide local de la alfombra
+        BlockPos localCenter = this.findNearbyMossBed(this.homePos, 6);
+        if (localCenter != null && !localCenter.equals(this.homePos)) {
+            this.setHomePos(localCenter);
+        }
+        return this.homePos;
+    }
+
+    public void beginSleepingAtBed(@Nullable BlockPos bed, boolean alignToCenter) {
+        if (alignToCenter && bed != null) {
+            double targetX = bed.getX() + 0.5D;
+            double targetZ = bed.getZ() + 0.5D;
+            double dx = targetX - this.getX();
+            double dz = targetZ - this.getZ();
+            if ((dx * dx + dz * dz) <= 1.21D && Math.abs(this.getY() - bed.getY()) <= 1.6D) {
+                AABB alignedBox = this.getBoundingBox().move(dx, 0.0D, dz);
+                if (this.level().noCollision(this, alignedBox)) {
+                    this.setPos(targetX, this.getY(), targetZ);
+                }
+            }
+        }
+        this.setSleeping(true);
+        this.setXRot(0.0F);
+        this.yHeadRot = this.yBodyRot;
+        this.ambientSoundTime = -40;
+        this.getNavigation().stop();
+        this.setDeltaMovement(0, Math.min(0.0D, this.getDeltaMovement().y), 0);
     }
 
     public void fertilizeBush(BlockPos pos) {
@@ -1066,6 +1259,9 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
             }
         });
 
+        // Rutina diaria: Dormir dentro de su cueva en el centro de su alfombra de musgo (medianoche 18000 a 23000)
+        this.goalSelector.addGoal(3, new SpikeSleepInCaveGoal());
+
         // Recolectar y comer botín solo fuera de combate activo
         this.goalSelector.addGoal(4, new SpikeConsumeLootGoal());
 
@@ -1074,9 +1270,6 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
 
         // Comportamiento territorial: Quedarse observando fijamente al jugador entre 6 y 15 bloques
         this.goalSelector.addGoal(5, new SpikeTerritorialStareGoal());
-
-        // Rutina diaria: Dormir dentro de su cueva junto a su punto de referencia (medianoche 18000 a 23000)
-        this.goalSelector.addGoal(5, new SpikeSleepInCaveGoal());
 
         // Rutina diaria: Patrullar alrededores exteriores antes de acostarse atacando monstruos (13000 a 18000)
         this.goalSelector.addGoal(5, new SpikeEveningPatrolGoal());
@@ -1095,8 +1288,20 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
                         && !SpikeBeastEntity.this.isWaking()
                         && !SpikeBeastEntity.this.isVehicle()
                         && !SpikeBeastEntity.this.isSeekingCombatBerries()
+                        && !SpikeBeastEntity.this.shouldPrepareToSleep()
                         && SpikeBeastEntity.this.getAttackState() == AttackState.NONE
                         && super.canUse();
+            }
+
+            @Override
+            protected @Nullable Vec3 getPosition() {
+                Vec3 pos = super.getPosition();
+                if (pos != null && !SpikeBeastEntity.this.isTame() && SpikeBeastEntity.this.homePos != null) {
+                    if (!SpikeBeastEntity.this.isWithinHomeRadius(BlockPos.containing(pos), CAVE_ROAM_RETURN_RADIUS + 4.0D)) {
+                        return Vec3.atBottomCenterOf(SpikeBeastEntity.this.homePos);
+                    }
+                }
+                return pos;
             }
         });
 
@@ -1160,7 +1365,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
                     || SpikeBeastEntity.this.hasLootToEatOrCollect()) {
                 return false;
             }
-            if (target instanceof Creeper || target instanceof Enderman) {
+            if (target instanceof Creeper || target instanceof EnderMan) {
                 return false;
             }
             if (!SpikeBeastEntity.this.hasLineOfSight(target)) return false;
@@ -1180,7 +1385,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
             }
         });
 
-        // Rutina matutina: cazar animales silvestres por las mañanas/día (con línea de visión directa)
+        // Rutina matutina: cazar animales silvestres dentro de su radio de cueva hasta completar 3 alimentaciones diarias
         this.targetSelector.addGoal(7, new NearestAttackableTargetGoal<>(this, Animal.class, 10, true, false, (target, level) -> {
             if (SpikeBeastEntity.this.isTame()
                     || SpikeBeastEntity.this.isSleeping()
@@ -1189,10 +1394,16 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
                     || SpikeBeastEntity.this.hasLootToEatOrCollect()) {
                 return false;
             }
-            if (!SpikeBeastEntity.this.hasLineOfSight(target)) return false;
-            long dayTime = SpikeBeastEntity.this.getDayTimeOfDay();
-            boolean isDay = (dayTime < 11000L || dayTime >= 23000L);
-            return isDay;
+            if (target instanceof TamableAnimal ta && ta.isTame()) {
+                return false;
+            }
+            if (!SpikeBeastEntity.this.canHuntOrEatDaytimeMeat()) {
+                return false;
+            }
+            if (!SpikeBeastEntity.this.isWithinHomeRadius(target, MAX_HUNT_DISTANCE_FROM_HOME)) {
+                return false;
+            }
+            return SpikeBeastEntity.this.hasLineOfSight(target);
         }));
     }
 
@@ -1375,6 +1586,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
         this.setIntimidating(false);
         this.attackTickCounter = 0;
         this.blockedForwardTicks = 0;
+        this.currentEatConsumedMeat = false;
         this.chargeHitVictims.clear();
         this.attackCooldown = this.isEnraged() ? (18 + this.random.nextInt(12)) : (30 + this.random.nextInt(20));
     }
@@ -1464,24 +1676,16 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
         }
 
         // Spike salvaje: Horario de sueño nocturno (medianoche a amanecer: 18000 a 23000 ticks)
-        long dayTime = this.getDayTimeOfDay();
-        boolean isSleepSchedule = dayTime >= 18000L && dayTime < 23000L;
-
-        if (isSleepSchedule && !hasCombatTarget && this.recentCombatTicks <= 0 && this.sleepCooldownTicks <= 0) {
-            if (this.homePos == null) {
-                BlockPos bed = this.findNearbyMossBed(this.blockPosition(), 32);
-                if (bed != null) {
-                    this.setHomePos(bed);
-                }
+        if (this.shouldPrepareToSleep()) {
+            BlockPos sleepBed = this.homePos;
+            if (sleepBed == null) {
+                sleepBed = this.resolveCenteredMossBed();
             }
-            if (this.homePos != null && this.distanceToSqr(Vec3.atCenterOf(this.homePos)) <= 25.0D) {
+            if (sleepBed != null) {
                 if (!this.isSleeping()) {
-                    this.setSleeping(true);
-                    this.setXRot(0.0F);
-                    this.yHeadRot = this.yBodyRot;
-                    this.ambientSoundTime = -40;
-                    this.getNavigation().stop();
-                    this.setDeltaMovement(0, this.getDeltaMovement().y, 0);
+                    if (this.isAtSleepSpotCenter(sleepBed, 0.75D)) {
+                        this.beginSleepingAtBed(sleepBed, true);
+                    }
                 } else {
                     this.getNavigation().stop();
                     if (this.tickCount % 50 == 0) {
@@ -1552,11 +1756,13 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
             this.handleSleepCycle(sl);
             this.updateFleeingMobs(sl);
 
-            // Consumo de comida acumulada en manos solo fuera de combate activo (o durante retirada por bayas tras juntar 4)
-            if (this.getAttackState() == AttackState.NONE && this.getHeldFoodCount() > 0 && !this.isSleeping() && !this.isStunned()) {
+            // Consumo de comida acumulada en manos solo fuera de combate activo (durante caza acumula hasta 4 piezas antes de comer)
+            if (this.getAttackState() == AttackState.NONE && this.getHeldFoodCount() > 0
+                    && this.eatCooldown <= 0 && !this.isSleeping() && !this.isStunned()) {
                 if (!this.isSeekingCombatBerries && (this.getTarget() == null || !this.getTarget().isAlive())) {
                     this.heldFoodWaitTicks++;
-                    if (this.getHeldFoodCount() >= 4 || this.heldFoodWaitTicks >= 60) {
+                    int partialWaitThreshold = this.canHuntOrEatDaytimeMeat() ? 240 : 60;
+                    if (this.getHeldFoodCount() >= 4 || this.heldFoodWaitTicks >= partialWaitThreshold) {
                         this.startEatingAnimation();
                     }
                 } else {
@@ -1670,7 +1876,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
         if (this.attackTickCounter >= 6 && this.attackTickCounter <= 12) {
             double speed = 0.36D;
             this.setDeltaMovement(this.dashDirection.x * speed, this.getDeltaMovement().y, this.dashDirection.z * speed);
-            this.syncVelocity = true;
+            this.hurtMarked = true;
 
             sl.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.15D, this.getZ(), 2, 0.4D, 0.05D, 0.4D, 0.02D);
             if (this.attackTickCounter % 3 == 0) {
@@ -1738,6 +1944,15 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
     // ------------------------------------------
 
     private void tickChargeRush(ServerLevel sl) {
+        boolean mountedRush = this.isVehicle() && this.getControllingPassenger() instanceof Player;
+        Vec3 activeDir = mountedRush ? Vec3.directionFromRotation(0.0F, this.getYRot()) : this.dashDirection;
+        if (activeDir.lengthSqr() <= 1.0E-4D) {
+            activeDir = this.getLookAngle();
+        } else {
+            activeDir = activeDir.normalize();
+        }
+        this.dashDirection = activeDir;
+
         // Colisión frontal y daño a entidades en el camino
         AABB rushBox = this.getBoundingBox().inflate(0.8D);
         List<LivingEntity> victims = this.level().getEntitiesOfClass(LivingEntity.class, rushBox, this::canDamageTarget);
@@ -1747,9 +1962,9 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
             if (this.chargeHitVictims.add(victim.getUUID())) {
                 if (victim.hurtServer(sl, source, 18.0F)) {
                     // Lanzamiento masivo hacia adelante y arriba por el impacto del coloso
-                    victim.knockback(1.5D, -this.dashDirection.x, -this.dashDirection.z, source, 18.0F);
+                    victim.knockback(1.5D, -activeDir.x, -activeDir.z, source, 18.0F);
                     victim.push(0, 0.45D, 0);
-                    victim.syncVelocity = true;
+                    victim.hurtMarked = true;
 
                     sl.playSound(null, victim.getX(), victim.getY(), victim.getZ(),
                             SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.HOSTILE, 1.8F, 0.8F);
@@ -1759,27 +1974,33 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
             }
         }
 
+        // Destruir hojas de árboles en su trayectoria antes de comprobar colisión contra muros sólidos
+        boolean brokeLeaves = this.destroyChargePathLeaves(sl, activeDir);
+        if (brokeLeaves) {
+            this.blockedForwardTicks = 0;
+        }
+
         // Si Spike choca contra un muro o superficie no escalable (> 1.5 bloques), se detiene y queda aturdido
-        if (this.isStoppedByUnclimbableWall()) {
+        if (this.isStoppedByUnclimbableWall(brokeLeaves, activeDir)) {
             this.startChargeWallStun(sl);
             return;
         }
 
-        // Velocidad constante y controlada en línea recta (~0.45 bloques/tick)
-        double speed = 0.45D;
-        double ySpeed = this.getDeltaMovement().y;
-        if (this.horizontalCollision && this.onGround()) {
-            // Asistencia vertical para superar pendientes y bloques durante la embestida sin frenarse
-            ySpeed = Math.max(ySpeed, 0.25D);
-        }
-        this.setDeltaMovement(this.dashDirection.x * speed, ySpeed, this.dashDirection.z * speed);
-        this.syncVelocity = true;
+        if (!mountedRush) {
+            // Cuando no la controla un jugador, el servidor impulsa el desplazamiento y la orientación directamente
+            double speed = 0.45D;
+            double ySpeed = this.getDeltaMovement().y;
+            if (this.horizontalCollision && this.onGround() && !this.hasFrontUpperBlockCollision(activeDir)) {
+                ySpeed = Math.max(ySpeed, 0.22D);
+            }
+            this.setDeltaMovement(activeDir.x * speed, ySpeed, activeDir.z * speed);
+            this.hurtMarked = true;
 
-        // Fijar orientación frontal en la dirección del sprint
-        float targetYaw = (float) (Mth.atan2(-this.dashDirection.x, this.dashDirection.z) * (180.0D / Math.PI));
-        this.setYRot(targetYaw);
-        this.setYHeadRot(targetYaw);
-        this.setYBodyRot(targetYaw);
+            float targetYaw = (float) (Mth.atan2(-activeDir.x, activeDir.z) * (180.0D / Math.PI));
+            this.setYRot(targetYaw);
+            this.setYHeadRot(targetYaw);
+            this.setYBodyRot(targetYaw);
+        }
 
         // Efectos de estampida y temblor
         if (this.attackTickCounter % 3 == 0) {
@@ -1794,35 +2015,88 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
         // Duración total: 3.42 segundos (aprox 68 ticks)
         if (this.attackTickCounter >= 68) {
             this.setDeltaMovement(0, this.getDeltaMovement().y, 0);
+            if (mountedRush) {
+                this.hurtMarked = true;
+            }
             this.stopActiveAttack();
         }
     }
 
+    private boolean destroyChargePathLeaves(ServerLevel sl, Vec3 dir) {
+        ServerPlayer rider = this.getControllingPassenger() instanceof ServerPlayer sp ? sp : null;
+        if (rider == null && !EventHooks.canEntityGrief(sl, this)) {
+            return false;
+        }
+
+        AABB clearBox = this.getBoundingBox()
+                .inflate(0.35D, 0.0D, 0.35D)
+                .expandTowards(dir.x * 0.85D, 0.25D, dir.z * 0.85D);
+
+        int minX = Mth.floor(clearBox.minX);
+        int minY = Mth.floor(clearBox.minY);
+        int minZ = Mth.floor(clearBox.minZ);
+        int maxX = Mth.floor(clearBox.maxX);
+        int maxY = Mth.floor(clearBox.maxY);
+        int maxZ = Mth.floor(clearBox.maxZ);
+
+        boolean destroyedAny = false;
+        BlockPos.MutableBlockPos mpos = new BlockPos.MutableBlockPos();
+        for (int x = minX; x <= maxX; x++) {
+            for (int y = minY; y <= maxY; y++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    mpos.set(x, y, z);
+                    BlockState state = sl.getBlockState(mpos);
+                    if (state.is(BlockTags.LEAVES) || state.getBlock() instanceof LeavesBlock) {
+                        if (rider != null && !sl.mayInteract(rider, mpos)) {
+                            continue;
+                        }
+                        if (sl.destroyBlock(mpos, true, this)) {
+                            destroyedAny = true;
+                        }
+                    }
+                }
+            }
+        }
+        return destroyedAny;
+    }
+
+    private boolean hasFrontBlockCollision(Vec3 dir, double minYOffset, double maxYOffset) {
+        double centerOffset = Math.max(0.5D, (this.getBbWidth() * 0.5D) - 0.1D);
+        double probeX = this.getX() + dir.x * centerOffset;
+        double probeZ = this.getZ() + dir.z * centerOffset;
+        AABB checkBox = new AABB(
+                probeX - 0.45D, this.getY() + minYOffset, probeZ - 0.45D,
+                probeX + 0.45D, this.getY() + maxYOffset, probeZ + 0.45D
+        );
+        return !this.level().noBlockCollision(this, checkBox);
+    }
+
+    private boolean hasFrontUpperBlockCollision(Vec3 dir) {
+        return this.hasFrontBlockCollision(dir, 1.55D, 3.3D);
+    }
+
     /**
      * Comprueba si Spike ha chocado contra un muro o superficie que no puede escalar con su step-up (1.5 bloques).
+     * Cuando va montada, evalúa directamente colisiones delante de Spike sin depender de horizontalCollision en servidor.
      */
-    private boolean isStoppedByUnclimbableWall() {
-        if (!this.horizontalCollision) {
+    private boolean isStoppedByUnclimbableWall(boolean brokeLeavesThisTick, Vec3 dir) {
+        boolean mountedRush = this.isVehicle();
+
+        // 1. Muro frontal por encima del step-up (1.55 a 3.3 bloques de altura):
+        if ((this.horizontalCollision || mountedRush) && this.hasFrontUpperBlockCollision(dir)) {
+            return true;
+        }
+
+        if (!this.horizontalCollision && !mountedRush) {
             this.blockedForwardTicks = 0;
             return false;
         }
 
-        Vec3 dir = this.dashDirection.lengthSqr() > 1.0E-4D ? this.dashDirection.normalize() : this.getLookAngle();
-
-        // 1. Detección por colisión de bloques superior frontal centrada (evita falsos choques laterales por el ancho):
-        AABB checkUpper = new AABB(
-                this.getX() + dir.x * 0.6D - 0.65D, this.getY() + 1.55D, this.getZ() + dir.z * 0.6D - 0.65D,
-                this.getX() + dir.x * 0.6D + 0.65D, this.getY() + 2.8D, this.getZ() + dir.z * 0.6D + 0.65D
-        );
-
-        if (!this.level().noBlockCollision(this, checkUpper)) {
-            return true;
-        }
-
-        // 2. Detección por detención sostenida de avance (tras ticks iniciales y 2 ticks bloqueado):
-        if (this.attackTickCounter >= 5) {
+        // 2. Detección por detención sostenida de avance (en montura exige también bloque sólido delante para ignorar lag de red):
+        if (!brokeLeavesThisTick && this.attackTickCounter >= 5) {
             double actualForwardDisplacement = (this.getX() - this.xo) * dir.x + (this.getZ() - this.zo) * dir.z;
-            if (actualForwardDisplacement < 0.08D) {
+            boolean physicallyBlocked = this.horizontalCollision || this.hasFrontBlockCollision(dir, 0.2D, 3.3D);
+            if (actualForwardDisplacement < 0.08D && physicallyBlocked) {
                 this.blockedForwardTicks++;
                 if (this.blockedForwardTicks >= 2) {
                     return true;
@@ -1846,7 +2120,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
         // Rebote físico leve hacia atrás al impactar contra el muro
         Vec3 bounce = this.dashDirection.lengthSqr() > 1.0E-4D ? this.dashDirection.normalize() : this.getLookAngle();
         this.setDeltaMovement(-bounce.x * 0.22D, 0.18D, -bounce.z * 0.22D);
-        this.syncVelocity = true;
+        this.hurtMarked = true;
 
         // Sonido personalizado de impacto contundente contra el muro
         sl.playSound(null, this.getX(), this.getY(), this.getZ(),
@@ -2085,7 +2359,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
 
                 // Impulso físico de sobresalto lejos de Spike
                 mob.setDeltaMovement(fleeDir.x * 0.45D, 0.25D, fleeDir.z * 0.45D);
-                mob.syncVelocity = true;
+                mob.hurtMarked = true;
 
                 // Dirección de navegación hacia un punto distante lejos de Spike
                 double fleeDist = 18.0D + mob.getRandom().nextDouble() * 8.0D;
@@ -2111,6 +2385,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
         this.setAttackState(AttackState.EAT);
         this.attackTickCounter = 0;
         this.heldFoodWaitTicks = 0;
+        this.currentEatConsumedMeat = false;
     }
 
     private void tickEatingAnimation(ServerLevel sl) {
@@ -2165,6 +2440,13 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
 
         if (isMeatItem(food)) {
             this.heal(25.0F);
+            if (!this.currentEatConsumedMeat) {
+                this.currentEatConsumedMeat = true;
+                if (!this.isTame() && !this.isSeekingCombatBerries && this.isDaytimeHuntSchedule()) {
+                    this.syncDaytimeHuntCycle();
+                    this.daytimeMeatFeedings++;
+                }
+            }
         } else if (food.is(Items.SWEET_BERRIES) || food.is(Items.GLOW_BERRIES)) {
             float healAmount = (float) (this.getMaxHealth() / 16.0D); // 15.625 HP
             this.heal(healAmount);
@@ -2409,10 +2691,13 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
         if (this.isVehicle() && this.getAttackState() == AttackState.CHARGE2) {
             Vec3 dir = Vec3.directionFromRotation(0.0F, this.getYRot());
             double ySpeed = this.getDeltaMovement().y;
-            if (this.horizontalCollision && this.onGround()) {
-                ySpeed = Math.max(ySpeed, 0.25D);
+            if (this.horizontalCollision && this.onGround() && !this.hasFrontUpperBlockCollision(dir)) {
+                ySpeed = Math.max(ySpeed, 0.22D);
             }
             this.setDeltaMovement(dir.x * 0.45D, ySpeed, dir.z * 0.45D);
+        } else if (this.isVehicle() && this.getAttackState() == AttackState.CHARGE_STUN) {
+            Vec3 vel = this.getDeltaMovement();
+            this.setDeltaMovement(vel.x * 0.6D, vel.y, vel.z * 0.6D);
         }
         super.travel(travelVector);
     }
@@ -2498,6 +2783,8 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
         output.putBoolean("Sleeping", this.isSleeping());
         output.putInt("BoneMealCharges", this.boneMealCharges);
         output.putInt("EatCooldown", this.eatCooldown);
+        output.putInt("DaytimeMeatFeedings", this.daytimeMeatFeedings);
+        output.putLong("LastDaytimeHuntDay", this.lastDaytimeHuntDay);
         for (int i = 0; i < 4; i++) {
             ItemStack stack = this.getHeldFood(i);
             if (!stack.isEmpty()) {
@@ -2518,6 +2805,8 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
         this.setSleeping(input.getBooleanOr("Sleeping", false));
         this.boneMealCharges = input.getIntOr("BoneMealCharges", 0);
         this.eatCooldown = input.getIntOr("EatCooldown", 0);
+        this.daytimeMeatFeedings = input.getIntOr("DaytimeMeatFeedings", 0);
+        this.lastDaytimeHuntDay = input.getLongOr("LastDaytimeHuntDay", -1L);
         for (int i = 0; i < 4; i++) {
             final int slot = i;
             this.setHeldFood(slot, input.read("HeldFood" + slot, ItemStack.CODEC).orElse(ItemStack.EMPTY));
@@ -2737,6 +3026,13 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
                 return true;
             }
             LivingEntity target = SpikeBeastEntity.this.getTarget();
+            if (target instanceof Animal && !SpikeBeastEntity.this.isTame()) {
+                if (!SpikeBeastEntity.this.canHuntOrEatDaytimeMeat()
+                        || !SpikeBeastEntity.this.isWithinHomeRadius(target, MAX_DAYTIME_CHASE_DISTANCE_FROM_HOME)) {
+                    SpikeBeastEntity.this.setTarget(null);
+                    return false;
+                }
+            }
             return target != null && target.isAlive();
         }
 
@@ -2870,6 +3166,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
                     || SpikeBeastEntity.this.isStunned()
                     || SpikeBeastEntity.this.isVehicle()
                     || SpikeBeastEntity.this.isSeekingCombatBerries()
+                    || SpikeBeastEntity.this.shouldPrepareToSleep()
                     || SpikeBeastEntity.this.getAttackState() != AttackState.NONE
                     || (SpikeBeastEntity.this.getTarget() != null && SpikeBeastEntity.this.getTarget().isAlive())
                     || SpikeBeastEntity.this.eatCooldown > 0) {
@@ -2878,12 +3175,11 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
 
             boolean handsFull = SpikeBeastEntity.this.getHeldFoodCount() >= 4;
 
-            // Buscar cualquier ítem de botín (carne, bayas, huesos) en un radio de 18 bloques con línea de visión directa
+            // Buscar botín recolectable (carne dentro del cupo/radio, bayas, huesos) con línea de visión directa
             AABB area = SpikeBeastEntity.this.getBoundingBox().inflate(18.0D, 4.0D, 18.0D);
             List<ItemEntity> items = SpikeBeastEntity.this.level().getEntitiesOfClass(
                     ItemEntity.class, area,
-                    e -> e.isAlive() && isLootForSpike(e.getItem()) && SpikeBeastEntity.this.hasLineOfSight(e)
-                            && (!handsFull || e.getItem().is(Items.BONE) || e.getItem().is(Items.BONE_MEAL))
+                    e -> SpikeBeastEntity.this.canCollectLootEntity(e, handsFull)
             );
 
             if (items.isEmpty()) return false;
@@ -2997,6 +3293,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
                     || SpikeBeastEntity.this.isStunned()
                     || SpikeBeastEntity.this.isVehicle()
                     || SpikeBeastEntity.this.isSeekingCombatBerries()
+                    || SpikeBeastEntity.this.shouldPrepareToSleep()
                     || SpikeBeastEntity.this.getAttackState() != AttackState.NONE) {
                 return false;
             }
@@ -3446,52 +3743,39 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
      * Rutina nocturna: Dormir dentro de su cueva en su punto de referencia.
      */
     public class SpikeSleepInCaveGoal extends Goal {
+        private int closeStuckTicks = 0;
+        private double lastCloseDistSq = Double.MAX_VALUE;
+
         public SpikeSleepInCaveGoal() {
             this.setFlags(EnumSet.of(Goal.Flag.MOVE));
         }
 
         @Override
         public boolean canUse() {
-            if (SpikeBeastEntity.this.isTame()
-                    || SpikeBeastEntity.this.isStunned()
-                    || SpikeBeastEntity.this.isVehicle()
-                    || SpikeBeastEntity.this.isSeekingCombatBerries()
-                    || SpikeBeastEntity.this.getAttackState() != AttackState.NONE
-                    || SpikeBeastEntity.this.recentCombatTicks > 0
-                    || SpikeBeastEntity.this.sleepCooldownTicks > 0) {
+            if (!SpikeBeastEntity.this.shouldPrepareToSleep()
+                    || SpikeBeastEntity.this.getAttackState() != AttackState.NONE) {
                 return false;
-            }
-            if (SpikeBeastEntity.this.getTarget() != null && SpikeBeastEntity.this.getTarget().isAlive()) {
-                return false;
-            }
-            long dayTime = SpikeBeastEntity.this.getDayTimeOfDay();
-            if (dayTime < 18000L || dayTime >= 23000L) {
-                return false; // Horario nocturno de sueño (medianoche a amanecer)
             }
             if (SpikeBeastEntity.this.homePos == null) {
-                BlockPos bed = SpikeBeastEntity.this.findNearbyMossBed(SpikeBeastEntity.this.blockPosition(), 32);
-                if (bed != null) {
-                    SpikeBeastEntity.this.setHomePos(bed);
-                } else {
-                    return false;
-                }
+                return SpikeBeastEntity.this.resolveCenteredMossBed() != null;
             }
             return true;
         }
 
         @Override
         public void start() {
-            if (!SpikeBeastEntity.this.isSleeping() && SpikeBeastEntity.this.homePos != null) {
-                double distSq = SpikeBeastEntity.this.distanceToSqr(Vec3.atCenterOf(SpikeBeastEntity.this.homePos));
-                if (distSq <= 20.0D) {
-                    SpikeBeastEntity.this.setSleeping(true);
-                    SpikeBeastEntity.this.ambientSoundTime = -40;
-                    SpikeBeastEntity.this.getNavigation().stop();
+            this.closeStuckTicks = 0;
+            this.lastCloseDistSq = Double.MAX_VALUE;
+            BlockPos bed = SpikeBeastEntity.this.resolveCenteredMossBed();
+            if (!SpikeBeastEntity.this.isSleeping() && bed != null) {
+                if (SpikeBeastEntity.this.isAtSleepSpotCenter(bed, 0.65D)) {
+                    SpikeBeastEntity.this.beginSleepingAtBed(bed, true);
                 } else {
                     SpikeBeastEntity.this.getNavigation().moveTo(
-                            SpikeBeastEntity.this.homePos.getX() + 0.5D,
-                            SpikeBeastEntity.this.homePos.getY(),
-                            SpikeBeastEntity.this.homePos.getZ() + 0.5D,
+                            bed.getX() + 0.5D,
+                            bed.getY(),
+                            bed.getZ() + 0.5D,
+                            0,
                             1.15D
                     );
                 }
@@ -3500,35 +3784,65 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
 
         @Override
         public void tick() {
-            if (SpikeBeastEntity.this.homePos == null) return;
+            BlockPos bed = SpikeBeastEntity.this.homePos;
+            if (bed == null) {
+                bed = SpikeBeastEntity.this.resolveCenteredMossBed();
+                if (bed == null) return;
+            }
             if (SpikeBeastEntity.this.isSleeping()) {
                 SpikeBeastEntity.this.getNavigation().stop();
                 return;
             }
 
-            double distSq = SpikeBeastEntity.this.distanceToSqr(Vec3.atCenterOf(SpikeBeastEntity.this.homePos));
-            if (distSq <= 20.0D) {
-                SpikeBeastEntity.this.setSleeping(true);
-                SpikeBeastEntity.this.ambientSoundTime = -40;
-                SpikeBeastEntity.this.getNavigation().stop();
-            } else {
-                if (SpikeBeastEntity.this.getNavigation().isDone() || SpikeBeastEntity.this.tickCount % 20 == 0) {
-                    SpikeBeastEntity.this.getNavigation().moveTo(
-                            SpikeBeastEntity.this.homePos.getX() + 0.5D,
-                            SpikeBeastEntity.this.homePos.getY(),
-                            SpikeBeastEntity.this.homePos.getZ() + 0.5D,
-                            1.15D
-                    );
+            double targetX = bed.getX() + 0.5D;
+            double targetY = bed.getY();
+            double targetZ = bed.getZ() + 0.5D;
+            double dx = targetX - SpikeBeastEntity.this.getX();
+            double dz = targetZ - SpikeBeastEntity.this.getZ();
+            double horizDistSq = dx * dx + dz * dz;
+            double dy = Math.abs(SpikeBeastEntity.this.getY() - targetY);
+
+            // 1. Posicionado en el centro de la alfombra de musgo
+            if (horizDistSq <= 0.4225D && dy <= 1.6D) {
+                SpikeBeastEntity.this.beginSleepingAtBed(bed, true);
+                return;
+            }
+
+            // 2. Salvaguarda si queda bloqueada junto a la cama tras intentar acercarse durante ~2.5s
+            if (horizDistSq <= 5.29D && dy <= 1.8D) {
+                if (horizDistSq < this.lastCloseDistSq - 0.01D) {
+                    this.lastCloseDistSq = horizDistSq;
+                    this.closeStuckTicks = 0;
+                } else {
+                    this.closeStuckTicks++;
                 }
+                if (this.closeStuckTicks >= 50) {
+                    SpikeBeastEntity.this.beginSleepingAtBed(bed, false);
+                    return;
+                }
+            } else {
+                this.closeStuckTicks = 0;
+                this.lastCloseDistSq = horizDistSq;
+            }
+
+            // 3. Aproximación fina directa en los últimos 2.5 bloques cuando el pathfinder ya se detuvo o hay línea directa
+            if (horizDistSq <= 6.25D && dy <= 1.8D
+                    && (SpikeBeastEntity.this.getNavigation().isDone() || SpikeBeastEntity.this.hasLineOfSightToBlock(bed))) {
+                SpikeBeastEntity.this.getNavigation().stop();
+                SpikeBeastEntity.this.getMoveControl().setWantedPosition(targetX, targetY, targetZ, 1.05D);
+            } else if (SpikeBeastEntity.this.getNavigation().isDone() || SpikeBeastEntity.this.tickCount % 20 == 0) {
+                SpikeBeastEntity.this.getNavigation().moveTo(targetX, targetY, targetZ, 0, 1.15D);
             }
         }
     }
 
     /**
-     * Rutina matutina / de día: Deambular por las afueras de su cueva buscando animales para comer.
+     * Rutina matutina / de día: Deambular cerca de su cueva buscando animales hasta completar 3 alimentaciones,
+     * o regresar a los alrededores de la cueva si ya completó su cupo o se alejó demasiado.
      */
     public class SpikeDaytimeHuntAndRoamGoal extends Goal {
         private @Nullable BlockPos wanderTarget = null;
+        private boolean returningToCave = false;
 
         public SpikeDaytimeHuntAndRoamGoal() {
             this.setFlags(EnumSet.of(Goal.Flag.MOVE));
@@ -3545,26 +3859,74 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
                     || SpikeBeastEntity.this.getTarget() != null) {
                 return false;
             }
-            long dayTime = SpikeBeastEntity.this.getDayTimeOfDay();
-            return dayTime < 11000L || dayTime >= 23000L; // Mañana y día
+            if (!SpikeBeastEntity.this.isDaytimeHuntSchedule()) {
+                return false;
+            }
+            if (SpikeBeastEntity.this.canHuntOrEatDaytimeMeat()) {
+                return true;
+            }
+            // Si ya completó sus 3 alimentaciones del día, solo actúa para volver cerca de su cueva si quedó lejos
+            return SpikeBeastEntity.this.homePos != null
+                    && !SpikeBeastEntity.this.isWithinHomeRadius(SpikeBeastEntity.this.blockPosition(), CAVE_ROAM_RETURN_RADIUS);
         }
 
         @Override
         public boolean canContinueToUse() {
-            return this.wanderTarget != null && !SpikeBeastEntity.this.getNavigation().isDone() && canUse();
+            if (!SpikeBeastEntity.this.isDaytimeHuntSchedule()
+                    || SpikeBeastEntity.this.isTame()
+                    || SpikeBeastEntity.this.isSleeping()
+                    || SpikeBeastEntity.this.isStunned()
+                    || SpikeBeastEntity.this.isVehicle()
+                    || SpikeBeastEntity.this.isSeekingCombatBerries()
+                    || SpikeBeastEntity.this.getAttackState() != AttackState.NONE
+                    || SpikeBeastEntity.this.getTarget() != null) {
+                return false;
+            }
+            if (this.returningToCave) {
+                return SpikeBeastEntity.this.homePos != null
+                        && !SpikeBeastEntity.this.isWithinHomeRadius(SpikeBeastEntity.this.blockPosition(), CAVE_ROAM_RETURN_RADIUS);
+            }
+            return this.wanderTarget != null && !SpikeBeastEntity.this.getNavigation().isDone()
+                    && SpikeBeastEntity.this.canHuntOrEatDaytimeMeat();
         }
 
         @Override
         public void start() {
             BlockPos anchor = SpikeBeastEntity.this.homePos != null ? SpikeBeastEntity.this.homePos : SpikeBeastEntity.this.blockPosition();
+            boolean quotaCompleted = !SpikeBeastEntity.this.canHuntOrEatDaytimeMeat();
+            boolean tooFarFromCave = SpikeBeastEntity.this.homePos != null
+                    && !SpikeBeastEntity.this.isWithinHomeRadius(SpikeBeastEntity.this.blockPosition(), MAX_HUNT_DISTANCE_FROM_HOME);
+
+            if (SpikeBeastEntity.this.homePos != null && (quotaCompleted || tooFarFromCave)) {
+                this.returningToCave = true;
+                this.wanderTarget = anchor;
+                SpikeBeastEntity.this.getNavigation().moveTo(anchor.getX() + 0.5D, anchor.getY(), anchor.getZ() + 0.5D, 1.05D);
+                return;
+            }
+
+            this.returningToCave = false;
             double angle = SpikeBeastEntity.this.random.nextDouble() * Math.PI * 2.0D;
-            double dist = 25.0D + SpikeBeastEntity.this.random.nextDouble() * 20.0D;
+            double dist = 12.0D + SpikeBeastEntity.this.random.nextDouble() * 18.0D;
             int tx = (int) (anchor.getX() + Math.cos(angle) * dist);
             int tz = (int) (anchor.getZ() + Math.sin(angle) * dist);
             int ty = SpikeBeastEntity.this.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, tx, tz);
 
             this.wanderTarget = new BlockPos(tx, ty, tz);
             SpikeBeastEntity.this.getNavigation().moveTo(tx + 0.5D, ty, tz + 0.5D, 0.95D);
+        }
+
+        @Override
+        public void tick() {
+            if (this.returningToCave && SpikeBeastEntity.this.homePos != null) {
+                if (SpikeBeastEntity.this.getNavigation().isDone() || SpikeBeastEntity.this.tickCount % 20 == 0) {
+                    SpikeBeastEntity.this.getNavigation().moveTo(
+                            SpikeBeastEntity.this.homePos.getX() + 0.5D,
+                            SpikeBeastEntity.this.homePos.getY(),
+                            SpikeBeastEntity.this.homePos.getZ() + 0.5D,
+                            1.05D
+                    );
+                }
+            }
         }
     }
 }
