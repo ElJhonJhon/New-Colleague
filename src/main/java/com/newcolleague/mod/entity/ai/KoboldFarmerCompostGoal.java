@@ -4,6 +4,7 @@ import com.newcolleague.mod.entity.AbstractTribalEntity.CommandStance;
 import com.newcolleague.mod.entity.AbstractTribalEntity.KoboldProfession;
 import com.newcolleague.mod.entity.KoboldGirlEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -169,16 +170,22 @@ public class KoboldFarmerCompostGoal extends Goal {
             if (slot != -1 && level instanceof ServerLevel serverLevel) {
                 ItemStack stack = this.kobold.getInventory().getItem(slot);
                 Item item = stack.getItem();
-                float chance = ComposterBlock.COMPOSTABLES.getOrDefault(item, 0.0F);
-                if (chance > 0.0F) {
-                    stack.shrink(1);
+                if (stack.get(DataComponents.COMPOSTABLE) != null) {
+                    BlockState newState = ComposterBlock.insertItem(this.kobold, state, serverLevel, stack, this.targetComposterPos);
                     this.kobold.recordFarmerCompostUsed(item, 1);
                     int tier = this.kobold.getProfessionTier();
-                    boolean levelUp = serverLevel.getRandom().nextFloat() < chance;
+                    boolean levelUp = newState != state;
                     if (levelUp) {
-                        int bonusLevels = (tier >= 4 && serverLevel.getRandom().nextFloat() < 0.35F) ? 2 : 1;
-                        int nextLevel = Math.min(8, compLevel + bonusLevels);
-                        serverLevel.setBlock(this.targetComposterPos, state.setValue(ComposterBlock.LEVEL, nextLevel), 3);
+                        if (tier >= 4 && serverLevel.getRandom().nextFloat() < 0.35F) {
+                            int curLevel = newState.getValue(ComposterBlock.LEVEL);
+                            if (curLevel < 7) {
+                                int bonusLevel = Math.min(7, curLevel + 1);
+                                serverLevel.setBlock(this.targetComposterPos, newState.setValue(ComposterBlock.LEVEL, bonusLevel), 3);
+                                if (bonusLevel == 7) {
+                                    serverLevel.scheduleTick(this.targetComposterPos, newState.getBlock(), 20);
+                                }
+                            }
+                        }
                         serverLevel.playSound(null, this.targetComposterPos, SoundEvents.COMPOSTER_FILL_SUCCESS, SoundSource.BLOCKS, 1.0F, 1.0F);
                         serverLevel.levelEvent(1500, this.targetComposterPos, 1);
                     } else {

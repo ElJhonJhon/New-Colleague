@@ -67,16 +67,14 @@
           "type": "minecraft:item",
           "name": "minecraft:arrow",
           "weight": 10,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 4,
                 "max": 16
               }
-            }
-          ]
+          }
         }
       ]
     },
@@ -91,121 +89,105 @@
           "type": "minecraft:item",
           "name": "minecraft:oak_log",
           "weight": 10,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 3,
                 "max": 8
               }
-            }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:oak_planks",
           "weight": 12,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 4,
                 "max": 16
               }
-            }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:stick",
           "weight": 12,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 4,
                 "max": 12
               }
-            }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:cobblestone",
           "weight": 12,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 4,
                 "max": 16
               }
-            }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:coal",
           "weight": 10,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 2,
                 "max": 8
               }
-            }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:raw_iron",
           "weight": 6,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 1,
                 "max": 4
               }
-            }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:raw_copper",
           "weight": 6,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 2,
                 "max": 6
               }
-            }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:torch",
           "weight": 10,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 4,
                 "max": 12
               }
-            }
-          ]
+          }
         }
       ]
     },
@@ -220,106 +202,92 @@
           "type": "minecraft:item",
           "name": "minecraft:wheat_seeds",
           "weight": 10,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 2,
                 "max": 8
               }
-            }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:beetroot_seeds",
           "weight": 6,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 2,
                 "max": 6
               }
-            }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:oak_sapling",
           "weight": 6,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 1,
                 "max": 4
               }
-            }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:leather",
           "weight": 8,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 1,
                 "max": 4
               }
-            }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:feather",
           "weight": 8,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 2,
                 "max": 6
               }
-            }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:bone",
           "weight": 8,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 1,
                 "max": 5
               }
-            }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:string",
           "weight": 6,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 1,
                 "max": 3
               }
-            }
-          ]
+          }
         }
       ]
     },
@@ -334,76 +302,66 @@
           "type": "minecraft:item",
           "name": "minecraft:glass_bottle",
           "weight": 8,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 1,
                 "max": 3
               }
-            }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:red_mushroom",
           "weight": 6,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 1,
                 "max": 3
               }
-            }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:brown_mushroom",
           "weight": 6,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 1,
                 "max": 3
               }
-            }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:amethyst_shard",
           "weight": 4,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 1,
                 "max": 3
               }
-            }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:glowstone_dust",
           "weight": 4,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 1,
                 "max": 4
               }
-            }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
@@ -419,16 +377,14 @@
           "type": "minecraft:item",
           "name": "minecraft:emerald",
           "weight": 3,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
                 "type": "minecraft:uniform",
                 "min": 1,
                 "max": 3
               }
-            }
-          ]
+          }
         }
       ]
     }

@@ -298,7 +298,7 @@ public class KoboldCraftItemGoal extends Goal {
         ItemStack toolStack = new ItemStack(toolItem);
         this.kobold.triggerActionAnimation();
         this.kobold.setItemSlot(EquipmentSlot.MAINHAND, toolStack);
-        this.kobold.swing(InteractionHand.MAIN_HAND);
+        this.kobold.swingForAttack(InteractionHand.MAIN_HAND);
         this.kobold.playSound(SoundEvents.VILLAGER_WORK_TOOLSMITH, 1.0F, 1.0F);
 
         if (this.kobold.level() instanceof ServerLevel sl) {

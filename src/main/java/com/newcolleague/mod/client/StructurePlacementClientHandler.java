@@ -1,5 +1,6 @@
 package com.newcolleague.mod.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.newcolleague.mod.NewColleagueMod;
 import com.newcolleague.mod.network.OpenTribalBuildingPayload;
 import com.newcolleague.mod.network.TribalBuildingActionPayload;
@@ -33,7 +34,6 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import org.jspecify.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -480,11 +480,11 @@ public class StructurePlacementClientHandler {
     @SubscribeEvent
     public static void onKeyInput(InputEvent.Key event) {
         if (!active) return;
-        if (event.getAction() != GLFW.GLFW_PRESS) return;
+        if (event.getAction() != InputConstants.PRESS) return;
 
         Minecraft mc = Minecraft.getInstance();
-        if (event.getKey() == GLFW.GLFW_KEY_R) {
-            boolean shift = (event.getModifiers() & GLFW.GLFW_MOD_SHIFT) != 0;
+        if (event.getKey() == InputConstants.KEY_R) {
+            boolean shift = (event.getModifiers() & InputConstants.MOD_SHIFT) != 0;
             if (shift) {
                 rotationIndex = Math.floorMod(rotationIndex - 1, 4);
             } else {
@@ -493,26 +493,26 @@ public class StructurePlacementClientHandler {
             if (mc.getSoundManager() != null) {
                 mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ITEM_FRAME_ROTATE_ITEM, 1.0F + (rotationIndex * 0.15F)));
             }
-        } else if (event.getKey() == GLFW.GLFW_KEY_G) {
+        } else if (event.getKey() == InputConstants.KEY_G) {
             yOffset = (yOffset == -1) ? 0 : -1;
             if (mc.getSoundManager() != null) {
                 mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.DISPENSER_DISPENSE, yOffset == -1 ? 1.0F : 1.3F));
             }
-        } else if (event.getKey() == GLFW.GLFW_KEY_UP) {
+        } else if (event.getKey() == InputConstants.KEY_UP) {
             if (yOffset < 3) {
                 yOffset++;
                 if (mc.getSoundManager() != null) {
                     mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.DISPENSER_DISPENSE, 1.4F));
                 }
             }
-        } else if (event.getKey() == GLFW.GLFW_KEY_DOWN) {
+        } else if (event.getKey() == InputConstants.KEY_DOWN) {
             if (yOffset > -3) {
                 yOffset--;
                 if (mc.getSoundManager() != null) {
                     mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.DISPENSER_DISPENSE, 0.9F));
                 }
             }
-        } else if (event.getKey() == GLFW.GLFW_KEY_ESCAPE) {
+        } else if (event.getKey() == InputConstants.KEY_ESCAPE) {
             cancelPlacement();
         }
     }
@@ -528,9 +528,8 @@ public class StructurePlacementClientHandler {
         double scroll = event.getScrollDeltaY();
         if (Math.abs(scroll) > 0.1D) {
             Minecraft mc = Minecraft.getInstance();
-            long windowHandle = mc.getWindow().handle();
-            boolean isCtrl = GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS
-                          || GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS;
+            boolean isCtrl = InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)
+                          || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
             if (isCtrl) {
                 if (scroll > 0 && yOffset < 3) {
                     yOffset++;

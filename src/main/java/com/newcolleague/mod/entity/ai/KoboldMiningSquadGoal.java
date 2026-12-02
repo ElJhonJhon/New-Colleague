@@ -314,7 +314,7 @@ public class KoboldMiningSquadGoal extends Goal {
             // Animación "hacer_algo" constante durante la acción de minar y balanceo de mano
             this.kobold.triggerActionAnimation();
             if (this.mineTicks % 4 == 0) {
-                this.kobold.swing(InteractionHand.MAIN_HAND);
+                this.kobold.swingForAttack(InteractionHand.MAIN_HAND);
                 this.kobold.playSound(isSurface ? SoundEvents.GRAVEL_HIT : SoundEvents.STONE_HIT, 0.7F, 1.0F);
             }
 
@@ -1189,12 +1189,12 @@ public class KoboldMiningSquadGoal extends Goal {
             return;
         }
 
-        boolean north = level.getBlockState(feet.north()).blocksMotion();
-        boolean south = level.getBlockState(feet.south()).blocksMotion();
-        boolean east = level.getBlockState(feet.east()).blocksMotion();
-        boolean west = level.getBlockState(feet.west()).blocksMotion();
+        boolean north = com.newcolleague.mod.NewColleagueMod.blocksMotion(level.getBlockState(feet.north()));
+        boolean south = com.newcolleague.mod.NewColleagueMod.blocksMotion(level.getBlockState(feet.south()));
+        boolean east = com.newcolleague.mod.NewColleagueMod.blocksMotion(level.getBlockState(feet.east()));
+        boolean west = com.newcolleague.mod.NewColleagueMod.blocksMotion(level.getBlockState(feet.west()));
 
-        if (north && south && east && west && level.getBlockState(feet.below()).blocksMotion()) {
+        if (north && south && east && west && com.newcolleague.mod.NewColleagueMod.blocksMotion(level.getBlockState(feet.below()))) {
             if (feet.equals(this.lastStuckPos)) {
                 this.stuckTicks++;
             } else {

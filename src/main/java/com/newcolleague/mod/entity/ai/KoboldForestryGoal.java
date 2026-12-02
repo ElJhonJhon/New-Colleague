@@ -149,7 +149,7 @@ public class KoboldForestryGoal extends Goal {
 
                     BlockState saplingState = this.getSaplingBlockState(saplingStack);
                     this.kobold.triggerActionAnimation();
-                    this.kobold.swing(InteractionHand.MAIN_HAND);
+                    this.kobold.swingForAttack(InteractionHand.MAIN_HAND);
                     level.setBlock(this.currentPlantSpot, saplingState, 3);
                     this.consumeSpecificSapling(saplingStack.getItem());
                     this.kobold.playSound(SoundEvents.GRASS_PLACE, 1.0F, 1.0F);
@@ -186,7 +186,7 @@ public class KoboldForestryGoal extends Goal {
                 }
                 if (this.chopTicks % 4 == 0) {
                     this.kobold.playSound(SoundEvents.WOOD_HIT, 0.7F, 1.0F);
-                    this.kobold.swing(InteractionHand.MAIN_HAND);
+                    this.kobold.swingForAttack(InteractionHand.MAIN_HAND);
                 }
                 int requiredChopTicks = this.getRequiredChopTicks();
                 if (this.chopTicks >= requiredChopTicks) {

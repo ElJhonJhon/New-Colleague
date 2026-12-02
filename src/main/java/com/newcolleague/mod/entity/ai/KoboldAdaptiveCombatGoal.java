@@ -276,7 +276,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                     double dz = target.getZ() - this.mob.getZ();
                     double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
                     this.mob.setDeltaMovement((-dx / hDist) * 0.48D, 0.28D, (-dz / hDist) * 0.48D);
-                    this.mob.hurtMarked = true;
+                    this.mob.syncVelocity = true;
                 }
 
                 // Si el Creeper se infla a quemarropa (< 4.5 bloques), cancelar tensado del arco y huir de inmediato
@@ -491,7 +491,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                 double dz = target.getZ() - this.mob.getZ();
                 double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
                 this.mob.setDeltaMovement((-dx / hDist) * 0.5D, 0.28D, (-dz / hDist) * 0.5D);
-                this.mob.hurtMarked = true;
+                this.mob.syncVelocity = true;
             }
             return;
         }
@@ -502,7 +502,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
             double dz = target.getZ() - this.mob.getZ();
             double horiz = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
             this.mob.setDeltaMovement((dx / horiz) * 0.48D, 0.82D, (dz / horiz) * 0.48D);
-            this.mob.hurtMarked = true;
+            this.mob.syncVelocity = true;
             this.isLeapingForSmash = true;
             this.leapCooldown = 80;
             this.mob.playSound(SoundEvents.WIND_CHARGE_BURST.value(), 1.0F, 1.1F);
@@ -550,7 +550,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                         double dz = target.getZ() - this.mob.getZ();
                         double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
                         this.mob.setDeltaMovement((-dx / hDist) * 0.55D, 0.28D, (-dz / hDist) * 0.55D);
-                        this.mob.hurtMarked = true;
+                        this.mob.syncVelocity = true;
                     }
 
                     this.mob.resetFallDistance();
@@ -569,7 +569,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                         this.mob.stopUsingItem();
                     }
                     boolean wasAlive = target.isAlive();
-                    this.mob.swing(InteractionHand.MAIN_HAND);
+                    this.mob.swingForAttack(InteractionHand.MAIN_HAND);
                     this.mob.doHurtTarget(serverLevel, target);
                     if (wasAlive && (!target.isAlive() || target.getHealth() <= 0.0F)) {
                         this.mob.onSlainTargetDrops(serverLevel, target);
@@ -579,7 +579,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                         double dz = target.getZ() - this.mob.getZ();
                         double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
                         this.mob.setDeltaMovement((-dx / hDist) * 0.5D, 0.25D, (-dz / hDist) * 0.5D);
-                        this.mob.hurtMarked = true;
+                        this.mob.syncVelocity = true;
                     }
                     this.attackCooldown = 20;
                 }
@@ -602,7 +602,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                 double dz = target.getZ() - this.mob.getZ();
                 double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
                 this.mob.setDeltaMovement((-dx / hDist) * 0.5D, 0.28D, (-dz / hDist) * 0.5D);
-                this.mob.hurtMarked = true;
+                this.mob.syncVelocity = true;
             }
             return;
         }
@@ -616,7 +616,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                     this.mob.stopUsingItem();
                 }
                 boolean wasAlive = target.isAlive();
-                this.mob.swing(InteractionHand.MAIN_HAND);
+                this.mob.swingForAttack(InteractionHand.MAIN_HAND);
                 this.mob.doHurtTarget(serverLevel, target);
                 if (wasAlive && (!target.isAlive() || target.getHealth() <= 0.0F)) {
                     this.mob.onSlainTargetDrops(serverLevel, target);
@@ -632,7 +632,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                 double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
                 double retreatFactor = isCreeper ? 0.55D : 0.35D;
                 this.mob.setDeltaMovement((-dx / hDist) * retreatFactor, 0.24D, (-dz / hDist) * retreatFactor);
-                this.mob.hurtMarked = true;
+                this.mob.syncVelocity = true;
                 this.attackCooldown = 22;
             }
         }
@@ -653,7 +653,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                 double dz = target.getZ() - this.mob.getZ();
                 double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
                 this.mob.setDeltaMovement((-dx / hDist) * 0.5D, 0.28D, (-dz / hDist) * 0.5D);
-                this.mob.hurtMarked = true;
+                this.mob.syncVelocity = true;
             }
             return;
         }
@@ -670,7 +670,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                     this.mob.stopUsingItem();
                 }
                 boolean wasAlive = target.isAlive();
-                this.mob.swing(InteractionHand.MAIN_HAND);
+                this.mob.swingForAttack(InteractionHand.MAIN_HAND);
                 this.mob.doHurtTarget(serverLevel, target);
                 if (wasAlive && (!target.isAlive() || target.getHealth() <= 0.0F)) {
                     this.mob.onSlainTargetDrops(serverLevel, target);
@@ -687,7 +687,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                     double dz = target.getZ() - this.mob.getZ();
                     double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
                     this.mob.setDeltaMovement((-dx / hDist) * 0.5D, 0.25D, (-dz / hDist) * 0.5D);
-                    this.mob.hurtMarked = true;
+                    this.mob.syncVelocity = true;
                 }
             }
         }
@@ -708,7 +708,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                 double dz = target.getZ() - this.mob.getZ();
                 double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
                 this.mob.setDeltaMovement((-dx / hDist) * 0.5D, 0.28D, (-dz / hDist) * 0.5D);
-                this.mob.hurtMarked = true;
+                this.mob.syncVelocity = true;
             }
             return;
         }
@@ -725,7 +725,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                     this.mob.stopUsingItem();
                 }
                 boolean wasAlive = target.isAlive();
-                this.mob.swing(InteractionHand.MAIN_HAND);
+                this.mob.swingForAttack(InteractionHand.MAIN_HAND);
                 this.mob.doHurtTarget(serverLevel, target);
                 if (wasAlive && (!target.isAlive() || target.getHealth() <= 0.0F)) {
                     this.mob.onSlainTargetDrops(serverLevel, target);
@@ -754,7 +754,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                     double dz = target.getZ() - this.mob.getZ();
                     double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
                     this.mob.setDeltaMovement((-dx / hDist) * 0.5D, 0.25D, (-dz / hDist) * 0.5D);
-                    this.mob.hurtMarked = true;
+                    this.mob.syncVelocity = true;
                 }
             }
         }
@@ -775,7 +775,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                 double dz = target.getZ() - this.mob.getZ();
                 double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
                 this.mob.setDeltaMovement((-dx / hDist) * 0.5D, 0.28D, (-dz / hDist) * 0.5D);
-                this.mob.hurtMarked = true;
+                this.mob.syncVelocity = true;
             }
             return;
         }
@@ -789,7 +789,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                     this.mob.stopUsingItem();
                 }
                 boolean wasAlive = target.isAlive();
-                this.mob.swing(InteractionHand.MAIN_HAND);
+                this.mob.swingForAttack(InteractionHand.MAIN_HAND);
                 this.mob.doHurtTarget(serverLevel, target);
                 if (wasAlive && (!target.isAlive() || target.getHealth() <= 0.0F)) {
                     this.mob.onSlainTargetDrops(serverLevel, target);
@@ -810,7 +810,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                     double dz = target.getZ() - this.mob.getZ();
                     double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
                     this.mob.setDeltaMovement((-dx / hDist) * 0.5D, 0.25D, (-dz / hDist) * 0.5D);
-                    this.mob.hurtMarked = true;
+                    this.mob.syncVelocity = true;
                 }
             }
         }
@@ -965,7 +965,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                     double dz = target.getZ() - this.mob.getZ();
                     double hDist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
                     this.mob.setDeltaMovement((-dx / hDist) * 0.48D, 0.28D, (-dz / hDist) * 0.48D);
-                    this.mob.hurtMarked = true;
+                    this.mob.syncVelocity = true;
                 }
             } else if (dist <= 16.0D) {
                 // Zona Óptima de Magia (10 a 16 bloques): Kiting activo hacia atrás a juego con el avance del Creeper
@@ -1176,7 +1176,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
         this.faceTargetDirectly(target);
         Vec3 dir = target.position().subtract(this.mob.position()).normalize();
         target.push(dir.x * 0.9D, 0.32D, dir.z * 0.9D);
-        target.hurtMarked = true;
+        target.syncVelocity = true;
         boolean wasAlive = target.isAlive();
         target.hurtServer(serverLevel, this.mob.damageSources().indirectMagic(this.mob, this.mob), 2.5F);
         if (wasAlive && (!target.isAlive() || target.getHealth() <= 0.0F)) {

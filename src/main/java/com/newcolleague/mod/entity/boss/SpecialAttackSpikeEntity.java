@@ -201,7 +201,7 @@ public class SpecialAttackSpikeEntity extends Entity implements TraceableEntity,
 
             // Impulso hacia arriba al ser ensartado por la espina emergente
             victim.setDeltaMovement(victim.getDeltaMovement().add(0, 0.45D, 0));
-            victim.hurtMarked = true;
+            victim.syncVelocity = true;
 
             sl.sendParticles(ParticleTypes.CRIT, victim.getX(), victim.getY() + 0.8D, victim.getZ(),
                     10, 0.3D, 0.3D, 0.3D, 0.1D);
@@ -232,7 +232,7 @@ public class SpecialAttackSpikeEntity extends Entity implements TraceableEntity,
                         4, 0.2D, 0.2D, 0.2D, 0.05D);
                 // Fricción física al recibir impacto de espinas erguidas
                 victim.setDeltaMovement(victim.getDeltaMovement().multiply(0.85D, 1.0D, 0.85D));
-                victim.hurtMarked = true;
+                victim.syncVelocity = true;
             }
         }
     }

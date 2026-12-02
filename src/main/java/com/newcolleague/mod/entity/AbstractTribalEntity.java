@@ -94,7 +94,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -965,9 +965,9 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                for (int targetYx = 0; targetYx < var28; targetYx++) {
                   int sign = basePosx[targetYx];
                   BlockPos checkPos = basePos.above(dy * sign);
-                  if (!level.getBlockState(checkPos).blocksMotion()
-                     && !level.getBlockState(checkPos.above()).blocksMotion()
-                     && (level.getBlockState(checkPos.below()).blocksMotion() || level.getFluidState(checkPos).is(FluidTags.WATER))) {
+                  if (!com.newcolleague.mod.NewColleagueMod.blocksMotion(level.getBlockState(checkPos))
+                     && !com.newcolleague.mod.NewColleagueMod.blocksMotion(level.getBlockState(checkPos.above()))
+                     && (com.newcolleague.mod.NewColleagueMod.blocksMotion(level.getBlockState(checkPos.below())) || level.getFluidState(checkPos).is(FluidTags.WATER))) {
                      safePos = checkPos;
                      break;
                   }
@@ -5091,7 +5091,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                         double pOutward = pVel.x * pnx + pVel.z * pnz;
                         if (pOutward > 0.0) {
                            duelPlayer.setDeltaMovement(pVel.x - pOutward * pnx, pVel.y, pVel.z - pOutward * pnz);
-                           duelPlayer.hurtMarked = true;
+                           duelPlayer.syncVelocity = true;
                         }
 
                         if (this.tickCount % 4 == 0) {
@@ -5342,7 +5342,8 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
 
       for (int dy = 2; dy >= -4; dy--) {
          mpos.setY((int)Math.floor(approxY + dy));
-         if (level.getBlockState(mpos).blocksMotion() && !level.getBlockState(mpos.above()).blocksMotion()) {
+         if (com.newcolleague.mod.NewColleagueMod.blocksMotion(level.getBlockState(mpos))
+               && !com.newcolleague.mod.NewColleagueMod.blocksMotion(level.getBlockState(mpos.above()))) {
             return mpos.getY() + 1.0;
          }
       }
@@ -5470,7 +5471,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          } else if (!belowState.isFaceSturdy(level, below, Direction.UP) && !belowState.isSolid()) {
             return false;
          } else {
-            return !state.blocksMotion() && !level.getBlockState(pos.above()).blocksMotion()
+            return !com.newcolleague.mod.NewColleagueMod.blocksMotion(state) && !com.newcolleague.mod.NewColleagueMod.blocksMotion(level.getBlockState(pos.above()))
                ? !level.getFluidState(pos).is(FluidTags.LAVA) && !level.getFluidState(pos).is(FluidTags.WATER)
                : false;
          }
@@ -6194,9 +6195,9 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          for (int var4 = 0; var4 < var5; var4++) {
             int sign = var6[var4];
             BlockPos checkPos = basePos.above(dy * sign);
-            if (!level.getBlockState(checkPos).blocksMotion()
-               && !level.getBlockState(checkPos.above()).blocksMotion()
-               && level.getBlockState(checkPos.below()).blocksMotion()) {
+            if (!com.newcolleague.mod.NewColleagueMod.blocksMotion(level.getBlockState(checkPos))
+               && !com.newcolleague.mod.NewColleagueMod.blocksMotion(level.getBlockState(checkPos.above()))
+               && com.newcolleague.mod.NewColleagueMod.blocksMotion(level.getBlockState(checkPos.below()))) {
                return checkPos;
             }
          }
@@ -10019,7 +10020,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                && !id.contains("witch")
                && !id.contains("enderman")
                && !id.contains("elder_guardian")) {
-            return target instanceof EnderMan ? 15 : 6;
+            return target instanceof Enderman ? 15 : 6;
          } else {
             return 15;
          }
@@ -10753,7 +10754,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                                     ),
                                     true
                                  );
-                                 this.playSound(SoundEvents.HOE_TILL, 1.0F, 1.0F);
+                                 this.playSound(SoundEvents.HOE_TILL.value(), 1.0F, 1.0F);
                                  Level var124;
                                  if ((var124 = this.level()) instanceof ServerLevel) {
                                     ServerLevel sl = (ServerLevel)var124;
@@ -11716,7 +11717,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
 
          for (ItemStack stack : tributes) {
             if (!player.getInventory().add(stack)) {
-               player.drop(stack, false);
+               player.drop(stack, false, net.minecraft.util.Prediction.SERVER_ONLY);
             }
          }
 
@@ -12596,7 +12597,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             return false;
          }
 
-         if (target instanceof EnderMan && !this.canEngageEnderman()) {
+         if (target instanceof Enderman && !this.canEngageEnderman()) {
             return false;
          }
 
@@ -12702,7 +12703,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
       if (target instanceof AbstractTribalEntity otherKobold && !this.canFightKobold(otherKobold)) {
          return false;
       } else {
-         this.swing(InteractionHand.MAIN_HAND);
+         this.swingForAttack(InteractionHand.MAIN_HAND);
          this.addExhaustion(0.3F);
          float damage = (float)this.getAttributeValue(Attributes.ATTACK_DAMAGE);
          ItemStack weapon = this.getMainHandItem();

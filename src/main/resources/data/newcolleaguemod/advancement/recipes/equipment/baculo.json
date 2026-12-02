@@ -23,7 +23,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "newcolleaguemod:baculo"
+        "recipes": "newcolleaguemod:baculo"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -870,11 +870,12 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
     private int lastAttackAnimTick = -1;
 
     @Override
-    public void swing(InteractionHand hand, boolean updateSelf) {
-        super.swing(hand, updateSelf);
+    public boolean swing(InteractionHand hand, net.minecraft.world.item.component.SwingAnimation animation, boolean updateSelf) {
+        boolean result = super.swing(hand, animation, updateSelf);
         if (hand == InteractionHand.MAIN_HAND) {
             this.triggerAttackAnimation();
         }
+        return result;
     }
 
     public void triggerAttackAnimation() {

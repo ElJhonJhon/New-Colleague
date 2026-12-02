@@ -217,7 +217,7 @@ public class KoboldMinerFollowerGoal extends Goal {
             // Animación "hacer_algo" constante durante la acción de minar y balanceo de mano
             this.kobold.triggerActionAnimation();
             if (this.mineTicks % 4 == 0) {
-                this.kobold.swing(InteractionHand.MAIN_HAND);
+                this.kobold.swingForAttack(InteractionHand.MAIN_HAND);
                 this.kobold.playSound(isSurface ? SoundEvents.GRAVEL_HIT : SoundEvents.STONE_HIT, 0.8F, 1.0F);
             }
 

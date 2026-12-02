@@ -332,7 +332,7 @@ public class HarvestCropGoal extends MoveToBlockGoal {
                     if (this.kobold.isOwned() && this.kobold.canTillWildLand() && isTillableSoilNearWater(serverLevel, targetPos)) {
                         this.kobold.triggerActionAnimation();
                         serverLevel.setBlock(targetPos, Blocks.FARMLAND.defaultBlockState(), 3);
-                        serverLevel.playSound(null, targetPos, SoundEvents.HOE_TILL, SoundSource.BLOCKS, 1.0F, 1.0F);
+                        serverLevel.playSound(null, targetPos, SoundEvents.HOE_TILL.value(), SoundSource.BLOCKS, 1.0F, 1.0F);
                         serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,
                                 targetPos.getX() + 0.5D, targetPos.getY() + 1.1D, targetPos.getZ() + 0.5D,
                                 4, 0.2D, 0.1D, 0.2D, 0.0D);

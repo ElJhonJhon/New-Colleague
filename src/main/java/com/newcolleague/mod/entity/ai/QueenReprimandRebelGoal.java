@@ -117,7 +117,7 @@ public class QueenReprimandRebelGoal extends Goal {
         if (distSqr <= 5.5D) { // Alcance cuerpo a cuerpo (aprox 2.3 bloques)
             // Entregar exactamente UN golpe con los puños para reprender
             this.deliveredHit = true;
-            this.queen.swing(InteractionHand.MAIN_HAND);
+            this.queen.swingForAttack(InteractionHand.MAIN_HAND);
 
             if (this.queen.level() instanceof ServerLevel serverLevel) {
                 DamageSource punchSource = this.queen.damageSources().mobAttack(this.queen);

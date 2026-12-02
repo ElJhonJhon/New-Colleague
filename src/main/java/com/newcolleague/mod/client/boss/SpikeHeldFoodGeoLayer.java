@@ -144,14 +144,14 @@ public class SpikeHeldFoodGeoLayer<R extends GeoRenderState> extends GeoRenderLa
         // 2. Rotación para alinear el ítem con la orientación de la mano:
         // Inclinación lateral de los dedos en Z (~52.4 grados)
         float rotZ = isLeftHand ? -52.4F : 52.4F;
-        poseStack.mulPose(Axis.ZP.rotationDegrees(rotZ));
+        poseStack.rotateDegrees(Axis.ZP, rotZ);
 
         // Acostar el ítem plano sobre la palma (rotación en X de -85 grados)
-        poseStack.mulPose(Axis.XN.rotationDegrees(85.0F));
+        poseStack.rotateDegrees(Axis.XN, 85.0F);
 
         // Rotación ligera en Y para alinear el largo del ítem con los dedos
         float rotY = isLeftHand ? -15.0F : 15.0F;
-        poseStack.mulPose(Axis.YP.rotationDegrees(rotY));
+        poseStack.rotateDegrees(Axis.YP, rotY);
 
         // 3. Escala del ítem (tamaño proporcionado a la escala 2.8x de Spike)
         poseStack.scale(0.40F, 0.40F, 0.40F);
@@ -161,7 +161,7 @@ public class SpikeHeldFoodGeoLayer<R extends GeoRenderState> extends GeoRenderLa
         if (stackIndex > 0) {
             poseStack.translate(0.0F, 0.0F, 0.18F);
             // Pequeño giro estético para evitar superposición idéntica (z-fighting) y dar aspecto orgánico
-            poseStack.mulPose(Axis.ZP.rotationDegrees(isLeftHand ? -12.0F : 12.0F));
+            poseStack.rotateDegrees(Axis.ZP, isLeftHand ? -12.0F : 12.0F);
         }
 
         itemState.submit(poseStack, renderTasks, light, OverlayTexture.NO_OVERLAY, outline);

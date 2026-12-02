@@ -14,14 +14,14 @@ New Colleague Mod featuring custom GeckoLib animated entities.
 [[dependencies.newcolleaguemod]]
     modId="neoforge"
     type="required"
-    versionRange="[26.2.0.90, 26.3.0)"
+    versionRange="[26.3.0.0, 26.4.0)"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.newcolleaguemod]]
     modId="minecraft"
     type="required"
-    versionRange="[26.2, 26.3)"
+    versionRange="[26.3, 26.4)"
     ordering="NONE"
     side="BOTH"
 

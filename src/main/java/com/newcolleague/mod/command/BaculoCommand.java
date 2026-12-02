@@ -131,7 +131,7 @@ public class BaculoCommand {
             ItemStack newStaff = new ItemStack(ModItems.BACULO.get());
             BaculoItem.setStaffLevel(newStaff, targetLevel);
             if (!target.getInventory().add(newStaff)) {
-                target.drop(newStaff, false);
+                target.drop(newStaff, false, net.minecraft.util.Prediction.SERVER_ONLY);
             }
         }
 
@@ -163,7 +163,7 @@ public class BaculoCommand {
         BaculoItem.setStaffLevel(staff, tier.getLevel());
 
         if (!target.getInventory().add(staff)) {
-            target.drop(staff, false);
+            target.drop(staff, false, net.minecraft.util.Prediction.SERVER_ONLY);
         }
 
         Component msg = Component.literal("✔ Entregado Báculo de Mando ")

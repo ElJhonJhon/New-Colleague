@@ -8,6 +8,8 @@ import com.newcolleague.mod.sound.ModSounds;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
@@ -49,5 +51,12 @@ public class NewColleagueMod {
                 event.add(type, Attributes.ATTACK_DAMAGE, 0.0D);
             }
         }
+    }
+
+    /**
+     * Equivalente compatible con 26.2 de {@code BlockState#blocksMotion()}, eliminado en 26.3.
+     */
+    public static boolean blocksMotion(BlockState state) {
+        return !state.is(Blocks.COBWEB) && !state.is(Blocks.BAMBOO_SAPLING) && state.isSolid();
     }
 }

@@ -83,7 +83,8 @@ public class KoboldChestGoal extends Goal {
             BlockState above = level.getBlockState(adj.above());
 
             boolean groundOk = belowState.isFaceSturdy(level, below, Direction.UP) || belowState.isSolid();
-            boolean spaceOk = !state.blocksMotion() && !above.blocksMotion();
+            boolean spaceOk = !com.newcolleague.mod.NewColleagueMod.blocksMotion(state)
+                    && !com.newcolleague.mod.NewColleagueMod.blocksMotion(above);
             boolean fluidOk = !state.getFluidState().is(FluidTags.LAVA) && !state.getFluidState().is(FluidTags.WATER);
 
             if (groundOk && spaceOk && fluidOk) {

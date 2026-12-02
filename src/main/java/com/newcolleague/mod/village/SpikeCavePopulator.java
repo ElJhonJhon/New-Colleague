@@ -131,7 +131,7 @@ public class SpikeCavePopulator {
 
             BlockPos piecePos = poolPiece.getPosition();
             Rotation rot = poolPiece.getRotation();
-            StructureTemplateManager tm = serverLevel.getServer().getStructureManager();
+            StructureTemplateManager tm = serverLevel.getServer().getStructureTemplateManager();
 
             Identifier loc = templateLoc != null ? templateLoc : Identifier.fromNamespaceAndPath("newcolleaguemod", "jefes/spike/spike_cave");
             Optional<StructureTemplate> templateOpt = tm.get(loc);
@@ -207,7 +207,7 @@ public class SpikeCavePopulator {
         BlockPos fallback = new BlockPos(midX, startBox.minY() + 6, midZ);
         for (int y = startBox.maxY(); y >= startBox.minY(); y--) {
             BlockPos test = new BlockPos(midX, y, midZ);
-            if (serverLevel.getBlockState(test).blocksMotion()) {
+            if (NewColleagueMod.blocksMotion(serverLevel.getBlockState(test))) {
                 fallback = test.above();
                 break;
             }
@@ -241,7 +241,7 @@ public class SpikeCavePopulator {
         // bajar hasta apoyarse sobre el suelo
         attempts = 0;
         while (current.getY() > level.getMinY()
-                && !level.getBlockState(current.below()).blocksMotion()
+                && !NewColleagueMod.blocksMotion(level.getBlockState(current.below()))
                 && !level.getBlockState(current).is(Blocks.MOSS_CARPET)
                 && !level.getBlockState(current.below()).is(Blocks.MOSS_CARPET)
                 && attempts < 20) {
@@ -255,7 +255,7 @@ public class SpikeCavePopulator {
     private static List<StructureStart> findSpikeCaveStarts(ServerLevel serverLevel, LevelChunk chunk) {
         List<StructureStart> starts = new ArrayList<>();
 
-        for (StructureStart s : serverLevel.structureManager().startsForStructure(chunk.getPos(), struct -> isSpikeCave(struct, serverLevel))) {
+        for (StructureStart s : serverLevel.structureManager().startsForStructure(chunk.getPos().x(), chunk.getPos().z(), struct -> isSpikeCave(struct, serverLevel))) {
             if (s != null && s.isValid() && !starts.contains(s)) {
                 starts.add(s);
             }

@@ -235,7 +235,7 @@ public class KoboldFarmerFertilizeGoal extends Goal {
             return !crop.isMaxAge(state);
         }
         if (state.getBlock() instanceof BonemealableBlock bonemealable) {
-            return bonemealable.isValidBonemealTarget(level, pos, state);
+            return bonemealable.isValidBonemealTarget(level, pos, state, net.minecraft.world.level.block.BonemealSource.MOB);
         }
         return false;
     }

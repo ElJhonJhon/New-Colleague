@@ -240,7 +240,7 @@ public class KoboldVillagePopulator {
     private static List<StructureStart> findKoboldVillageStarts(ServerLevel serverLevel, LevelChunk chunk) {
         List<StructureStart> starts = new ArrayList<>();
 
-        for (StructureStart s : serverLevel.structureManager().startsForStructure(chunk.getPos(), struct -> isKoboldVillage(struct, serverLevel))) {
+        for (StructureStart s : serverLevel.structureManager().startsForStructure(chunk.getPos().x(), chunk.getPos().z(), struct -> isKoboldVillage(struct, serverLevel))) {
             if (s != null && s.isValid() && !starts.contains(s)) {
                 starts.add(s);
             }

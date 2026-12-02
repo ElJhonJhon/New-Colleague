@@ -468,7 +468,7 @@ public class KoboldVillageBuildGoal extends Goal {
         this.workTicks++;
 
         if (this.workTicks % 5 == 0) {
-            this.kobold.swing(InteractionHand.MAIN_HAND);
+            this.kobold.swingForAttack(InteractionHand.MAIN_HAND);
             this.kobold.triggerActionAnimation();
             this.playRhythmicWorkFeedback(sl, this.targetPos);
         }
@@ -723,7 +723,7 @@ public class KoboldVillageBuildGoal extends Goal {
                             BlockPos worldPos = project.getWorldPosForEntry(entry);
 
                             // Protección contra asfixia: verificar que no haya entidades ocupando el bloque a colocar
-                            if (entry.state().blocksMotion() || entry.isBed()) {
+                            if (com.newcolleague.mod.NewColleagueMod.blocksMotion(entry.state()) || entry.isBed()) {
                                 if (!this.clearEntitiesInBlock(sl, worldPos)) {
                                     return;
                                 }
@@ -783,9 +783,9 @@ public class KoboldVillageBuildGoal extends Goal {
                             } else if (entry.state().is(BlockTags.LOGS) || entry.state().is(BlockTags.PLANKS)) {
                                 this.kobold.playSound(SoundEvents.WOOD_PLACE, 1.0F, 1.0F);
                             } else if (entry.state().is(Blocks.DIRT_PATH)) {
-                                this.kobold.playSound(SoundEvents.SHOVEL_FLATTEN, 1.0F, 1.0F);
+                                this.kobold.playSound(SoundEvents.SHOVEL_FLATTEN.value(), 1.0F, 1.0F);
                             } else if (entry.state().is(Blocks.FARMLAND)) {
-                                this.kobold.playSound(SoundEvents.HOE_TILL, 1.0F, 1.0F);
+                                this.kobold.playSound(SoundEvents.HOE_TILL.value(), 1.0F, 1.0F);
                             } else if (entry.state().is(BlockTags.DIRT) || entry.state().is(Blocks.GRASS_BLOCK)) {
                                 this.kobold.playSound(SoundEvents.GRASS_PLACE, 1.0F, 1.0F);
                             } else {
@@ -1362,7 +1362,8 @@ public class KoboldVillageBuildGoal extends Goal {
                     BlockPos candidate = target.relative(dir, d);
                     int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, candidate.getX(), candidate.getZ());
                     BlockPos stand = new BlockPos(candidate.getX(), surfaceY, candidate.getZ());
-                    if (!level.getBlockState(stand).blocksMotion() && level.getBlockState(stand.below()).blocksMotion()) {
+                    if (!com.newcolleague.mod.NewColleagueMod.blocksMotion(level.getBlockState(stand))
+                            && com.newcolleague.mod.NewColleagueMod.blocksMotion(level.getBlockState(stand.below()))) {
                         double dSq = this.kobold.distanceToSqr(Vec3.atCenterOf(stand));
                         if (dSq < bestDistSq) {
                             bestDistSq = dSq;
@@ -1392,7 +1393,7 @@ public class KoboldVillageBuildGoal extends Goal {
 
                 // Empuje físico suave alejando a las entidades de las coordenadas del bloque
                 e.setDeltaMovement(e.getDeltaMovement().add(push.x * 0.45D, 0.15D, push.z * 0.45D));
-                e.hurtMarked = true;
+                e.syncVelocity = true;
 
                 // Si la entidad se encuentra completamente dentro de la caja, desplazar de inmediato
                 if (box.contains(e.position())) {

@@ -293,7 +293,7 @@ public class NbtStructureLoader {
      */
     public static Optional<StructureTemplate> getTemplate(Level level, Identifier id) {
         if (!(level instanceof ServerLevel sl)) return Optional.empty();
-        StructureTemplateManager manager = sl.getStructureManager();
+        StructureTemplateManager manager = sl.getStructureTemplateManager();
 
         // 1. Intento directo con el identificador solicitado
         Optional<StructureTemplate> opt = manager.get(id);
@@ -540,7 +540,7 @@ public class NbtStructureLoader {
      */
     public static List<Identifier> listAvailableModTemplates(Level level) {
         if (!(level instanceof ServerLevel sl)) return Collections.emptyList();
-        return sl.getStructureManager().listTemplates()
+        return sl.getStructureTemplateManager().listTemplates()
                 .filter(id -> id.getNamespace().equals(NewColleagueMod.MODID))
                 .toList();
     }

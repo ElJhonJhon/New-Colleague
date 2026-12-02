@@ -507,7 +507,7 @@ public class BaculoEventHandler {
                     double pOutward = pVel.x * pnx + pVel.z * pnz;
                     if (pOutward > 0.0D) {
                         player.setDeltaMovement(pVel.x - pOutward * pnx, pVel.y, pVel.z - pOutward * pnz);
-                        player.hurtMarked = true;
+                        player.syncVelocity = true;
                     }
 
                     if (player.tickCount % 4 == 0 && player.level() instanceof ServerLevel serverLevel) {
@@ -936,7 +936,7 @@ public class BaculoEventHandler {
                                 int lastAttackTick = mob.getPersistentData().getIntOr("CorruptedLastAttackTick", 0);
                                 if (mob.tickCount - lastAttackTick >= 20 || lastAttackTick == 0) {
                                     mob.getPersistentData().putInt("CorruptedLastAttackTick", mob.tickCount);
-                                    mob.swing(InteractionHand.MAIN_HAND);
+                                    mob.swingForAttack(InteractionHand.MAIN_HAND);
                                     boolean hit = mob.doHurtTarget(sl, currentTarget);
                                     if (!hit) {
                                         currentTarget.hurtServer(sl, mob.damageSources().mobAttack(mob), 8.0F);

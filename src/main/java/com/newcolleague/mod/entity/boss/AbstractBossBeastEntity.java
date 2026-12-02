@@ -445,7 +445,7 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
                         // Empujar al jugador hacia atrás
                         Vec3 push = player.position().subtract(this.position()).normalize().scale(0.8D);
                         player.setDeltaMovement(push.x, 0.35D, push.z);
-                        player.hurtMarked = true;
+                        player.syncVelocity = true;
 
                         Component failMsg = Component.literal("✖ ¡Se resistió a la energía! ")
                                 .withStyle(ChatFormatting.RED, ChatFormatting.BOLD)
