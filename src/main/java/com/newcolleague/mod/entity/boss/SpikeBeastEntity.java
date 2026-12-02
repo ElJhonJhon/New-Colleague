@@ -55,7 +55,7 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
 import net.minecraft.world.entity.player.Player;
@@ -1356,7 +1356,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
             return false;
         }));
 
-        // Atacar monstruos hostiles (excepto Creeper y EnderMan) siempre que esté despierto (de día y durante su patrulla)
+        // Atacar monstruos hostiles (excepto Creeper y Enderman) siempre que esté despierto (de día y durante su patrulla)
         this.targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false, (target, level) -> {
             if (SpikeBeastEntity.this.isTame()
                     || SpikeBeastEntity.this.isSleeping()
@@ -1365,7 +1365,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
                     || SpikeBeastEntity.this.hasLootToEatOrCollect()) {
                 return false;
             }
-            if (target instanceof Creeper || target instanceof EnderMan) {
+            if (target instanceof Creeper || target instanceof Enderman) {
                 return false;
             }
             if (!SpikeBeastEntity.this.hasLineOfSight(target)) return false;
