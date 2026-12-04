@@ -80,10 +80,10 @@ public class BaculoClientHandler {
             double crouchOffset = player.isCrouching() ? -0.20 : 0.0;
 
             if (isUsingRight) {
-                // Postura de curación (BOW pose): brazo derecho elevado hacia adelante y al centro
-                double posX = player.getX() + rightX * 0.22 + forwardX * 0.40;
-                double posZ = player.getZ() + rightZ * 0.22 + forwardZ * 0.40;
-                double posY = player.getY() + 1.25 + crouchOffset;
+                // Postura de canalización (SPEAR/TRIDENT pose): brazo derecho alzado en alto
+                double posX = player.getX() + rightX * 0.25 + forwardX * 0.25;
+                double posZ = player.getZ() + rightZ * 0.25 + forwardZ * 0.25;
+                double posY = player.getY() + 1.40 + crouchOffset;
                 return new Vec3(posX, posY, posZ);
             } else {
                 // Postura estándar / carga de ataque con clic izquierdo: báculo sostenido a un costado

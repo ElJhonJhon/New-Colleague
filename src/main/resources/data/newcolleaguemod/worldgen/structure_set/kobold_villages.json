@@ -1,0 +1,34 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 19482751,
+    "separation": 10,
+    "spacing": 32,
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 10
+    }
+  },
+  "structures": [
+    {
+      "structure": "newcolleaguemod:kobold_village_plains",
+      "weight": 1
+    },
+    {
+      "structure": "newcolleaguemod:kobold_village_abedul",
+      "weight": 1
+    },
+    {
+      "structure": "newcolleaguemod:kobold_village_cerezos",
+      "weight": 1
+    },
+    {
+      "structure": "newcolleaguemod:kobold_village_sabana",
+      "weight": 1
+    },
+    {
+      "structure": "newcolleaguemod:kobold_village_taiga",
+      "weight": 1
+    }
+  ]
+}

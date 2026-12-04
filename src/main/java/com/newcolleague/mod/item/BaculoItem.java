@@ -9,9 +9,9 @@ import com.geckolib.animation.AnimationController;
 import com.geckolib.animation.RawAnimation;
 import com.geckolib.renderer.GeoItemRenderer;
 import com.geckolib.util.GeckoLibUtil;
-import com.newcolleague.mod.client.BaculoRenderer;
 import com.newcolleague.mod.entity.KoboldGirlEntity;
 import com.newcolleague.mod.entity.ModItems;
+import com.newcolleague.mod.entity.boss.AbstractBossBeastEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -24,6 +24,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -39,6 +40,7 @@ import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 public class BaculoItem extends Item implements GeoItem {
@@ -71,6 +73,107 @@ public class BaculoItem extends Item implements GeoItem {
 
     public static BaculoTier getStaffTier(ItemStack stack) {
         return BaculoTier.byLevel(getStaffLevel(stack));
+    }
+
+    public static boolean hasQueenSoul(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+        if (customData != null) {
+            CompoundTag tag = customData.copyTag();
+            return tag.getBoolean("HasQueenSoul").orElse(false);
+        }
+        return false;
+    }
+
+    public static String getQueenSoulName(ItemStack stack) {
+        if (stack.isEmpty()) return "";
+        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+        if (customData != null) {
+            CompoundTag tag = customData.copyTag();
+            return tag.getString("QueenSoulName").orElse("");
+        }
+        return "";
+    }
+
+    public static String getQueenSoulTribe(ItemStack stack) {
+        if (stack.isEmpty()) return "";
+        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+        if (customData != null) {
+            CompoundTag tag = customData.copyTag();
+            return tag.getString("QueenSoulTribe").orElse("");
+        }
+        return "";
+    }
+
+    public static void setStaffQueenSoul(ItemStack stack, String queenName, String tribeName) {
+        if (stack.isEmpty()) return;
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            tag.putBoolean("HasQueenSoul", true);
+            tag.putString("QueenSoulName", queenName != null ? queenName : "");
+            tag.putString("QueenSoulTribe", tribeName != null ? tribeName : "");
+        });
+    }
+
+    public static void clearStaffQueenSoul(ItemStack stack) {
+        if (stack.isEmpty()) return;
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            tag.putBoolean("HasQueenSoul", false);
+            tag.putString("QueenSoulName", "");
+            tag.putString("QueenSoulTribe", "");
+        });
+    }
+
+    public static boolean hasCorruptedEssence(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+        if (customData != null) {
+            CompoundTag tag = customData.copyTag();
+            return tag.getBoolean("HasCorruptedEssence").orElse(false);
+        }
+        return false;
+    }
+
+    public static @Nullable UUID getCorruptedKoboldUUID(ItemStack stack) {
+        if (stack.isEmpty()) return null;
+        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+        if (customData != null) {
+            CompoundTag tag = customData.copyTag();
+            String uuidStr = tag.getStringOr("CorruptedKoboldUUID", "");
+            if (!uuidStr.isEmpty()) {
+                try {
+                    return UUID.fromString(uuidStr);
+                } catch (IllegalArgumentException ignored) {}
+            }
+        }
+        return null;
+    }
+
+    public static String getCorruptedKoboldName(ItemStack stack) {
+        if (stack.isEmpty()) return "";
+        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+        if (customData != null) {
+            CompoundTag tag = customData.copyTag();
+            return tag.getStringOr("CorruptedKoboldName", "");
+        }
+        return "";
+    }
+
+    public static void setStaffCorruptedEssence(ItemStack stack, UUID koboldUUID, String koboldName) {
+        if (stack.isEmpty()) return;
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            tag.putBoolean("HasCorruptedEssence", true);
+            tag.putString("CorruptedKoboldUUID", koboldUUID != null ? koboldUUID.toString() : "");
+            tag.putString("CorruptedKoboldName", koboldName != null ? koboldName : "");
+        });
+    }
+
+    public static void clearStaffCorruptedEssence(ItemStack stack) {
+        if (stack.isEmpty()) return;
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            tag.putBoolean("HasCorruptedEssence", false);
+            tag.remove("CorruptedKoboldUUID");
+            tag.remove("CorruptedKoboldName");
+        });
     }
 
     public static boolean upgradePlayerStaff(Player player, int targetLevel) {
@@ -120,6 +223,19 @@ public class BaculoItem extends Item implements GeoItem {
     }
 
     @Override
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot) {
+        super.inventoryTick(stack, level, entity, slot);
+        if (entity instanceof Player player) {
+            CompoundTag persistent = player.getPersistentData();
+            int unlocked = persistent.getInt("UnlockedBaculoLevel").orElse(1);
+            int current = getStaffLevel(stack);
+            if (current < unlocked) {
+                setStaffLevel(stack, unlocked);
+            }
+        }
+    }
+
+    @Override
     public Component getName(ItemStack stack) {
         BaculoTier tier = getStaffTier(stack);
         if (tier.getLevel() > 1) {
@@ -134,17 +250,69 @@ public class BaculoItem extends Item implements GeoItem {
         super.appendHoverText(stack, context, display, tooltipOutput, flag);
         BaculoTier tier = getStaffTier(stack);
 
-        tooltipOutput.accept(Component.literal("Nivel: " + tier.getLevel() + " - " + tier.getDisplayName())
+        tooltipOutput.accept(Component.literal("Nivel " + tier.getLevel() + ": " + tier.getDisplayName())
                 .withStyle(tier.getFormatting(), ChatFormatting.BOLD));
 
-        if (tier.getLevel() >= 2) {
-            tooltipOutput.accept(Component.literal("✦ Bendición Tribal: Regeneración III para ti y toda tu tribu aliada.")
-                    .withStyle(ChatFormatting.GREEN));
-        } else {
-            tooltipOutput.accept(Component.literal("✦ Curación Básica: Regeneración II personal.")
-                    .withStyle(ChatFormatting.GRAY));
-            tooltipOutput.accept(Component.literal("  (Derrótala o completa ofrendas para desbloquear el poder tribal)")
-                    .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+        switch (tier.getLevel()) {
+            case 1 -> {
+                tooltipOutput.accept(Component.literal("✦ Curación Básica: Regeneración II personal (10 s).")
+                        .withStyle(ChatFormatting.GRAY));
+                tooltipOutput.accept(Component.literal("Sin tribu gobernada: Poder incipiente de mando.")
+                        .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+            }
+            case 2 -> {
+                tooltipOutput.accept(Component.literal("✦ Bendición Tribal: Regeneración III para ti y tu tribu aliada (14 bls).")
+                        .withStyle(ChatFormatting.GREEN));
+                tooltipOutput.accept(Component.literal("Sincronizado con: Asentamiento Nómada (Tier 1).")
+                        .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+            }
+            case 3 -> {
+                tooltipOutput.accept(Component.literal("✦ Baluarte de Cobre: Regeneración III y Resistencia I en área (14 bls).")
+                        .withStyle(ChatFormatting.GOLD));
+                tooltipOutput.accept(Component.literal("Sincronizado con: Aldea Próspera (Tier 2).")
+                        .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+            }
+            case 4 -> {
+                tooltipOutput.accept(Component.literal("✦ Furia de Hierro: Regeneración III, Resistencia I y Fuerza I en área extendida (18 bls).")
+                        .withStyle(ChatFormatting.WHITE));
+                tooltipOutput.accept(Component.literal("Sincronizado con: Ciudad de Élite (Tier 3).")
+                        .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+            }
+            case 5 -> {
+                tooltipOutput.accept(Component.literal("✦ Gracia Imperial: Regeneración III, Resistencia I, Fuerza I, Absorción (+4❤) y recarga rápida (2 s).")
+                        .withStyle(ChatFormatting.YELLOW));
+                tooltipOutput.accept(Component.literal("Sincronizado con: Nuevo Imperio (Tier 4).")
+                        .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+            }
+            case 6 -> {
+                tooltipOutput.accept(Component.literal("✦ Dominio Titánico: Regeneración III, Resistencia II, Fuerza II, Absorción (+4❤) y cura 25% a bestias aliadas (Spike).")
+                        .withStyle(ChatFormatting.AQUA));
+                tooltipOutput.accept(Component.literal("Hazaña Suprema: Domesticador de Bestias Titánicas.")
+                        .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+            }
+            case 7 -> {
+                tooltipOutput.accept(Component.literal("✦ Soberanía del Nether: Regeneración IV, Resistencia II, Fuerza II, Absorción (+6❤) e Inmunidad al Fuego comunal.")
+                        .withStyle(ChatFormatting.DARK_PURPLE));
+                tooltipOutput.accept(Component.literal("Rango Legendario: Soberano del Inframundo.")
+                        .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+            }
+        }
+
+        if (hasQueenSoul(stack)) {
+            String qName = getQueenSoulName(stack);
+            String tName = getQueenSoulTribe(stack);
+            tooltipOutput.accept(Component.literal("👻 Alma contenida: Reina " + qName + " (" + tName + ")")
+                    .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
+            tooltipOutput.accept(Component.literal("  [Clic izquierdo en una Kobold de la tribu para reencarnar]")
+                    .withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.ITALIC));
+        }
+
+        if (hasCorruptedEssence(stack)) {
+            String kName = getCorruptedKoboldName(stack);
+            tooltipOutput.accept(Component.literal("☠ Esencia de Rencor contenida: " + kName)
+                    .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+            tooltipOutput.accept(Component.literal("  [Golpea o interactúa con una criatura hostil/salvaje para transferirla]")
+                    .withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC));
         }
     }
 
@@ -191,7 +359,7 @@ public class BaculoItem extends Item implements GeoItem {
 
     @Override
     public ItemUseAnimation getUseAnimation(ItemStack stack) {
-        return ItemUseAnimation.BOW;
+        return ItemUseAnimation.SPEAR;
     }
 
     @Override
@@ -222,19 +390,48 @@ public class BaculoItem extends Item implements GeoItem {
 
         if (ticksUsed == 30) {
             if (!level.isClientSide()) {
-                if (tier.getLevel() >= 2) {
-                    // Nivel 2+: Regeneración 3 (200 ticks = 10 segundos, amplificador 2)
-                    int amplifier = tier.getRegenAmplifier();
-                    livingEntity.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, amplifier));
+                int staffLevel = tier.getLevel();
+                int amplifier = tier.getRegenAmplifier();
 
-                    // Capacidad de darle el efecto de regeneración 3 a todas las integrantes cercanas de la tribu cuyo propietario es el jugador
+                if (staffLevel >= 2) {
+                    double radius = (staffLevel >= 4) ? 18.0D : 14.0D;
+
+                    // 1. Efectos al Líder (Jugador)
+                    livingEntity.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, amplifier));
+                    if (staffLevel >= 3) {
+                        livingEntity.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 200, staffLevel >= 6 ? 1 : 0));
+                    }
+                    if (staffLevel >= 4) {
+                        livingEntity.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 200, staffLevel >= 6 ? 1 : 0));
+                    }
+                    if (staffLevel >= 5) {
+                        livingEntity.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 600, staffLevel >= 7 ? 2 : 1));
+                    }
+                    if (staffLevel >= 7) {
+                        livingEntity.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 1200, 0));
+                    }
+
+                    // 2. Efectos en área a súbditas aliadas
                     List<KoboldGirlEntity> nearbyKobolds = level.getEntitiesOfClass(
                             KoboldGirlEntity.class,
-                            livingEntity.getBoundingBox().inflate(14.0D),
+                            livingEntity.getBoundingBox().inflate(radius),
                             k -> k.isAlive() && k.isOwnedBy(livingEntity)
                     );
                     for (KoboldGirlEntity kobold : nearbyKobolds) {
                         kobold.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, amplifier));
+                        if (staffLevel >= 3) {
+                            kobold.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 200, staffLevel >= 6 ? 1 : 0));
+                        }
+                        if (staffLevel >= 4) {
+                            kobold.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 200, staffLevel >= 6 ? 1 : 0));
+                        }
+                        if (staffLevel >= 5) {
+                            kobold.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 600, staffLevel >= 7 ? 2 : 1));
+                        }
+                        if (staffLevel >= 7) {
+                            kobold.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 1200, 0));
+                        }
+
                         if (level instanceof ServerLevel serverLevel) {
                             serverLevel.sendParticles(
                                     ParticleTypes.HEART,
@@ -246,6 +443,36 @@ public class BaculoItem extends Item implements GeoItem {
                                     kobold.getX(), kobold.getY() + 1.2D, kobold.getZ(),
                                     6, 0.3D, 0.3D, 0.3D, 0.05D
                             );
+                        }
+                    }
+
+                    // 3. Nivel 6+ (Diamante): Dominio Titánico - Cura y potencia a Bosses/Bestias domesticadas aliadas (Spike)
+                    if (staffLevel >= 6) {
+                        List<AbstractBossBeastEntity> nearbyBosses = level.getEntitiesOfClass(
+                                AbstractBossBeastEntity.class,
+                                livingEntity.getBoundingBox().inflate(radius),
+                                b -> b.isAlive() && b.isTame() && b.getOwner() == livingEntity
+                        );
+                        for (AbstractBossBeastEntity boss : nearbyBosses) {
+                            boss.heal(boss.getMaxHealth() * 0.25F);
+                            boss.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, amplifier));
+                            boss.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 200, 1));
+                            boss.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 200, 1));
+                            if (staffLevel >= 7) {
+                                boss.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 1200, 0));
+                            }
+                            if (level instanceof ServerLevel serverLevel) {
+                                serverLevel.sendParticles(
+                                        ParticleTypes.HEART,
+                                        boss.getX(), boss.getY() + 2.0D, boss.getZ(),
+                                        20, 0.8D, 0.6D, 0.8D, 0.08D
+                                );
+                                serverLevel.sendParticles(
+                                        ParticleTypes.TOTEM_OF_UNDYING,
+                                        boss.getX(), boss.getY() + 2.0D, boss.getZ(),
+                                        25, 0.9D, 0.7D, 0.9D, 0.1D
+                                );
+                            }
                         }
                     }
                 } else {
@@ -267,12 +494,17 @@ public class BaculoItem extends Item implements GeoItem {
                 stack.hurtAndBreak(1, livingEntity, EquipmentSlot.MAINHAND);
 
                 if (livingEntity instanceof Player player) {
-                    player.getCooldowns().addCooldown(stack, 60);
+                    int cooldown = (staffLevel >= 5) ? 40 : 60; // Nivel 5+ (Oro, Diamante, Netherite): 2 s de recarga
+                    player.getCooldowns().addCooldown(stack, cooldown);
                     player.stopUsingItem();
                 }
             }
         }
     }
+
+    // Callbacks de cliente desacoplados para evitar cargas de clases cliente en servidores dedicados
+    public static java.util.function.Supplier<Float> clientSpeedSupplier = () -> 1.0f;
+    public static Consumer<Consumer<GeoRenderProvider>> geoRendererRegistration = consumer -> {};
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
@@ -280,9 +512,7 @@ public class BaculoItem extends Item implements GeoItem {
     }
 
     private com.geckolib.animation.object.PlayState idlePredicate(com.geckolib.animation.state.AnimationTest<BaculoItem> state) {
-        if (com.geckolib.GeckoLibServices.PLATFORM.isPhysicalClient()) {
-            state.setControllerSpeed(com.newcolleague.mod.client.BaculoClientHandler.getStaffAnimationSpeed());
-        }
+        state.setControllerSpeed(clientSpeedSupplier.get());
         return state.setAndContinue(IDLE_ANIM);
     }
 
@@ -293,16 +523,6 @@ public class BaculoItem extends Item implements GeoItem {
 
     @Override
     public void createGeoRenderer(Consumer<GeoRenderProvider> consumer) {
-        consumer.accept(new GeoRenderProvider() {
-            private BaculoRenderer renderer;
-
-            @Override
-            public @Nullable GeoItemRenderer<?> getGeoItemRenderer() {
-                if (this.renderer == null) {
-                    this.renderer = new BaculoRenderer();
-                }
-                return this.renderer;
-            }
-        });
+        geoRendererRegistration.accept(consumer);
     }
 }
