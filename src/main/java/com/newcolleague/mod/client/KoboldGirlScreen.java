@@ -182,9 +182,9 @@ public class KoboldGirlScreen extends AbstractContainerScreen<KoboldGirlMenu> {
                 if (kobold.isInPowerStruggle()) {
                     roleLine = Component.literal("Estado: Guerra por el Trono").withStyle(ChatFormatting.RED);
                 } else if (kobold.isSurvivorQueen()) {
-                    roleLine = Component.literal("Rango: Reina Sobreviviente").withStyle(ChatFormatting.GOLD);
+                    roleLine = Component.literal("Rango: " + kobold.getQueenRankBase() + " Sobreviviente").withStyle(ChatFormatting.GOLD);
                 } else if (kobold.isQueen()) {
-                    roleLine = Component.literal("Rango: Reina").withStyle(ChatFormatting.YELLOW);
+                    roleLine = Component.literal("Rango: " + kobold.getQueenRankBase()).withStyle(ChatFormatting.YELLOW);
                 } else if (kobold.isRebel()) {
                     roleLine = Component.literal("Rango: Súbdita Rebelde").withStyle(ChatFormatting.RED);
                 } else {

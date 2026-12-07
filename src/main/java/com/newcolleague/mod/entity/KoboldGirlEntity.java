@@ -174,20 +174,23 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
                 bestMeat, 16,
                 null, 0,
                 "Provisiones de Caza y Alimento",
-                "Carne fresca (res, cerdo, cordero o pollo) para alimentar y nutrir a la tribu"
+                "Carne fresca (res, cerdo, cordero o pollo) para alimentar y nutrir a la tribu",
+                this.getQueenRankBase()
         );
         this.pacifistOffers.set(meatOfferIndex, newOffer);
     }
 
     public MerchantOffers createPacifistOffers() {
         MerchantOffers offers = new MerchantOffers();
+        String queenRank = this.getQueenRankBase();
 
         // 1. Armas para la Guardia: 2 Espadas de Hierro (1 en cada ranura de tributo)
         offers.add(createSingleTributeOffer(
                 Items.IRON_SWORD, 1,
                 Items.IRON_SWORD, 1,
                 "Espadas para la Guardia",
-                "Armas forjadas para defender a la tribu contra criaturas hostiles"
+                "Armas forjadas para defender a la tribu contra criaturas hostiles",
+                queenRank
         ));
 
         // 2. Armamento a Distancia: 2 Ballestas (1 en cada ranura de tributo)
@@ -195,7 +198,8 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
                 Items.CROSSBOW, 1,
                 Items.CROSSBOW, 1,
                 "Ballestas para la Guardia",
-                "Armas a distancia para que las centinelas y cazadoras defiendan el campamento"
+                "Armas a distancia para que las centinelas y cazadoras defiendan el campamento",
+                queenRank
         ));
 
         // 3. Provisiones de Caza y Alimento: 16 Carne Cruda (por alguna razon solo aparece la carne de vaca y no otras... aunque la carne de conejo vale vrg)
@@ -203,7 +207,8 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
                 Items.BEEF, 16,
                 null, 0,
                 "Provisiones de Caza y Alimento",
-                "Carne fresca (res, cerdo, cordero o pollo) para alimentar y nutrir a la tribu"
+                "Carne fresca (res, cerdo, cordero o pollo) para alimentar y nutrir a la tribu",
+                queenRank
         ));
 
         // 4. Herramientas de Silvicultura: 2 Hachas de Hierro (1 en cada ranura de tributo)
@@ -211,7 +216,8 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
                 Items.IRON_AXE, 1,
                 Items.IRON_AXE, 1,
                 "Hachas de Silvicultura",
-                "Herramientas para talar madera y construir refugios para el pueblo"
+                "Herramientas para talar madera y construir refugios para el pueblo",
+                queenRank
         ));
 
         // 5. Armaduras de Protección: 2 Petos de Hierro (1 en cada ranura de tributo)
@@ -219,7 +225,8 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
                 Items.IRON_CHESTPLATE, 1,
                 Items.IRON_CHESTPLATE, 1,
                 "Armaduras de Hierro",
-                "Protección de hierro macizo para las guerreras de la vanguardia"
+                "Protección de hierro macizo para las guerreras de la vanguardia",
+                queenRank
         ));
 
         // 6. Variedad Agrícola (Semillas y Zanahorias): 16 Semillas de Trigo + 16 Zanahorias
@@ -227,7 +234,8 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
                 Items.WHEAT_SEEDS, 16,
                 Items.CARROT, 16,
                 "Semillas y Huerta Básica",
-                "Variedad agrícola esencial para asegurar el alimento de la tribu"
+                "Variedad agrícola esencial para asegurar el alimento de la tribu",
+                queenRank
         ));
 
         // 7. Variedad Agrícola (Papas y Remolacha): 16 Papas + 16 Semillas de Remolacha
@@ -235,7 +243,8 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
                 Items.POTATO, 16,
                 Items.BEETROOT_SEEDS, 16,
                 "Tubérculos y Vegetales Nutritivos",
-                "Cultivos diversos para enriquecer la despensa comunitaria"
+                "Cultivos diversos para enriquecer la despensa comunitaria",
+                queenRank
         ));
 
         // 8. Almacenamiento Comunitario: 8 Cofres
@@ -243,7 +252,8 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
                 Items.CHEST, 8,
                 null, 0,
                 "Cofres de Almacenamiento",
-                "Estructuras de almacenaje para organizar las riquezas del campamento"
+                "Estructuras de almacenaje para organizar las riquezas del campamento",
+                queenRank
         ));
 
         // 9. Calor y Cocina Tribal: 4 Fogatas
@@ -251,7 +261,8 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
                 Items.CAMPFIRE, 4,
                 null, 0,
                 "Fogatas de Campamento",
-                "Hogares de fuego para cocinar provisiones y brindar calor al pueblo"
+                "Hogares de fuego para cocinar provisiones y brindar calor al pueblo",
+                queenRank
         ));
 
         // 10. Minerales de Desarrollo y Forja: 16 Lingotes de Hierro + 8 Lingotes de Oro (tengo que ver si hago algo ocn esto más adelante)
@@ -259,7 +270,8 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
                 Items.IRON_INGOT, 16,
                 Items.GOLD_INGOT, 8,
                 "Minerales y Metales Nobles",
-                "Lingotes de hierro y oro para la forja, orfebrería y progreso del reino"
+                "Lingotes de hierro y oro para la forja, orfebrería y progreso del reino",
+                queenRank
         ));
 
         return offers;
@@ -268,7 +280,7 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
     private static MerchantOffer createSingleTributeOffer(
             net.minecraft.world.level.ItemLike itemA, int countA,
             net.minecraft.world.level.ItemLike itemB, int countB,
-            String tributeName, String description) {
+            String tributeName, String description, String queenRank) {
 
         ItemStack reward = new ItemStack(Items.EXPERIENCE_BOTTLE, 1);
         reward.set(DataComponents.CUSTOM_NAME, Component.literal("Bendición de Sabiduría: " + tributeName)
@@ -276,7 +288,7 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
         reward.set(DataComponents.LORE, new ItemLore(List.of(
                 Component.literal(description).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC),
                 Component.literal("⭐ Recompensa: +5 Niveles de Experiencia").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
-                Component.literal("+10% Confianza y Alianza con la Reina Kobold").withStyle(ChatFormatting.YELLOW),
+                Component.literal("+10% Confianza y Alianza con la " + queenRank + " Kobold").withStyle(ChatFormatting.YELLOW),
                 Component.literal("Sello de gratitud y respeto tribal").withStyle(ChatFormatting.DARK_GREEN)
         )));
 
@@ -436,7 +448,7 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
         "¿Que hace un forastero aquí?",
         "Un humano llegando a nuestro territorio, eso es nuevo.",
         "¿Por qué nos miras tanto? Aléjate...",
-        "Nuestra reina vigila atentamente a los intrusos.",
+        "Nuestra {QUEEN_RANK} vigila atentamente a los intrusos.",
         "No confío en los humanos... ¿qué buscas aquí?",
         "¿Nos entiendes? Claro que no, aun si no lo haces solo eres un extraño.",
         "Cuidado por dónde pisas, forastero.",
@@ -456,7 +468,7 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
     // Frases de súbditas rebeldes
     private static final String[] KOBOLD_REBEL_DIALOGUES = {
         "¡Jamás me someteré a un humano!",
-        "¡Nuestra reina habrá perdido contra ti, pero mi espíritu no se doblegará!",
+        "¡Nuestra {QUEEN_RANK} habrá perdido contra ti, pero mi espíritu no se doblegará!",
         "¡Fuera de nuestras tierras, usurpador!",
         "¡Prefiero el exilio antes que servir a un forastero!"
     };
@@ -482,6 +494,16 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
 
     private static final Map<UUID, Long> LAST_KOBOLD_TALK_TICK = new ConcurrentHashMap<>();
 
+    private String formatDialogueWithQueenRank(String phrase) {
+        if (!phrase.contains("{QUEEN_RANK}")) {
+            return phrase;
+        }
+        if (this.isAnyQueen() && phrase.startsWith("Nuestra {QUEEN_RANK}")) {
+            return "Como " + this.getQueenRankAndName() + ", vigilo atentamente a los intrusos.";
+        }
+        return phrase.replace("{QUEEN_RANK}", this.getTribeRulerRankAndName());
+    }
+
     public void speakToPlayer(ServerPlayer player) {
         long gameTime = player.level().getGameTime();
         Long lastTick = LAST_KOBOLD_TALK_TICK.get(player.getUUID());
@@ -498,7 +520,7 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
 
         if (!understandsKoboldLanguage(player)) {
             // El jugador no entiende el idioma: responder en Alfabeto Galáctico
-            String phrase = KOBOLD_STRANGER_DIALOGUES[this.getRandom().nextInt(KOBOLD_STRANGER_DIALOGUES.length)];
+            String phrase = formatDialogueWithQueenRank(KOBOLD_STRANGER_DIALOGUES[this.getRandom().nextInt(KOBOLD_STRANGER_DIALOGUES.length)]);
             Component galacticText = Component.literal(phrase)
                     .withStyle(style -> style
                             .withFont(new FontDescription.Resource(Identifier.withDefaultNamespace("alt")))
@@ -509,7 +531,7 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
             this.playSound(ModSounds.KOBOLD_DENY.get(), 0.8F, 1.1F);
         } else if (!this.isOwnedBy(player)) {
             // Entiende el idioma pero la tribu no es aliada suya: responde en español
-            String phrase = KOBOLD_STRANGER_DIALOGUES[this.getRandom().nextInt(KOBOLD_STRANGER_DIALOGUES.length)];
+            String phrase = formatDialogueWithQueenRank(KOBOLD_STRANGER_DIALOGUES[this.getRandom().nextInt(KOBOLD_STRANGER_DIALOGUES.length)]);
             Component message = Component.literal(phrase).withStyle(ChatFormatting.AQUA);
             player.sendSystemMessage(speaker.copy().append(message));
             this.playSound(ModSounds.KOBOLD_DENY.get(), 0.8F, 1.0F);
@@ -548,7 +570,7 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
 
         boolean holdingBaculo = isHoldingBaculo(player);
         String[] pool = holdingBaculo ? KOBOLD_REBEL_BACULO_DIALOGUES : KOBOLD_REBEL_DIALOGUES;
-        String phrase = pool[this.getRandom().nextInt(pool.length)];
+        String phrase = formatDialogueWithQueenRank(pool[this.getRandom().nextInt(pool.length)]);
 
         if (!understandsKoboldLanguage(player)) {
             Component galacticText = Component.literal(phrase)
@@ -766,10 +788,7 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
         }
         LAST_INTERACTION_TICK.put(player.getUUID(), gameTime);
 
-        String queenTitle = this.isSurvivorQueen() ? "Reina Sobreviviente" : "Reina";
-        if (this.hasTribe()) {
-            queenTitle += " (" + this.getTribeName() + ")";
-        }
+        String queenTitle = this.getQueenTitle();
 
         // 1. Si el jugador ya entiende el idioma de las Kobold Girls
         if (understandsKoboldLanguage(player)) {
@@ -815,7 +834,7 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
 
         // 2. Si el jugador ya tiene el hechizo activo en transición
         if (BaculoEventHandler.hasActiveSpell(player.getUUID())) {
-            Component spellWarning = Component.literal("* El hechizo de la Reina aún está alterando tu mente... *").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC);
+            Component spellWarning = Component.literal("* El hechizo de la " + this.getQueenRankAndName() + " aún está alterando tu mente... *").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC);
             player.sendSystemMessage(spellWarning);
             return;
         }

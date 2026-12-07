@@ -138,7 +138,7 @@ public class KoboldLanguageCommand {
                 SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.8F, 0.7F);
 
         if (previouslyUnderstood) {
-            source.sendSuccess(() -> Component.literal("✨ Se ha eliminado la comprensión del lenguaje Kobold de " + target.getName().getString() + ". Ahora podrá volver a vivir la experiencia del ritual con la Reina.")
+            source.sendSuccess(() -> Component.literal("✨ Se ha eliminado la comprensión del lenguaje Kobold de " + target.getName().getString() + ". Ahora podrá volver a vivir la experiencia del ritual con la soberana de la tribu.")
                     .withStyle(ChatFormatting.GREEN), true);
 
             if (executorEntity != target) {
@@ -168,7 +168,7 @@ public class KoboldLanguageCommand {
         if (count > 0) {
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.8F, 1.2F);
-            source.sendSuccess(() -> Component.literal("👑 Se ha restablecido la propiedad de la tribu (" + count + " kobold(s) reseteadas). La Reina ha recuperado su trono y salud al 100%, las súbditas rebeldes han vuelto a la calma y puedes volver a retarla a un duelo.")
+            source.sendSuccess(() -> Component.literal("👑 Se ha restablecido la propiedad de la tribu (" + count + " kobold(s) reseteadas). La soberana ha recuperado su trono y salud al 100%, las súbditas rebeldes han vuelto a la calma y puedes volver a retarla a un duelo.")
                     .withStyle(ChatFormatting.GREEN), true);
         } else {
             source.sendFailure(Component.literal("No se encontraron Kobold Girls en un radio de " + (int) radius + " bloques para resetear.")

@@ -36,12 +36,18 @@ public class VillageTierRequirements {
         public final @Nullable VillageTier targetTier;
         public final boolean canAscend;
         public final List<RequirementEntry> requirements;
+        public final String queenRank;
 
         public TierAuditResult(VillageTier currentTier, @Nullable VillageTier targetTier, boolean canAscend, List<RequirementEntry> requirements) {
+            this(currentTier, targetTier, canAscend, requirements, "Princesa");
+        }
+
+        public TierAuditResult(VillageTier currentTier, @Nullable VillageTier targetTier, boolean canAscend, List<RequirementEntry> requirements, String queenRank) {
             this.currentTier = currentTier;
             this.targetTier = targetTier;
             this.canAscend = canAscend;
             this.requirements = requirements;
+            this.queenRank = (queenRank != null && !queenRank.isEmpty()) ? queenRank : "Princesa";
         }
 
         public List<Component> toReportLines() {
@@ -65,7 +71,7 @@ public class VillageTierRequirements {
 
             lines.add(Component.literal("§8----------------------------------------"));
             if (canAscend) {
-                lines.add(Component.literal("§a✨ ¡Todos los requisitos han sido cumplidos! La Reina está lista para proclamar el ascenso."));
+                lines.add(Component.literal("§a✨ ¡Todos los requisitos han sido cumplidos! La " + this.queenRank + " está lista para proclamar el ascenso."));
             } else {
                 lines.add(Component.literal("§c⚠ Aún no se cumplen todos los requisitos de población, almacén o armería."));
             }
@@ -77,9 +83,10 @@ public class VillageTierRequirements {
     public static TierAuditResult audit(AbstractTribalEntity queen) {
         VillageTier current = queen.getVillageTier();
         VillageTier next = current.getNextTier();
+        String queenRank = queen.getQueenRankBase();
 
         if (next == null) {
-            return new TierAuditResult(current, null, false, List.of());
+            return new TierAuditResult(current, null, false, List.of(), queenRank);
         }
 
         List<RequirementEntry> entries = new ArrayList<>();
@@ -179,7 +186,7 @@ public class VillageTierRequirements {
         entries.add(new RequirementEntry("Armería en cofres: " + toolsName, currentTools, reqToolsWeapons, toolsMet));
         if (!toolsMet) allMet = false;
 
-        return new TierAuditResult(current, next, allMet, entries);
+        return new TierAuditResult(current, next, allMet, entries, queenRank);
     }
 
     private static String getTierEquipmentMaterialName(int tier) {

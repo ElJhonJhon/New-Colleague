@@ -52,7 +52,7 @@ public record RenameKoboldPayload(int entityId, String newName, boolean isTribeR
 
             if (payload.isTribeRename()) {
                 if (!kobold.isAnyQueen()) {
-                    player.sendSystemMessage(Component.literal("§cSolo la Reina de la tribu puede renombrar la tribu entera."));
+                    player.sendSystemMessage(Component.literal("§cSolo la " + kobold.getQueenRankBase() + " de la tribu puede renombrar la tribu entera."));
                     return;
                 }
                 if (cleanedName.isEmpty()) {

@@ -85,6 +85,32 @@ public class BaculoItem extends Item implements GeoItem {
         return false;
     }
 
+    public static String getQueenSoulRank(ItemStack stack) {
+        if (stack.isEmpty()) return "Princesa";
+        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+        if (customData != null) {
+            CompoundTag tag = customData.copyTag();
+            String rank = tag.getString("QueenSoulRank").orElse("");
+            if (!rank.isEmpty()) return rank;
+            String legacyName = tag.getString("QueenSoulName").orElse("");
+            if (legacyName.startsWith("Emperatriz")) return "Emperatriz";
+            if (legacyName.startsWith("Gran Reina")) return "Gran Reina";
+            if (legacyName.startsWith("Reina")) return "Reina";
+            if (legacyName.startsWith("Princesa")) return "Princesa";
+        }
+        return "Reina";
+    }
+
+    public static int getQueenSoulTier(ItemStack stack) {
+        if (stack.isEmpty()) return 1;
+        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+        if (customData != null) {
+            CompoundTag tag = customData.copyTag();
+            return Math.max(1, tag.getInt("QueenSoulTier").orElse(1));
+        }
+        return 1;
+    }
+
     public static String getQueenSoulName(ItemStack stack) {
         if (stack.isEmpty()) return "";
         CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
@@ -93,6 +119,16 @@ public class BaculoItem extends Item implements GeoItem {
             return tag.getString("QueenSoulName").orElse("");
         }
         return "";
+    }
+
+    public static String getQueenSoulDisplayName(ItemStack stack) {
+        String rank = getQueenSoulRank(stack);
+        String name = getQueenSoulName(stack);
+        if (name.isEmpty()) return rank;
+        if ((name.startsWith("Princesa") || name.startsWith("Reina") || name.startsWith("Gran Reina") || name.startsWith("Emperatriz")) && name.contains(" (")) {
+            return name;
+        }
+        return rank + " " + name;
     }
 
     public static String getQueenSoulTribe(ItemStack stack) {
@@ -106,11 +142,17 @@ public class BaculoItem extends Item implements GeoItem {
     }
 
     public static void setStaffQueenSoul(ItemStack stack, String queenName, String tribeName) {
+        setStaffQueenSoul(stack, "Reina", queenName, tribeName, 2);
+    }
+
+    public static void setStaffQueenSoul(ItemStack stack, String queenRank, String queenName, String tribeName, int queenTierLevel) {
         if (stack.isEmpty()) return;
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
             tag.putBoolean("HasQueenSoul", true);
+            tag.putString("QueenSoulRank", (queenRank != null && !queenRank.isEmpty()) ? queenRank : "Princesa");
             tag.putString("QueenSoulName", queenName != null ? queenName : "");
             tag.putString("QueenSoulTribe", tribeName != null ? tribeName : "");
+            tag.putInt("QueenSoulTier", Math.max(1, queenTierLevel));
         });
     }
 
@@ -118,8 +160,10 @@ public class BaculoItem extends Item implements GeoItem {
         if (stack.isEmpty()) return;
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
             tag.putBoolean("HasQueenSoul", false);
+            tag.putString("QueenSoulRank", "");
             tag.putString("QueenSoulName", "");
             tag.putString("QueenSoulTribe", "");
+            tag.remove("QueenSoulTier");
         });
     }
 
@@ -299,9 +343,9 @@ public class BaculoItem extends Item implements GeoItem {
         }
 
         if (hasQueenSoul(stack)) {
-            String qName = getQueenSoulName(stack);
+            String soulDisplay = getQueenSoulDisplayName(stack);
             String tName = getQueenSoulTribe(stack);
-            tooltipOutput.accept(Component.literal("👻 Alma contenida: Reina " + qName + " (" + tName + ")")
+            tooltipOutput.accept(Component.literal("👻 Alma contenida: " + soulDisplay + " (" + tName + ")")
                     .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
             tooltipOutput.accept(Component.literal("  [Clic izquierdo en una Kobold de la tribu para reencarnar]")
                     .withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.ITALIC));

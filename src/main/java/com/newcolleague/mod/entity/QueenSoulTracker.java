@@ -12,24 +12,40 @@ public class QueenSoulTracker {
 
     public static class ActiveSoul {
         public final UUID playerUUID;
+        public final String queenRank;
         public final String queenName;
         public final String tribeName;
+        public final int queenTierLevel;
         public Vec3 currentPos;
         public int ticksAlive = 0;
 
         public ActiveSoul(UUID playerUUID, String queenName, String tribeName, Vec3 currentPos) {
+            this(playerUUID, "Princesa", queenName, tribeName, 1, currentPos);
+        }
+
+        public ActiveSoul(UUID playerUUID, String queenRank, String queenName, String tribeName, int queenTierLevel, Vec3 currentPos) {
             this.playerUUID = playerUUID;
-            this.queenName = queenName;
-            this.tribeName = tribeName;
+            this.queenRank = (queenRank != null && !queenRank.isEmpty()) ? queenRank : "Princesa";
+            this.queenName = queenName != null ? queenName : "";
+            this.tribeName = tribeName != null ? tribeName : "";
+            this.queenTierLevel = Math.max(1, queenTierLevel);
             this.currentPos = currentPos;
+        }
+
+        public String getRankAndName() {
+            return this.queenName.isEmpty() ? this.queenRank : this.queenRank + " " + this.queenName;
         }
     }
 
     private static final Map<UUID, ActiveSoul> ACTIVE_SOULS = new ConcurrentHashMap<>();
 
     public static void spawnSoul(Player player, String queenName, String tribeName, Vec3 startPos) {
+        spawnSoul(player, "Princesa", queenName, tribeName, 1, startPos);
+    }
+
+    public static void spawnSoul(Player player, String queenRank, String queenName, String tribeName, int queenTierLevel, Vec3 startPos) {
         if (player == null) return;
-        ACTIVE_SOULS.put(player.getUUID(), new ActiveSoul(player.getUUID(), queenName, tribeName, startPos));
+        ACTIVE_SOULS.put(player.getUUID(), new ActiveSoul(player.getUUID(), queenRank, queenName, tribeName, queenTierLevel, startPos));
     }
 
     public static boolean hasSoul(UUID playerUUID) {
