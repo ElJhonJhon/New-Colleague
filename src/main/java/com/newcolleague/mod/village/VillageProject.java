@@ -5,6 +5,7 @@ import com.newcolleague.mod.village.NbtStructureLoader.BlueprintEntry;
 import com.newcolleague.mod.village.NbtStructureLoader.StructureType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.Level;
@@ -127,7 +128,12 @@ public class VillageProject {
 
     public String getDisplayName() {
         if (this.customDisplayName != null) return this.customDisplayName;
-        return this.structureType != null ? this.structureType.getDisplayName() : "Estructura Tribal";
+        return this.structureType != null ? this.structureType.getDisplayName() : Component.translatable("newcolleaguemod.structure.tribal_default").getString();
+    }
+
+    public Component getDisplayNameComponent() {
+        if (this.customDisplayName != null) return Component.literal(this.customDisplayName);
+        return this.structureType != null ? this.structureType.getDisplayNameComponent() : Component.translatable("newcolleaguemod.structure.tribal_default");
     }
 
     public BlockPos getOrigin() {

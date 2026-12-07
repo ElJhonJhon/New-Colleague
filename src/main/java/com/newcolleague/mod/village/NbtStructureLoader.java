@@ -11,6 +11,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -54,28 +55,36 @@ public class NbtStructureLoader {
     }
 
     public enum StructureType {
-        CAMPFIRE_BASE("Campamento Central", "planicie/kobold_campfire_base", 5, 5, 3),
-        TENT("Tienda de Descanso", "planicie/kobold_tent", 5, 5, 5),
-        FARM("Granja Comunal", "planicie/kobold_farm", 21, 21, 4),
-        STOREHOUSE("Depósito de Suministros", "planicie/kobold_storehouse", 5, 5, 5),
-        WATCHTOWER("Torre de Guardia", "planicie/peque_watchtower", 5, 5, 7);
+        CAMPFIRE_BASE("newcolleaguemod.structure.campfire_base", "planicie/kobold_campfire_base", 5, 5, 3),
+        TENT("newcolleaguemod.structure.tent", "planicie/kobold_tent", 5, 5, 5),
+        FARM("newcolleaguemod.structure.farm", "planicie/kobold_farm", 21, 21, 4),
+        STOREHOUSE("newcolleaguemod.structure.storehouse", "planicie/kobold_storehouse", 5, 5, 5),
+        WATCHTOWER("newcolleaguemod.structure.watchtower", "planicie/peque_watchtower", 5, 5, 7);
 
-        private final String displayName;
+        private final String translationKey;
         private final String structurePath;
         private final int width;
         private final int length;
         private final int height;
 
-        StructureType(String displayName, String structurePath, int width, int length, int height) {
-            this.displayName = displayName;
+        StructureType(String translationKey, String structurePath, int width, int length, int height) {
+            this.translationKey = translationKey;
             this.structurePath = structurePath;
             this.width = width;
             this.length = length;
             this.height = height;
         }
 
+        public String getTranslationKey() {
+            return this.translationKey;
+        }
+
+        public Component getDisplayNameComponent() {
+            return Component.translatable(this.translationKey);
+        }
+
         public String getDisplayName() {
-            return this.displayName;
+            return Component.translatable(this.translationKey).getString();
         }
 
         public String getStructurePath() {

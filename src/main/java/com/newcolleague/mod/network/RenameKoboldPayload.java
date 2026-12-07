@@ -41,7 +41,7 @@ public record RenameKoboldPayload(int entityId, String newName, boolean isTribeR
             Entity entity = player.level().getEntity(payload.entityId());
             if (!(entity instanceof KoboldGirlEntity kobold) || !kobold.isAlive()) return;
             if (!kobold.isOwnedBy(player)) {
-                player.sendSystemMessage(Component.literal("§cNo tienes permiso para renombrar integrantes de otra tribu."));
+                player.sendSystemMessage(Component.translatable("newcolleaguemod.msg.rename.no_permission").withStyle(ChatFormatting.RED));
                 return;
             }
 
@@ -52,11 +52,11 @@ public record RenameKoboldPayload(int entityId, String newName, boolean isTribeR
 
             if (payload.isTribeRename()) {
                 if (!kobold.isAnyQueen()) {
-                    player.sendSystemMessage(Component.literal("§cSolo la " + kobold.getQueenRankBase() + " de la tribu puede renombrar la tribu entera."));
+                    player.sendSystemMessage(Component.translatable("newcolleaguemod.msg.rename.queen_only", kobold.getQueenRankBaseComponent()).withStyle(ChatFormatting.RED));
                     return;
                 }
                 if (cleanedName.isEmpty()) {
-                    player.sendSystemMessage(Component.literal("§cEl nombre de la tribu no puede estar vacío."));
+                    player.sendSystemMessage(Component.translatable("newcolleaguemod.msg.rename.empty_tribe").withStyle(ChatFormatting.RED));
                     return;
                 }
                 kobold.renameTribe(player, cleanedName);
@@ -68,9 +68,9 @@ public record RenameKoboldPayload(int entityId, String newName, boolean isTribeR
                     sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, kobold.getX(), kobold.getY() + 1.2D, kobold.getZ(), 8, 0.3D, 0.3D, 0.3D, 0.05D);
                 }
                 if (cleanedName.isEmpty()) {
-                    player.sendSystemMessage(Component.literal("§aHas restablecido el nombre predeterminado de esta Kobold."));
+                    player.sendSystemMessage(Component.translatable("newcolleaguemod.msg.rename.reset").withStyle(ChatFormatting.GREEN));
                 } else {
-                    player.sendSystemMessage(Component.literal("§aHas nombrado a esta Kobold como: §e" + cleanedName));
+                    player.sendSystemMessage(Component.translatable("newcolleaguemod.msg.rename.success", cleanedName).withStyle(ChatFormatting.GREEN));
                 }
             }
         });

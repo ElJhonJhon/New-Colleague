@@ -1,6 +1,7 @@
 package com.newcolleague.mod.entity.mining;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.Item;
@@ -12,28 +13,36 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 public enum MinerTargetResource {
-    ALL("Todos los Minerales", "§d", -58),
-    DIAMOND("Diamante", "§b", -58),
-    EMERALD("Esmeralda", "§a", 232),
-    REDSTONE("Redstone", "§c", -58),
-    GOLD("Oro", "§6", -16),
-    LAPIS("Lapis Lázuli", "§9", 0),
-    IRON("Hierro", "§f", 16),
-    COPPER("Cobre", "§6", 48),
-    COAL("Carbón", "§8", 96);
+    ALL("newcolleaguemod.miner_target.all", "§d", -58),
+    DIAMOND("newcolleaguemod.miner_target.diamond", "§b", -58),
+    EMERALD("newcolleaguemod.miner_target.emerald", "§a", 232),
+    REDSTONE("newcolleaguemod.miner_target.redstone", "§c", -58),
+    GOLD("newcolleaguemod.miner_target.gold", "§6", -16),
+    LAPIS("newcolleaguemod.miner_target.lapis", "§9", 0),
+    IRON("newcolleaguemod.miner_target.iron", "§f", 16),
+    COPPER("newcolleaguemod.miner_target.copper", "§6", 48),
+    COAL("newcolleaguemod.miner_target.coal", "§8", 96);
 
-    private final String displayName;
+    private final String translationKey;
     private final String colorCode;
     private final int defaultOptimalY;
 
-    MinerTargetResource(String displayName, String colorCode, int defaultOptimalY) {
-        this.displayName = displayName;
+    MinerTargetResource(String translationKey, String colorCode, int defaultOptimalY) {
+        this.translationKey = translationKey;
         this.colorCode = colorCode;
         this.defaultOptimalY = defaultOptimalY;
     }
 
+    public String getTranslationKey() {
+        return this.translationKey;
+    }
+
+    public Component getDisplayNameComponent() {
+        return Component.translatable(this.translationKey);
+    }
+
     public String getDisplayName() {
-        return this.displayName;
+        return Component.translatable(this.translationKey).getString();
     }
 
     public String getColorCode() {

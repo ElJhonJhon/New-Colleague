@@ -1,24 +1,34 @@
 package com.newcolleague.mod.entity.mining;
 
+import net.minecraft.network.chat.Component;
+
 public enum MinerMiningMode {
-    STRUCTURED("Mina Maestra Estructurada (Plan 3x3 + Ramas)", "Construye pozo seguro con escaleras, galería en cruz 3x3 y ramas 1x2."),
-    SPECIALIZED("Mina Especializada en Recurso", "Desciende directamente a la capa óptima del recurso seleccionado."),
-    SURGICAL_FOLLOWER("Escolta y Minería Quirúrgica", "Sigue al jugador, detecta vetas en cuevas y las mina de forma directa.");
+    STRUCTURED("newcolleaguemod.miner_mode.structured.name", "newcolleaguemod.miner_mode.structured.desc"),
+    SPECIALIZED("newcolleaguemod.miner_mode.specialized.name", "newcolleaguemod.miner_mode.specialized.desc"),
+    SURGICAL_FOLLOWER("newcolleaguemod.miner_mode.surgical.name", "newcolleaguemod.miner_mode.surgical.desc");
 
-    private final String displayName;
-    private final String description;
+    private final String nameKey;
+    private final String descKey;
 
-    MinerMiningMode(String displayName, String description) {
-        this.displayName = displayName;
-        this.description = description;
+    MinerMiningMode(String nameKey, String descKey) {
+        this.nameKey = nameKey;
+        this.descKey = descKey;
+    }
+
+    public Component getDisplayNameComponent() {
+        return Component.translatable(this.nameKey);
+    }
+
+    public Component getDescriptionComponent() {
+        return Component.translatable(this.descKey);
     }
 
     public String getDisplayName() {
-        return this.displayName;
+        return Component.translatable(this.nameKey).getString();
     }
 
     public String getDescription() {
-        return this.description;
+        return Component.translatable(this.descKey).getString();
     }
 
     public MinerMiningMode next() {

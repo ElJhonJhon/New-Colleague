@@ -173,23 +173,23 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
         MerchantOffer newOffer = createSingleTributeOffer(
                 bestMeat, 16,
                 null, 0,
-                "Provisiones de Caza y Alimento",
-                "Carne fresca (res, cerdo, cordero o pollo) para alimentar y nutrir a la tribu",
-                this.getQueenRankBase()
+                "newcolleaguemod.tribute.offer.meat.title",
+                "newcolleaguemod.tribute.offer.meat.desc",
+                this.getQueenRankBaseComponent()
         );
         this.pacifistOffers.set(meatOfferIndex, newOffer);
     }
 
     public MerchantOffers createPacifistOffers() {
         MerchantOffers offers = new MerchantOffers();
-        String queenRank = this.getQueenRankBase();
+        Component queenRank = this.getQueenRankBaseComponent();
 
         // 1. Armas para la Guardia: 2 Espadas de Hierro (1 en cada ranura de tributo)
         offers.add(createSingleTributeOffer(
                 Items.IRON_SWORD, 1,
                 Items.IRON_SWORD, 1,
-                "Espadas para la Guardia",
-                "Armas forjadas para defender a la tribu contra criaturas hostiles",
+                "newcolleaguemod.tribute.offer.swords.title",
+                "newcolleaguemod.tribute.offer.swords.desc",
                 queenRank
         ));
 
@@ -197,17 +197,17 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
         offers.add(createSingleTributeOffer(
                 Items.CROSSBOW, 1,
                 Items.CROSSBOW, 1,
-                "Ballestas para la Guardia",
-                "Armas a distancia para que las centinelas y cazadoras defiendan el campamento",
+                "newcolleaguemod.tribute.offer.crossbows.title",
+                "newcolleaguemod.tribute.offer.crossbows.desc",
                 queenRank
         ));
 
-        // 3. Provisiones de Caza y Alimento: 16 Carne Cruda (por alguna razon solo aparece la carne de vaca y no otras... aunque la carne de conejo vale vrg)
+        // 3. Provisiones de Caza y Alimento: 16 Carne Cruda
         offers.add(createSingleTributeOffer(
                 Items.BEEF, 16,
                 null, 0,
-                "Provisiones de Caza y Alimento",
-                "Carne fresca (res, cerdo, cordero o pollo) para alimentar y nutrir a la tribu",
+                "newcolleaguemod.tribute.offer.meat.title",
+                "newcolleaguemod.tribute.offer.meat.desc",
                 queenRank
         ));
 
@@ -215,8 +215,8 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
         offers.add(createSingleTributeOffer(
                 Items.IRON_AXE, 1,
                 Items.IRON_AXE, 1,
-                "Hachas de Silvicultura",
-                "Herramientas para talar madera y construir refugios para el pueblo",
+                "newcolleaguemod.tribute.offer.axes.title",
+                "newcolleaguemod.tribute.offer.axes.desc",
                 queenRank
         ));
 
@@ -224,8 +224,8 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
         offers.add(createSingleTributeOffer(
                 Items.IRON_CHESTPLATE, 1,
                 Items.IRON_CHESTPLATE, 1,
-                "Armaduras de Hierro",
-                "Protección de hierro macizo para las guerreras de la vanguardia",
+                "newcolleaguemod.tribute.offer.armor.title",
+                "newcolleaguemod.tribute.offer.armor.desc",
                 queenRank
         ));
 
@@ -233,8 +233,8 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
         offers.add(createSingleTributeOffer(
                 Items.WHEAT_SEEDS, 16,
                 Items.CARROT, 16,
-                "Semillas y Huerta Básica",
-                "Variedad agrícola esencial para asegurar el alimento de la tribu",
+                "newcolleaguemod.tribute.offer.seeds.title",
+                "newcolleaguemod.tribute.offer.seeds.desc",
                 queenRank
         ));
 
@@ -242,8 +242,8 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
         offers.add(createSingleTributeOffer(
                 Items.POTATO, 16,
                 Items.BEETROOT_SEEDS, 16,
-                "Tubérculos y Vegetales Nutritivos",
-                "Cultivos diversos para enriquecer la despensa comunitaria",
+                "newcolleaguemod.tribute.offer.tubers.title",
+                "newcolleaguemod.tribute.offer.tubers.desc",
                 queenRank
         ));
 
@@ -251,8 +251,8 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
         offers.add(createSingleTributeOffer(
                 Items.CHEST, 8,
                 null, 0,
-                "Cofres de Almacenamiento",
-                "Estructuras de almacenaje para organizar las riquezas del campamento",
+                "newcolleaguemod.tribute.offer.chests.title",
+                "newcolleaguemod.tribute.offer.chests.desc",
                 queenRank
         ));
 
@@ -260,17 +260,17 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
         offers.add(createSingleTributeOffer(
                 Items.CAMPFIRE, 4,
                 null, 0,
-                "Fogatas de Campamento",
-                "Hogares de fuego para cocinar provisiones y brindar calor al pueblo",
+                "newcolleaguemod.tribute.offer.campfires.title",
+                "newcolleaguemod.tribute.offer.campfires.desc",
                 queenRank
         ));
 
-        // 10. Minerales de Desarrollo y Forja: 16 Lingotes de Hierro + 8 Lingotes de Oro (tengo que ver si hago algo ocn esto más adelante)
+        // 10. Minerales de Desarrollo y Forja: 16 Lingotes de Hierro + 8 Lingotes de Oro
         offers.add(createSingleTributeOffer(
                 Items.IRON_INGOT, 16,
                 Items.GOLD_INGOT, 8,
-                "Minerales y Metales Nobles",
-                "Lingotes de hierro y oro para la forja, orfebrería y progreso del reino",
+                "newcolleaguemod.tribute.offer.metals.title",
+                "newcolleaguemod.tribute.offer.metals.desc",
                 queenRank
         ));
 
@@ -280,16 +280,16 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
     private static MerchantOffer createSingleTributeOffer(
             net.minecraft.world.level.ItemLike itemA, int countA,
             net.minecraft.world.level.ItemLike itemB, int countB,
-            String tributeName, String description, String queenRank) {
+            String tributeNameKey, String descriptionKey, Component queenRank) {
 
         ItemStack reward = new ItemStack(Items.EXPERIENCE_BOTTLE, 1);
-        reward.set(DataComponents.CUSTOM_NAME, Component.literal("Bendición de Sabiduría: " + tributeName)
+        reward.set(DataComponents.CUSTOM_NAME, Component.translatable("newcolleaguemod.tribute.reward.name", Component.translatable(tributeNameKey))
                 .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
         reward.set(DataComponents.LORE, new ItemLore(List.of(
-                Component.literal(description).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC),
-                Component.literal("⭐ Recompensa: +5 Niveles de Experiencia").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
-                Component.literal("+10% Confianza y Alianza con la " + queenRank + " Kobold").withStyle(ChatFormatting.YELLOW),
-                Component.literal("Sello de gratitud y respeto tribal").withStyle(ChatFormatting.DARK_GREEN)
+                Component.translatable(descriptionKey).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC),
+                Component.translatable("newcolleaguemod.tribute.reward.exp").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
+                Component.translatable("newcolleaguemod.tribute.reward.trust", queenRank).withStyle(ChatFormatting.YELLOW),
+                Component.translatable("newcolleaguemod.tribute.reward.seal").withStyle(ChatFormatting.DARK_GREEN)
         )));
 
         ItemCost costA = new ItemCost(itemA, countA);
@@ -443,65 +443,68 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
        DILOGOS Y VOCES DE KOBOLD GIRLS
        ========================================================================= */
 
-    // Frases de extrañeza / intriga de las Kobold Girls hacia un forastero
-    private static final String[] KOBOLD_STRANGER_DIALOGUES = {
-        "¿Que hace un forastero aquí?",
-        "Un humano llegando a nuestro territorio, eso es nuevo.",
-        "¿Por qué nos miras tanto? Aléjate...",
-        "Nuestra {QUEEN_RANK} vigila atentamente a los intrusos.",
-        "No confío en los humanos... ¿qué buscas aquí?",
-        "¿Nos entiendes? Claro que no, aun si no lo haces solo eres un extraño.",
-        "Cuidado por dónde pisas, forastero.",
-        "Nuestras guerreras te están vigilando así que cuida tus acciones.",
-        "¿Has venido a perturbar la paz de nuestra tribu?"
+    // Claves de frases de extrañeza / intriga de las Kobold Girls hacia un forastero
+    private static final String[] KOBOLD_STRANGER_DIALOGUE_KEYS = {
+        "newcolleaguemod.dialogue.stranger.1",
+        "newcolleaguemod.dialogue.stranger.2",
+        "newcolleaguemod.dialogue.stranger.3",
+        "newcolleaguemod.dialogue.stranger.4",
+        "newcolleaguemod.dialogue.stranger.5",
+        "newcolleaguemod.dialogue.stranger.6",
+        "newcolleaguemod.dialogue.stranger.7",
+        "newcolleaguemod.dialogue.stranger.8",
+        "newcolleaguemod.dialogue.stranger.9"
     };
 
-    // Frases de la Reina leal hacia su gobernante reconociendo su mando sin perder su dignidad y estatus real
-    private static final String[] KOBOLD_QUEEN_ALLY_DIALOGUES = {
-        "Mi corona y mi tribu reconocen tu mandato, honorable gobernante.",
-        "Gobernamos juntos por el bienestar y honor de nuestro pueblo.",
-        "Mis súbditas y yo respetamos tu fuerza. La tribu está en buenas manos.",
-        "Has demostrado ser digno de guiarnos. Cuenta con mi lealtad.",
-        "La tribu prosperará bajo tu sabiduría y poder, mi señor."
+    // Claves de frases de la Reina leal hacia su gobernante reconociendo su mando sin perder su dignidad y estatus real
+    private static final String[] KOBOLD_QUEEN_ALLY_DIALOGUE_KEYS = {
+        "newcolleaguemod.dialogue.queen_ally.1",
+        "newcolleaguemod.dialogue.queen_ally.2",
+        "newcolleaguemod.dialogue.queen_ally.3",
+        "newcolleaguemod.dialogue.queen_ally.4",
+        "newcolleaguemod.dialogue.queen_ally.5"
     };
 
-    // Frases de súbditas rebeldes
-    private static final String[] KOBOLD_REBEL_DIALOGUES = {
-        "¡Jamás me someteré a un humano!",
-        "¡Nuestra {QUEEN_RANK} habrá perdido contra ti, pero mi espíritu no se doblegará!",
-        "¡Fuera de nuestras tierras, usurpador!",
-        "¡Prefiero el exilio antes que servir a un forastero!"
+    // Claves de frases de súbditas rebeldes
+    private static final String[] KOBOLD_REBEL_DIALOGUE_KEYS = {
+        "newcolleaguemod.dialogue.rebel.1",
+        "newcolleaguemod.dialogue.rebel.2",
+        "newcolleaguemod.dialogue.rebel.3",
+        "newcolleaguemod.dialogue.rebel.4"
     };
 
-    // Frases de súbditas rebeldes hacia un jugador portador del báculo (reconocen el artefacto místico pero rechazan someterse)
-    private static final String[] KOBOLD_REBEL_BACULO_DIALOGUES = {
-        "¡Ese báculo emana un poder antiguo... pero aún así no te obedeceré!",
-        "Reconozco el poder de ese artefacto sagrado, pero no a ti como gobernante.",
-        "El báculo te protegerá de mi ira, forastero... pero jamás seré tu súbdita.",
-        "¡No intentes darme órdenes ni con ese báculo en la mano!",
-        "Ese artefacto te da derecho a pisar estas tierras, no a gobernarme."
+    // Claves de frases de súbditas rebeldes hacia un jugador portador del báculo
+    private static final String[] KOBOLD_REBEL_BACULO_DIALOGUE_KEYS = {
+        "newcolleaguemod.dialogue.rebel_baculo.1",
+        "newcolleaguemod.dialogue.rebel_baculo.2",
+        "newcolleaguemod.dialogue.rebel_baculo.3",
+        "newcolleaguemod.dialogue.rebel_baculo.4",
+        "newcolleaguemod.dialogue.rebel_baculo.5"
     };
 
-    // Frases de Kobold Girls aliadas hacia su nuevo gobernante
-    private static final String[] KOBOLD_ALLY_DIALOGUES = {
-        "¡A tus órdenes, gobernante!",
-        "La tribu prospera bajo tu liderazgo.",
-        "Mis armas están listas si las necesitas.",
-        "¿Qué deseas que haga hoy, líder?",
-        "Siempre leal a ti, mi señor.",
-        "Es un honor proteger nuestras tierras a tu lado."
+    // Claves de frases de Kobold Girls aliadas hacia su nuevo gobernante
+    private static final String[] KOBOLD_ALLY_DIALOGUE_KEYS = {
+        "newcolleaguemod.dialogue.ally.1",
+        "newcolleaguemod.dialogue.ally.2",
+        "newcolleaguemod.dialogue.ally.3",
+        "newcolleaguemod.dialogue.ally.4",
+        "newcolleaguemod.dialogue.ally.5",
+        "newcolleaguemod.dialogue.ally.6"
     };
 
     private static final Map<UUID, Long> LAST_KOBOLD_TALK_TICK = new ConcurrentHashMap<>();
 
-    private String formatDialogueWithQueenRank(String phrase) {
-        if (!phrase.contains("{QUEEN_RANK}")) {
-            return phrase;
+    private Component buildDialogueComponent(String key) {
+        if ("newcolleaguemod.dialogue.stranger.4".equals(key)) {
+            if (this.isAnyQueen()) {
+                return Component.translatable("newcolleaguemod.dialogue.stranger.4.queen", this.getQueenRankAndNameComponent());
+            }
+            return Component.translatable(key, this.getTribeRulerRankAndNameComponent());
         }
-        if (this.isAnyQueen() && phrase.startsWith("Nuestra {QUEEN_RANK}")) {
-            return "Como " + this.getQueenRankAndName() + ", vigilo atentamente a los intrusos.";
+        if ("newcolleaguemod.dialogue.rebel.2".equals(key)) {
+            return Component.translatable(key, this.getTribeRulerRankAndNameComponent());
         }
-        return phrase.replace("{QUEEN_RANK}", this.getTribeRulerRankAndName());
+        return Component.translatable(key);
     }
 
     public void speakToPlayer(ServerPlayer player) {
@@ -515,30 +518,29 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
         this.getLookControl().setLookAt(player, 30.0F, 30.0F);
         this.setYBodyRot(this.getYHeadRot());
 
-        String speakerName = this.getDisplayNameWithTribe();
-        Component speaker = Component.literal("<" + speakerName + "> ").withStyle(ChatFormatting.GOLD);
+        Component speaker = Component.literal("<").append(this.getDisplayNameWithTribeComponent()).append(Component.literal("> ")).withStyle(ChatFormatting.GOLD);
 
         if (!understandsKoboldLanguage(player)) {
             // El jugador no entiende el idioma: responder en Alfabeto Galáctico
-            String phrase = formatDialogueWithQueenRank(KOBOLD_STRANGER_DIALOGUES[this.getRandom().nextInt(KOBOLD_STRANGER_DIALOGUES.length)]);
-            Component galacticText = Component.literal(phrase)
+            String key = KOBOLD_STRANGER_DIALOGUE_KEYS[this.getRandom().nextInt(KOBOLD_STRANGER_DIALOGUE_KEYS.length)];
+            net.minecraft.network.chat.MutableComponent galacticText = this.buildDialogueComponent(key).copy()
                     .withStyle(style -> style
                             .withFont(new FontDescription.Resource(Identifier.withDefaultNamespace("alt")))
                             .withColor(ChatFormatting.LIGHT_PURPLE)
-                            .withHoverEvent(new HoverEvent.ShowText(Component.literal("??? (Lengua desconocida)").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC)))
+                            .withHoverEvent(new HoverEvent.ShowText(Component.translatable("newcolleaguemod.dialogue.unknown_language").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC)))
                     );
             player.sendSystemMessage(speaker.copy().append(galacticText));
             this.playSound(ModSounds.KOBOLD_DENY.get(), 0.8F, 1.1F);
         } else if (!this.isOwnedBy(player)) {
-            // Entiende el idioma pero la tribu no es aliada suya: responde en español
-            String phrase = formatDialogueWithQueenRank(KOBOLD_STRANGER_DIALOGUES[this.getRandom().nextInt(KOBOLD_STRANGER_DIALOGUES.length)]);
-            Component message = Component.literal(phrase).withStyle(ChatFormatting.AQUA);
+            // Entiende el idioma pero la tribu no es aliada suya: responde en idioma del jugador
+            String key = KOBOLD_STRANGER_DIALOGUE_KEYS[this.getRandom().nextInt(KOBOLD_STRANGER_DIALOGUE_KEYS.length)];
+            Component message = this.buildDialogueComponent(key).copy().withStyle(ChatFormatting.AQUA);
             player.sendSystemMessage(speaker.copy().append(message));
             this.playSound(ModSounds.KOBOLD_DENY.get(), 0.8F, 1.0F);
         } else if (this.isAnyQueen()) {
             // Es la Reina aliada y leal al jugador: responde con dignidad y lealtad real
-            String phrase = KOBOLD_QUEEN_ALLY_DIALOGUES[this.getRandom().nextInt(KOBOLD_QUEEN_ALLY_DIALOGUES.length)];
-            Component message = Component.literal(phrase).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
+            String key = KOBOLD_QUEEN_ALLY_DIALOGUE_KEYS[this.getRandom().nextInt(KOBOLD_QUEEN_ALLY_DIALOGUE_KEYS.length)];
+            Component message = Component.translatable(key).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
             player.sendSystemMessage(speaker.copy().append(message));
             this.playSound(ModSounds.KOBOLD_ACCEPT.get(), 0.8F, 1.2F);
             if (this.level() instanceof ServerLevel serverLevel) {
@@ -546,8 +548,8 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
             }
         } else {
             // Es aliada y súbdita del jugador: responde con lealtad
-            String phrase = KOBOLD_ALLY_DIALOGUES[this.getRandom().nextInt(KOBOLD_ALLY_DIALOGUES.length)];
-            Component message = Component.literal(phrase).withStyle(ChatFormatting.GREEN);
+            String key = KOBOLD_ALLY_DIALOGUE_KEYS[this.getRandom().nextInt(KOBOLD_ALLY_DIALOGUE_KEYS.length)];
+            Component message = Component.translatable(key).withStyle(ChatFormatting.GREEN);
             player.sendSystemMessage(speaker.copy().append(message));
             this.playSound(ModSounds.KOBOLD_ACCEPT.get(), 0.8F, 1.2F);
             if (this.level() instanceof ServerLevel serverLevel) {
@@ -565,23 +567,25 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
         LAST_KOBOLD_TALK_TICK.put(player.getUUID(), gameTime);
 
         this.getLookControl().setLookAt(player, 30.0F, 30.0F);
-        String speakerName = "Rebelde: " + (this.hasTribe() ? this.getTribeName() : "Kobold");
-        Component speaker = Component.literal("<" + speakerName + "> ").withStyle(ChatFormatting.RED);
+        Component speaker = (this.hasTribe()
+                ? Component.translatable("newcolleaguemod.speaker.rebel", this.getTribeName())
+                : Component.translatable("newcolleaguemod.speaker.rebel_default")).withStyle(ChatFormatting.RED);
 
         boolean holdingBaculo = isHoldingBaculo(player);
-        String[] pool = holdingBaculo ? KOBOLD_REBEL_BACULO_DIALOGUES : KOBOLD_REBEL_DIALOGUES;
-        String phrase = formatDialogueWithQueenRank(pool[this.getRandom().nextInt(pool.length)]);
+        String[] pool = holdingBaculo ? KOBOLD_REBEL_BACULO_DIALOGUE_KEYS : KOBOLD_REBEL_DIALOGUE_KEYS;
+        String key = pool[this.getRandom().nextInt(pool.length)];
+        net.minecraft.network.chat.MutableComponent phraseComp = this.buildDialogueComponent(key).copy();
 
         if (!understandsKoboldLanguage(player)) {
-            Component galacticText = Component.literal(phrase)
+            Component galacticText = phraseComp
                     .withStyle(style -> style
                             .withFont(new FontDescription.Resource(Identifier.withDefaultNamespace("alt")))
                             .withColor(ChatFormatting.RED)
-                            .withHoverEvent(new HoverEvent.ShowText(Component.literal("??? (Lengua desconocida)").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC)))
+                            .withHoverEvent(new HoverEvent.ShowText(Component.translatable("newcolleaguemod.dialogue.unknown_language").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC)))
                     );
             player.sendSystemMessage(speaker.copy().append(galacticText));
         } else {
-            player.sendSystemMessage(speaker.copy().append(Component.literal(phrase).withStyle(ChatFormatting.RED, ChatFormatting.BOLD)));
+            player.sendSystemMessage(speaker.copy().append(phraseComp.withStyle(ChatFormatting.RED, ChatFormatting.BOLD)));
         }
         this.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 0.8F);
     }
@@ -597,34 +601,34 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
     public static final String TAG_TEACHER_TRIBE_PREFIX = "kobold_teacher_tribe_";
     public static final String TAG_MET_TRIBE_PREFIX = "kobold_met_tribe_";
 
-    // Diálogos de primer encuentro con una Reina de OTRA tribu cuando ya entiendes el idioma (sorpresa / intriga / incredulidad)
-    private static final String[] FOREIGN_QUEEN_FIRST_MEET_DIALOGUES = {
-        "¿Un Forastero que entiende nuestra lengua? ... Eso es interesante ... ¿Donde lo aprendiste o ... quien te lo enseñó?",
-        "¡Por los ancestros! ¿Comprendes lo que digo...? Ningún forastero debería conocer nuestras palabras sagradas... ¿Quién bendijo tu mente?",
-        "¿Tú... puedes entenderme? Esto es inaudito. El secreto de nuestra lengua no se comparte a la ligera con forasteros. ¿Quién tuvo la osadía de concederte tal regalo?",
-        "Esa mirada... ¡Entiendes cada una de mis palabras! Jamás creí ver a un humano dominar nuestro dialecto. ¿Quién te enseñó a escuchar nuestra voz?",
-        "¿Comprendes nuestra lengua ancestral...? Fascinante. Muy pocas tribus tendrían la osadía de enseñarle nuestros secretos a un forastero como tú."
+    // Claves de diálogos de primer encuentro con una Reina de OTRA tribu cuando ya entiendes el idioma
+    private static final String[] FOREIGN_QUEEN_FIRST_MEET_DIALOGUE_KEYS = {
+        "newcolleaguemod.dialogue.foreign_queen.first.1",
+        "newcolleaguemod.dialogue.foreign_queen.first.2",
+        "newcolleaguemod.dialogue.foreign_queen.first.3",
+        "newcolleaguemod.dialogue.foreign_queen.first.4",
+        "newcolleaguemod.dialogue.foreign_queen.first.5"
     };
 
-    // Diálogos de preguntas genéricas e intrigadas para interacciones posteriores con otras tribus
-    private static final String[] FOREIGN_QUEEN_GENERIC_DIALOGUES = {
-        "¿Hiciste un largo viaje para llegar hasta aquí? ¿Por qué?",
-        "¿Cuales son tus intenciones, forastero?",
-        "¿Qué energías te han traído a los dominios de nuestra tribu?",
-        "Ese báculo que portas guarda un inmenso poder... ¿lo usas para proteger o para conquistar?",
-        "Nuestras protectoras vigilan cada uno de tus pasos, forastero. No sabemos si eres una amenaza.",
-        "¿Vienes de tierras lejanas buscando refugio o persigues los misterios de nuestra gente?",
-        "La mirada de mi tribu está sobre ti. Ten cuidado con las decisiones que tomas en nuestro territorio.",
-        "Nuestras tierras son peligrosas para quienes no conocen sus secretos. ¿Qué buscas encontrar aquí?"
+    // Claves de diálogos de preguntas genéricas e intrigadas para interacciones posteriores con otras tribus
+    private static final String[] FOREIGN_QUEEN_GENERIC_DIALOGUE_KEYS = {
+        "newcolleaguemod.dialogue.foreign_queen.generic.1",
+        "newcolleaguemod.dialogue.foreign_queen.generic.2",
+        "newcolleaguemod.dialogue.foreign_queen.generic.3",
+        "newcolleaguemod.dialogue.foreign_queen.generic.4",
+        "newcolleaguemod.dialogue.foreign_queen.generic.5",
+        "newcolleaguemod.dialogue.foreign_queen.generic.6",
+        "newcolleaguemod.dialogue.foreign_queen.generic.7",
+        "newcolleaguemod.dialogue.foreign_queen.generic.8"
     };
 
-    // Diálogos para la Reina de la tribu que le enseñó el idioma (tribu aliada / mentora)
-    private static final String[] TEACHER_QUEEN_DIALOGUES = {
-        "Nuestras mentes ya están conectadas, portador del báculo. Tu presencia intriga a nuestra tribu. ¿Cuáles son tus intenciones?",
-        "El báculo que portas resuena en armonía con nuestra magia ancestral. Siempre serás bienvenido entre nuestra gente.",
-        "Veo la luz del báculo reflejada en tus ojos. Nuestra tribu no olvidará a alguien como tú.",
-        "¿Sientes la energía de la tierra a través de tu báculo? Nuestra lengua es solo el primer paso para comprender nuestros secretos.",
-        "Mi tribu reconocen tu aura, forastero. Mientras portes ese artefacto con respeto, caminarás seguro en nuestras tierras."
+    // Claves de diálogos para la Reina de la tribu que le enseñó el idioma
+    private static final String[] TEACHER_QUEEN_DIALOGUE_KEYS = {
+        "newcolleaguemod.dialogue.teacher_queen.1",
+        "newcolleaguemod.dialogue.teacher_queen.2",
+        "newcolleaguemod.dialogue.teacher_queen.3",
+        "newcolleaguemod.dialogue.teacher_queen.4",
+        "newcolleaguemod.dialogue.teacher_queen.5"
     };
 
     private static final Map<UUID, Long> LAST_INTERACTION_TICK = new ConcurrentHashMap<>();
@@ -797,12 +801,12 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
                 grantKoboldLanguage(player, this.getTribeOrQueenKey(), this.getUUID());
             }
 
-            Component speaker = Component.literal("<" + queenTitle + "> ").withStyle(ChatFormatting.GOLD);
+            Component speaker = this.getQueenSpeakerComponent();
 
             if (isTeacherTribe(player, this)) {
                 // Diálogo con la Reina de la tribu tutora (alianza, respeto, ciclo no repetitivo)
-                String line = getNextCyclingDialogue(player.getUUID(), TEACHER_QUEEN_DIALOGUES, LAST_TEACHER_DIALOG_INDEX);
-                player.sendSystemMessage(speaker.copy().append(Component.literal(line).withStyle(ChatFormatting.GREEN)));
+                String key = getNextCyclingDialogue(player.getUUID(), TEACHER_QUEEN_DIALOGUE_KEYS, LAST_TEACHER_DIALOG_INDEX);
+                player.sendSystemMessage(speaker.copy().append(Component.translatable(key).withStyle(ChatFormatting.GREEN)));
 
                 if (this.level() instanceof ServerLevel serverLevel) {
                     serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2D, this.getZ(), 8, 0.3D, 0.3D, 0.3D, 0.05D);
@@ -811,8 +815,8 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
             } else if (!hasMetTribe(player, this)) {
                 // Primer encuentro con la Reina de OTRA tribu: Sorpresa, intriga e incredulidad elegida de forma aleatoria
                 markTribeAsMet(player, this);
-                String line = getRandomDialogue(player.getUUID(), FOREIGN_QUEEN_FIRST_MEET_DIALOGUES, LAST_FOREIGN_SURPRISE_INDEX, this.getRandom());
-                player.sendSystemMessage(speaker.copy().append(Component.literal(line).withStyle(ChatFormatting.LIGHT_PURPLE)));
+                String key = getRandomDialogue(player.getUUID(), FOREIGN_QUEEN_FIRST_MEET_DIALOGUE_KEYS, LAST_FOREIGN_SURPRISE_INDEX, this.getRandom());
+                player.sendSystemMessage(speaker.copy().append(Component.translatable(key).withStyle(ChatFormatting.LIGHT_PURPLE)));
 
                 if (this.level() instanceof ServerLevel serverLevel) {
                     serverLevel.sendParticles(ParticleTypes.ENCHANT, this.getX(), this.getY() + 1.2D, this.getZ(), 14, 0.4D, 0.4D, 0.4D, 0.1D);
@@ -821,8 +825,8 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
                 this.playSound(ModSounds.KOBOLD_ACCEPT.get(), 0.9F, 1.3F);
             } else {
                 // Interacciones posteriores con la Reina de otra tribu: Preguntas genéricas / curiosas que van rotando
-                String line = getNextCyclingDialogue(player.getUUID(), FOREIGN_QUEEN_GENERIC_DIALOGUES, LAST_FOREIGN_GENERIC_INDEX);
-                player.sendSystemMessage(speaker.copy().append(Component.literal(line).withStyle(ChatFormatting.AQUA)));
+                String key = getNextCyclingDialogue(player.getUUID(), FOREIGN_QUEEN_GENERIC_DIALOGUE_KEYS, LAST_FOREIGN_GENERIC_INDEX);
+                player.sendSystemMessage(speaker.copy().append(Component.translatable(key).withStyle(ChatFormatting.AQUA)));
 
                 if (this.level() instanceof ServerLevel serverLevel) {
                     serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2D, this.getZ(), 6, 0.3D, 0.3D, 0.3D, 0.03D);
@@ -834,18 +838,18 @@ public class KoboldGirlEntity extends AbstractTribalEntity implements GeoEntity 
 
         // 2. Si el jugador ya tiene el hechizo activo en transición
         if (BaculoEventHandler.hasActiveSpell(player.getUUID())) {
-            Component spellWarning = Component.literal("* El hechizo de la " + this.getQueenRankAndName() + " aún está alterando tu mente... *").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC);
+            Component spellWarning = Component.translatable("newcolleaguemod.msg.spell.altering_mind", this.getQueenRankAndNameComponent()).withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC);
             player.sendSystemMessage(spellWarning);
             return;
         }
 
         // 3. Primer contacto: Mensaje en Alfabeto Galáctico (mesa de encantamientos)
-        Component speaker = Component.literal("<" + queenTitle + "> ").withStyle(ChatFormatting.GOLD);
-        Component galacticText = Component.literal("Un forastero con un artefacto tan único y místico")
+        Component speaker = this.getQueenSpeakerComponent();
+        Component galacticText = Component.translatable("newcolleaguemod.dialogue.first_contact")
                 .withStyle(style -> style
                         .withFont(new FontDescription.Resource(Identifier.withDefaultNamespace("alt")))
                         .withColor(ChatFormatting.LIGHT_PURPLE)
-                        .withHoverEvent(new HoverEvent.ShowText(Component.literal("??? (Lengua desconocida)").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC)))
+                        .withHoverEvent(new HoverEvent.ShowText(Component.translatable("newcolleaguemod.dialogue.unknown_language").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC)))
                 );
 
         player.sendSystemMessage(speaker.copy().append(galacticText));

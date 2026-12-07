@@ -121,6 +121,37 @@ public class BaculoItem extends Item implements GeoItem {
         return "";
     }
 
+    public static Component rankStringToComponent(String rank) {
+        if (rank == null || rank.isEmpty()) return Component.translatable("newcolleaguemod.rank.princess");
+        boolean survivor = rank.contains("Sobreviviente") || rank.contains("Survivor");
+        Component base;
+        if (rank.startsWith("Emperatriz") || rank.startsWith("Empress")) {
+            base = Component.translatable("newcolleaguemod.rank.empress");
+        } else if (rank.startsWith("Gran Reina") || rank.startsWith("Great Queen")) {
+            base = Component.translatable("newcolleaguemod.rank.great_queen");
+        } else if (rank.startsWith("Reina") || rank.startsWith("Queen")) {
+            base = Component.translatable("newcolleaguemod.rank.queen");
+        } else {
+            base = Component.translatable("newcolleaguemod.rank.princess");
+        }
+        return survivor ? Component.translatable("newcolleaguemod.rank.survivor_format", base) : base;
+    }
+
+    public static Component getQueenSoulRankComponent(ItemStack stack) {
+        return rankStringToComponent(getQueenSoulRank(stack));
+    }
+
+    public static Component getQueenSoulDisplayComponent(ItemStack stack) {
+        String rank = getQueenSoulRank(stack);
+        String name = getQueenSoulName(stack);
+        Component rankComp = rankStringToComponent(rank);
+        if (name.isEmpty()) return rankComp;
+        if ((name.startsWith("Princesa") || name.startsWith("Reina") || name.startsWith("Gran Reina") || name.startsWith("Emperatriz")) && name.contains(" (")) {
+            return Component.literal(name);
+        }
+        return Component.translatable("newcolleaguemod.rank.with_name", rankComp, name);
+    }
+
     public static String getQueenSoulDisplayName(ItemStack stack) {
         String rank = getQueenSoulRank(stack);
         String name = getQueenSoulName(stack);
@@ -243,14 +274,12 @@ public class BaculoItem extends Item implements GeoItem {
 
         if (upgraded || unlockedNew) {
             BaculoTier tier = BaculoTier.byLevel(targetLevel);
-            player.sendSystemMessage(Component.literal("✨ ¡Tu Báculo de Mando ha ascendido de nivel! ")
+            player.sendSystemMessage(Component.translatable("newcolleaguemod.msg.baculo.upgraded_prefix")
                     .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
-                    .append(Component.literal("El orbe ahora es de ")
-                            .withStyle(ChatFormatting.YELLOW))
-                    .append(Component.literal(tier.getDisplayName())
-                            .withStyle(tier.getFormatting(), ChatFormatting.BOLD))
-                    .append(Component.literal(" (Nivel " + targetLevel + ").")
-                            .withStyle(ChatFormatting.GOLD)));
+                    .append(Component.translatable("newcolleaguemod.msg.baculo.upgraded_body",
+                            tier.getDisplayNameComponent().copy().withStyle(tier.getFormatting(), ChatFormatting.BOLD),
+                            targetLevel)
+                            .withStyle(ChatFormatting.YELLOW)));
 
             if (player.level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1.2D, player.getZ(), 40, 0.5D, 0.5D, 0.5D, 0.15D);
@@ -284,7 +313,7 @@ public class BaculoItem extends Item implements GeoItem {
         BaculoTier tier = getStaffTier(stack);
         if (tier.getLevel() > 1) {
             return super.getName(stack).copy()
-                    .append(Component.literal(" - " + tier.getDisplayName()).withStyle(tier.getFormatting()));
+                    .append(Component.literal(" - ").append(tier.getDisplayNameComponent()).withStyle(tier.getFormatting()));
         }
         return super.getName(stack);
     }
@@ -294,68 +323,68 @@ public class BaculoItem extends Item implements GeoItem {
         super.appendHoverText(stack, context, display, tooltipOutput, flag);
         BaculoTier tier = getStaffTier(stack);
 
-        tooltipOutput.accept(Component.literal("Nivel " + tier.getLevel() + ": " + tier.getDisplayName())
+        tooltipOutput.accept(Component.translatable("newcolleaguemod.tooltip.baculo.level", tier.getLevel(), tier.getDisplayNameComponent())
                 .withStyle(tier.getFormatting(), ChatFormatting.BOLD));
 
         switch (tier.getLevel()) {
             case 1 -> {
-                tooltipOutput.accept(Component.literal("✦ Curación Básica: Regeneración II personal (10 s).")
+                tooltipOutput.accept(Component.translatable("newcolleaguemod.tooltip.baculo.tier1.power")
                         .withStyle(ChatFormatting.GRAY));
-                tooltipOutput.accept(Component.literal("Sin tribu gobernada: Poder incipiente de mando.")
+                tooltipOutput.accept(Component.translatable("newcolleaguemod.tooltip.baculo.tier1.sync")
                         .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
             }
             case 2 -> {
-                tooltipOutput.accept(Component.literal("✦ Bendición Tribal: Regeneración III para ti y tu tribu aliada (14 bls).")
+                tooltipOutput.accept(Component.translatable("newcolleaguemod.tooltip.baculo.tier2.power")
                         .withStyle(ChatFormatting.GREEN));
-                tooltipOutput.accept(Component.literal("Sincronizado con: Asentamiento Nómada (Tier 1).")
+                tooltipOutput.accept(Component.translatable("newcolleaguemod.tooltip.baculo.tier2.sync")
                         .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
             }
             case 3 -> {
-                tooltipOutput.accept(Component.literal("✦ Baluarte de Cobre: Regeneración III y Resistencia I en área (14 bls).")
+                tooltipOutput.accept(Component.translatable("newcolleaguemod.tooltip.baculo.tier3.power")
                         .withStyle(ChatFormatting.GOLD));
-                tooltipOutput.accept(Component.literal("Sincronizado con: Aldea Próspera (Tier 2).")
+                tooltipOutput.accept(Component.translatable("newcolleaguemod.tooltip.baculo.tier3.sync")
                         .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
             }
             case 4 -> {
-                tooltipOutput.accept(Component.literal("✦ Furia de Hierro: Regeneración III, Resistencia I y Fuerza I en área extendida (18 bls).")
+                tooltipOutput.accept(Component.translatable("newcolleaguemod.tooltip.baculo.tier4.power")
                         .withStyle(ChatFormatting.WHITE));
-                tooltipOutput.accept(Component.literal("Sincronizado con: Ciudad de Élite (Tier 3).")
+                tooltipOutput.accept(Component.translatable("newcolleaguemod.tooltip.baculo.tier4.sync")
                         .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
             }
             case 5 -> {
-                tooltipOutput.accept(Component.literal("✦ Gracia Imperial: Regeneración III, Resistencia I, Fuerza I, Absorción (+4❤) y recarga rápida (2 s).")
+                tooltipOutput.accept(Component.translatable("newcolleaguemod.tooltip.baculo.tier5.power")
                         .withStyle(ChatFormatting.YELLOW));
-                tooltipOutput.accept(Component.literal("Sincronizado con: Nuevo Imperio (Tier 4).")
+                tooltipOutput.accept(Component.translatable("newcolleaguemod.tooltip.baculo.tier5.sync")
                         .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
             }
             case 6 -> {
-                tooltipOutput.accept(Component.literal("✦ Dominio Titánico: Regeneración III, Resistencia II, Fuerza II, Absorción (+4❤) y cura 25% a bestias aliadas (Spike).")
+                tooltipOutput.accept(Component.translatable("newcolleaguemod.tooltip.baculo.tier6.power")
                         .withStyle(ChatFormatting.AQUA));
-                tooltipOutput.accept(Component.literal("Hazaña Suprema: Domesticador de Bestias Titánicas.")
+                tooltipOutput.accept(Component.translatable("newcolleaguemod.tooltip.baculo.tier6.sync")
                         .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
             }
             case 7 -> {
-                tooltipOutput.accept(Component.literal("✦ Soberanía del Nether: Regeneración IV, Resistencia II, Fuerza II, Absorción (+6❤) e Inmunidad al Fuego comunal.")
+                tooltipOutput.accept(Component.translatable("newcolleaguemod.tooltip.baculo.tier7.power")
                         .withStyle(ChatFormatting.DARK_PURPLE));
-                tooltipOutput.accept(Component.literal("Rango Legendario: Soberano del Inframundo.")
+                tooltipOutput.accept(Component.translatable("newcolleaguemod.tooltip.baculo.tier7.sync")
                         .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
             }
         }
 
         if (hasQueenSoul(stack)) {
-            String soulDisplay = getQueenSoulDisplayName(stack);
+            Component soulDisplay = getQueenSoulDisplayComponent(stack);
             String tName = getQueenSoulTribe(stack);
-            tooltipOutput.accept(Component.literal("👻 Alma contenida: " + soulDisplay + " (" + tName + ")")
+            tooltipOutput.accept(Component.translatable("newcolleaguemod.tooltip.baculo.queen_soul", soulDisplay, tName)
                     .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
-            tooltipOutput.accept(Component.literal("  [Clic izquierdo en una Kobold de la tribu para reencarnar]")
+            tooltipOutput.accept(Component.translatable("newcolleaguemod.tooltip.baculo.queen_soul_hint")
                     .withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.ITALIC));
         }
 
         if (hasCorruptedEssence(stack)) {
             String kName = getCorruptedKoboldName(stack);
-            tooltipOutput.accept(Component.literal("☠ Esencia de Rencor contenida: " + kName)
+            tooltipOutput.accept(Component.translatable("newcolleaguemod.tooltip.baculo.corrupted", kName)
                     .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
-            tooltipOutput.accept(Component.literal("  [Golpea o interactúa con una criatura hostil/salvaje para transferirla]")
+            tooltipOutput.accept(Component.translatable("newcolleaguemod.tooltip.baculo.corrupted_hint")
                     .withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC));
         }
     }

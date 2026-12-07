@@ -1,12 +1,13 @@
 package com.newcolleague.mod.village;
 
+import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 public enum VillageTier {
-    NOMADIC_SETTLEMENT(1, "Asentamiento Nómada", "🏕", 0),
-    PROSPEROUS_VILLAGE(2, "Aldea Próspera", "🌾", 100),
-    ELITE_CITY(3, "Ciudad de Élite", "⚔", 200),
-    NEW_EMPIRE(4, "Nuevo Imperio", "👑", 300);
+    NOMADIC_SETTLEMENT(1, "newcolleaguemod.village_tier.1", "Asentamiento Nómada", "🏕", 0),
+    PROSPEROUS_VILLAGE(2, "newcolleaguemod.village_tier.2", "Aldea Próspera", "🌾", 100),
+    ELITE_CITY(3, "newcolleaguemod.village_tier.3", "Ciudad de Élite", "⚔", 200),
+    NEW_EMPIRE(4, "newcolleaguemod.village_tier.4", "Nuevo Imperio", "👑", 300);
 
     // Aliases para compatibilidad con código existente
     public static final VillageTier NOMAD = NOMADIC_SETTLEMENT;
@@ -14,12 +15,14 @@ public enum VillageTier {
     public static final VillageTier DIAMOND_FORTRESS = NEW_EMPIRE;
 
     private final int level;
+    private final String translationKey;
     private final String displayName;
     private final String icon;
     private final int requiredProsperity;
 
-    VillageTier(int level, String displayName, String icon, int requiredProsperity) {
+    VillageTier(int level, String translationKey, String displayName, String icon, int requiredProsperity) {
         this.level = level;
+        this.translationKey = translationKey;
         this.displayName = displayName;
         this.icon = icon;
         this.requiredProsperity = requiredProsperity;
@@ -29,8 +32,16 @@ public enum VillageTier {
         return this.level;
     }
 
+    public String getTranslationKey() {
+        return this.translationKey;
+    }
+
+    public Component getDisplayNameComponent() {
+        return Component.translatable(this.translationKey);
+    }
+
     public String getDisplayName() {
-        return this.displayName;
+        return Component.translatable(this.translationKey).getString();
     }
 
     public String getIcon() {

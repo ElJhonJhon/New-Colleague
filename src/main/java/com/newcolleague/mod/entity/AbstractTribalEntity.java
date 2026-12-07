@@ -1176,50 +1176,57 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
       return getProfessionRankTitle(this.getProfession(), this.getProfessionTier());
    }
 
+   public Component getProfessionRankComponent() {
+      return getProfessionRankComponent(this.getProfession(), this.getProfessionTier());
+   }
+
    public static String getProfessionRankTitle(AbstractTribalEntity.KoboldProfession prof, int tier) {
+      return getProfessionRankComponent(prof, tier).getString();
+   }
+
+   public static Component getProfessionRankComponent(AbstractTribalEntity.KoboldProfession prof, int tier) {
       if (prof == AbstractTribalEntity.KoboldProfession.GUARD) {
          return switch (tier) {
-            case 2 -> "Guardia Oficial";
-            case 3 -> "Guardia Veterana";
-            case 4 -> "Guardia de Élite";
-            default -> "Guardia Recluta";
+            case 2 -> Component.translatable("newcolleaguemod.prof_rank.guard.2");
+            case 3 -> Component.translatable("newcolleaguemod.prof_rank.guard.3");
+            case 4 -> Component.translatable("newcolleaguemod.prof_rank.guard.4");
+            default -> Component.translatable("newcolleaguemod.prof_rank.guard.1");
          };
       } else if (prof == AbstractTribalEntity.KoboldProfession.VIGILANT) {
          return switch (tier) {
-            case 2 -> "Vigilante Oficial";
-            case 3 -> "Vigilante Veterana";
-            case 4 -> "Vigilante de Élite";
-            default -> "Vigilante Recluta";
+            case 2 -> Component.translatable("newcolleaguemod.prof_rank.vigilant.2");
+            case 3 -> Component.translatable("newcolleaguemod.prof_rank.vigilant.3");
+            case 4 -> Component.translatable("newcolleaguemod.prof_rank.vigilant.4");
+            default -> Component.translatable("newcolleaguemod.prof_rank.vigilant.1");
          };
       } else if (prof == AbstractTribalEntity.KoboldProfession.BUILDER) {
          return switch (tier) {
-            case 2 -> "Constructora Aprendiz";
-            case 3 -> "Constructora Veterana";
-            case 4 -> "Arquitecta Maestra";
-            default -> "Constructora Novata";
+            case 2 -> Component.translatable("newcolleaguemod.prof_rank.builder.2");
+            case 3 -> Component.translatable("newcolleaguemod.prof_rank.builder.3");
+            case 4 -> Component.translatable("newcolleaguemod.prof_rank.builder.4");
+            default -> Component.translatable("newcolleaguemod.prof_rank.builder.1");
          };
       } else if (prof == AbstractTribalEntity.KoboldProfession.ALCHEMIST) {
          return switch (tier) {
-            case 2 -> "Boticaria Tribal";
-            case 3 -> "Alquimista Veterana";
-            case 4 -> "Gran Maestra Alquimista";
-            default -> "Alquimista Novata";
+            case 2 -> Component.translatable("newcolleaguemod.prof_rank.alchemist.2");
+            case 3 -> Component.translatable("newcolleaguemod.prof_rank.alchemist.3");
+            case 4 -> Component.translatable("newcolleaguemod.prof_rank.alchemist.4");
+            default -> Component.translatable("newcolleaguemod.prof_rank.alchemist.1");
          };
       } else if (prof == AbstractTribalEntity.KoboldProfession.SORCERESS) {
          return switch (tier) {
-            case 2 -> "Maga";
-            case 3 -> "Bruja";
-            case 4 -> "Hechicera";
-            default -> "Novicia";
+            case 2 -> Component.translatable("newcolleaguemod.prof_rank.sorceress.2");
+            case 3 -> Component.translatable("newcolleaguemod.prof_rank.sorceress.3");
+            case 4 -> Component.translatable("newcolleaguemod.prof_rank.sorceress.4");
+            default -> Component.translatable("newcolleaguemod.prof_rank.sorceress.1");
          };
       } else {
-         String base = prof.getDisplayName();
-
+         Component base = prof.getDisplayNameComponent();
          return switch (tier) {
-            case 2 -> base + " Aprendiz";
-            case 3 -> base + " Veterana";
-            case 4 -> base + " Maestra";
-            default -> base + " Novata";
+            case 2 -> Component.translatable("newcolleaguemod.prof_rank.generic.2", base);
+            case 3 -> Component.translatable("newcolleaguemod.prof_rank.generic.3", base);
+            case 4 -> Component.translatable("newcolleaguemod.prof_rank.generic.4", base);
+            default -> Component.translatable("newcolleaguemod.prof_rank.generic.1", base);
          };
       }
    }
@@ -1257,10 +1264,9 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2, this.getZ(), 12, 0.3, 0.4, 0.3, 0.05);
                this.playSound(SoundEvents.PLAYER_LEVELUP, 1.0F, 1.0F);
                this.triggerActionAnimation();
-               String name = !this.getCustomGivenName().isEmpty() ? this.getCustomGivenName() : this.getProfession().getDisplayName();
-               String rankTitle = this.getProfessionRankTitle();
-               String announcement = name + " se ha convertido en " + rankTitle + ".";
-               Component msg = Component.literal(announcement).withStyle(ChatFormatting.GOLD);
+               Component nameComp = !this.getCustomGivenName().isEmpty() ? Component.literal(this.getCustomGivenName()) : this.getProfession().getDisplayNameComponent();
+               Component rankComp = this.getProfessionRankComponent();
+               Component msg = Component.translatable("newcolleaguemod.msg.profession.promoted", nameComp, rankComp).withStyle(ChatFormatting.GOLD);
                ServerPlayer owner = this.getOwner() instanceof ServerPlayer sp ? sp : null;
                if (owner != null) {
                   owner.sendSystemMessage(msg);
@@ -1729,16 +1735,22 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
    }
 
    public static String getProsperityTributeRatingName(int prosperity) {
+      return getProsperityTributeRatingComponent(prosperity).getString();
+   }
+
+   public static Component getProsperityTributeRatingComponent(int prosperity) {
       if (prosperity >= 1000) {
-         return "\ud83d\udc51 Tributo Cúspide Legendario";
+         return Component.translatable("newcolleaguemod.tribute_rating.5");
       } else if (prosperity >= 750) {
-         return "Tributo Alto Espléndido";
+         return Component.translatable("newcolleaguemod.tribute_rating.4");
       } else if (prosperity >= 500) {
-         return "Tributo Medio Abundante";
+         return Component.translatable("newcolleaguemod.tribute_rating.3");
       } else if (prosperity >= 200) {
-         return "Tributo Bajo de Aldea";
+         return Component.translatable("newcolleaguemod.tribute_rating.2");
       } else {
-         return prosperity >= 100 ? "Tributo Mínimo de Subsistencia" : "Arcas insuficientes (faltan " + (100 - prosperity) + " pts para Tributo)";
+         return prosperity >= 100
+            ? Component.translatable("newcolleaguemod.tribute_rating.1")
+            : Component.translatable("newcolleaguemod.tribute_rating.insufficient", 100 - prosperity);
       }
    }
 
@@ -1777,15 +1789,13 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.5, this.getZ(), 25, 0.8, 0.8, 0.8, 0.1);
          serverLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, this.getX(), this.getY() + 1.2, this.getZ(), 20, 0.5, 0.6, 0.5, 0.1);
          this.updateRulerCustomName();
-         MutableComponent speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-         MutableComponent announcement = Component.literal("¡Nuestra tribu ha prosperado! Hemos alcanzado el rango de ")
-            .withStyle(ChatFormatting.YELLOW)
-            .append(
-               Component.literal(newTier.getIcon() + " " + newTier.getDisplayName()).withStyle(new ChatFormatting[]{ChatFormatting.AQUA, ChatFormatting.BOLD})
+         MutableComponent speaker = this.getQueenSpeakerComponent();
+         MutableComponent announcement = Component.translatable(
+               "newcolleaguemod.msg.village.tier_upgraded",
+               Component.literal(newTier.getIcon() + " ").append(newTier.getDisplayNameComponent()).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD),
+               this.getQueenRankBaseComponent().copy().withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
             )
-            .append(Component.literal(" y la soberana es proclamada como ").withStyle(ChatFormatting.YELLOW))
-            .append(Component.literal(this.getQueenRankBase()).withStyle(new ChatFormatting[]{ChatFormatting.GOLD, ChatFormatting.BOLD}))
-            .append(Component.literal("!").withStyle(ChatFormatting.YELLOW));
+            .withStyle(ChatFormatting.YELLOW);
          if (this.getOwner() instanceof ServerPlayer sp) {
             sp.sendSystemMessage(speaker.copy().append(announcement));
          } else {
@@ -2245,11 +2255,12 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
       Vec3i dims = NbtStructureLoader.getDimensions(this.level(), templateId).orElse(new Vec3i(5, 5, 5));
       BlockPos origin = this.findNonOverlappingSite(dims.getX(), dims.getZ());
       if (origin == null) {
-         Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-         Component msg = Component.literal("No encontramos terreno adecuado y libre para: ")
-            .withStyle(ChatFormatting.RED)
-            .append(Component.literal(displayName).withStyle(new ChatFormatting[]{ChatFormatting.YELLOW, ChatFormatting.BOLD}))
-            .append(Component.literal(". ¡Se necesita un área plana libre de obstáculos y agua!").withStyle(ChatFormatting.RED));
+         Component speaker = this.getQueenSpeakerComponent();
+         Component msg = Component.translatable(
+               "newcolleaguemod.msg.build.no_site",
+               Component.literal(displayName).withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD)
+            )
+            .withStyle(ChatFormatting.RED);
          if (this.getOwner() instanceof ServerPlayer sp) {
             sp.sendSystemMessage(speaker.copy().append(msg));
          }
@@ -2267,11 +2278,12 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             );
          }
 
-         Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-         Component msgx = Component.literal("¡Iniciando la construcción personalizada de: ")
-            .withStyle(ChatFormatting.YELLOW)
-            .append(Component.literal(displayName).withStyle(new ChatFormatting[]{ChatFormatting.AQUA, ChatFormatting.BOLD}))
-            .append(Component.literal("! Nuestras constructoras aplanarán el terreno y buscarán los materiales necesarios.").withStyle(ChatFormatting.YELLOW));
+         Component speaker = this.getQueenSpeakerComponent();
+         Component msgx = Component.translatable(
+               "newcolleaguemod.msg.build.custom_started",
+               Component.literal(displayName).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
+            )
+            .withStyle(ChatFormatting.YELLOW);
          if (this.getOwner() instanceof ServerPlayer sp) {
             sp.sendSystemMessage(speaker.copy().append(msgx));
          }
@@ -2303,11 +2315,12 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
       Rotation rot = rotation != null ? rotation : Rotation.NONE;
       BlockPos origin = customOrigin != null ? customOrigin : this.findNonOverlappingSite(type);
       if (origin == null) {
-         Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-         Component msg = Component.literal("No encontramos terreno adecuado y libre para: ")
-            .withStyle(ChatFormatting.RED)
-            .append(Component.literal(type.getDisplayName()).withStyle(new ChatFormatting[]{ChatFormatting.YELLOW, ChatFormatting.BOLD}))
-            .append(Component.literal(". ¡Se necesita un área plana libre de obstáculos y agua!").withStyle(ChatFormatting.RED));
+         Component speaker = this.getQueenSpeakerComponent();
+         Component msg = Component.translatable(
+               "newcolleaguemod.msg.build.no_site",
+               type.getDisplayNameComponent().copy().withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD)
+            )
+            .withStyle(ChatFormatting.RED);
          if (this.getOwner() instanceof ServerPlayer sp) {
             sp.sendSystemMessage(speaker.copy().append(msg));
          }
@@ -2333,19 +2346,20 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, origin.getX() + 2.5, origin.getY() + 1.0, origin.getZ() + 2.5, 16, 1.5, 0.5, 1.5, 0.05);
          }
 
-         Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-
-         String zoneDesc = switch (type) {
-            case CAMPFIRE_BASE -> " en el corazón central de nuestro campamento";
-            case TENT -> " en el sector residencial para cobijar a nuestras súbditas";
-            case FARM -> " en el sector agrícola comunal";
-            case STOREHOUSE -> " en el sector logístico junto a la plaza comunal";
-            case WATCHTOWER -> " en el perímetro exterior para fortificar y defender nuestra aldea";
+         Component speaker = this.getQueenSpeakerComponent();
+         Component zoneDesc = switch (type) {
+            case CAMPFIRE_BASE -> Component.translatable("newcolleaguemod.structure.zone.campfire_base");
+            case TENT -> Component.translatable("newcolleaguemod.structure.zone.tent");
+            case FARM -> Component.translatable("newcolleaguemod.structure.zone.farm");
+            case STOREHOUSE -> Component.translatable("newcolleaguemod.structure.zone.storehouse");
+            case WATCHTOWER -> Component.translatable("newcolleaguemod.structure.zone.watchtower");
          };
-         Component msg = Component.literal("¡Iniciando la construcción de: ")
-            .withStyle(ChatFormatting.YELLOW)
-            .append(Component.literal(type.getDisplayName()).withStyle(new ChatFormatting[]{ChatFormatting.AQUA, ChatFormatting.BOLD}))
-            .append(Component.literal(zoneDesc + "! Nuestras constructoras prepararán el terreno y reunirán los materiales.").withStyle(ChatFormatting.YELLOW));
+         Component msg = Component.translatable(
+               "newcolleaguemod.msg.build.started",
+               type.getDisplayNameComponent().copy().withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD),
+               zoneDesc
+            )
+            .withStyle(ChatFormatting.YELLOW);
          if (this.getOwner() instanceof ServerPlayer sp) {
             sp.sendSystemMessage(speaker.copy().append(msg));
          }
@@ -2388,7 +2402,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
 
          if (targetPlot == null) {
             player.sendSystemMessage(
-               Component.literal("§cNo se encontró ninguna estructura de tipo " + type.getDisplayName() + " registrada para desmantelar.")
+               Component.translatable("newcolleaguemod.msg.dismantle.not_found", type.getDisplayNameComponent()).withStyle(ChatFormatting.RED)
             );
             this.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 1.0F);
             return false;
@@ -2485,14 +2499,12 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          }
 
          this.addProsperity(-20);
-         Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-         Component msg = Component.literal("La estructura ")
-            .withStyle(ChatFormatting.YELLOW)
-            .append(Component.literal(type.getDisplayName()).withStyle(new ChatFormatting[]{ChatFormatting.AQUA, ChatFormatting.BOLD}))
-            .append(
-               Component.literal(" ha sido desmantelada. Sus materiales han sido recuperados y guardados en los depósitos de la tribu.")
-                  .withStyle(ChatFormatting.YELLOW)
-            );
+         Component speaker = this.getQueenSpeakerComponent();
+         Component msg = Component.translatable(
+               "newcolleaguemod.msg.dismantle.success",
+               type.getDisplayNameComponent().copy().withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
+            )
+            .withStyle(ChatFormatting.YELLOW);
          player.sendSystemMessage(speaker.copy().append(msg));
          this.evaluateAndReassignTribeRoles();
          return true;
@@ -2504,7 +2516,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
    ) {
       if (this.hasActiveVillageProject()) {
          player.sendSystemMessage(
-            Component.literal("§cYa hay una obra activa (" + this.activeVillageProject.getDisplayName() + "). Debes esperar a que termine o cancelarla.")
+            Component.translatable("newcolleaguemod.msg.build.already_active", this.activeVillageProject.getDisplayNameComponent()).withStyle(ChatFormatting.RED)
          );
          this.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 1.0F);
          return false;
@@ -2512,7 +2524,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
 
       boolean dismantled = this.dismantleVillageStructure(player, type);
       if (!dismantled) {
-         player.sendSystemMessage(Component.literal("§cNo fue posible desmantelar la estructura original para su reubicación."));
+         player.sendSystemMessage(Component.translatable("newcolleaguemod.msg.relocate.dismantle_failed").withStyle(ChatFormatting.RED));
          return false;
       }
 
@@ -2523,19 +2535,17 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, newOrigin.getX() + 0.5, newOrigin.getY() + 1.0, newOrigin.getZ() + 0.5, 20, 1.5, 0.8, 1.5, 0.05);
          }
 
-         Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-         Component msg = Component.literal("¡Reubicación en marcha! Hemos desmontado la antigua estructura de ")
-            .withStyle(ChatFormatting.GREEN)
-            .append(Component.literal(type.getDisplayName()).withStyle(new ChatFormatting[]{ChatFormatting.GOLD, ChatFormatting.BOLD}))
-            .append(
-               Component.literal(" y trasladado los materiales al nuevo sitio. Nuestras constructoras comenzarán las obras inmediatamente.")
-                  .withStyle(ChatFormatting.GREEN)
-            );
+         Component speaker = this.getQueenSpeakerComponent();
+         Component msg = Component.translatable(
+               "newcolleaguemod.msg.relocate.started",
+               type.getDisplayNameComponent().copy().withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
+            )
+            .withStyle(ChatFormatting.GREEN);
          player.sendSystemMessage(speaker.copy().append(msg));
          this.evaluateAndReassignTribeRoles();
          return true;
       } else {
-         player.sendSystemMessage(Component.literal("§cNo se pudo iniciar la construcción en las nuevas coordenadas seleccionadas."));
+         player.sendSystemMessage(Component.translatable("newcolleaguemod.msg.relocate.start_failed").withStyle(ChatFormatting.RED));
          return false;
       }
    }
@@ -2623,12 +2633,9 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             member.addEffect(new MobEffectInstance(MobEffects.SATURATION, 100, 0));
          }
 
-         String structName = project.getDisplayName();
-         Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-         Component msg = Component.literal("¡Pueblo de la tribu! ¡Hoy inauguramos oficialmente nuestro/a ")
-            .withStyle(ChatFormatting.GREEN)
-            .append(Component.literal(structName).withStyle(new ChatFormatting[]{ChatFormatting.YELLOW, ChatFormatting.BOLD}))
-            .append(Component.literal("! ¡Que comience el festejo inaugural! La prosperidad de la aldea aumenta a §e" + this.getProsperity() + "§a pts."));
+         Component structComp = project.getDisplayNameComponent().copy().withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD);
+         Component speaker = this.getQueenSpeakerComponent();
+         Component msg = Component.translatable("newcolleaguemod.msg.inauguration.start", structComp, this.getProsperity()).withStyle(ChatFormatting.GREEN);
          if (this.getOwner() instanceof ServerPlayer sp) {
             sp.sendSystemMessage(speaker.copy().append(msg));
             if (sp.distanceToSqr(this) <= 2304.0) {
@@ -2636,7 +2643,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                sp.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 0));
                sp.addEffect(new MobEffectInstance(MobEffects.SPEED, 400, 0));
                sp.sendSystemMessage(
-                  speaker.copy().append(Component.literal("§d¡La " + this.getQueenRankAndName() + " te otorga la Bendición del Soberano de la Aldea por liderar esta gran obra!"))
+                  speaker.copy().append(Component.translatable("newcolleaguemod.msg.inauguration.blessing", this.getQueenRankAndNameComponent()).withStyle(ChatFormatting.LIGHT_PURPLE))
                );
             }
          } else {
@@ -2778,11 +2785,11 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          }
 
          if (this.inaugurationFestivalTicks == 0) {
-            Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-            Component msg = Component.literal("¡El festejo inaugural de ")
-               .withStyle(ChatFormatting.GREEN)
-               .append(Component.literal(this.inaugurationStructureName).withStyle(new ChatFormatting[]{ChatFormatting.YELLOW, ChatFormatting.BOLD}))
-               .append(Component.literal(" ha culminado con éxito! ¡A nuestros puestos con orgullo tribal!").withStyle(ChatFormatting.GREEN));
+            Component speaker = this.getQueenSpeakerComponent();
+            Component structComp = this.inaugurationStructureType != null
+               ? this.inaugurationStructureType.getDisplayNameComponent().copy().withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD)
+               : Component.literal(this.inaugurationStructureName).withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD);
+            Component msg = Component.translatable("newcolleaguemod.msg.inauguration.end", structComp).withStyle(ChatFormatting.GREEN);
             if (this.getOwner() instanceof ServerPlayer sp) {
                sp.sendSystemMessage(speaker.copy().append(msg));
             } else {
@@ -2988,57 +2995,35 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
    }
 
    public @Nullable String getStructureLockReason(NbtStructureLoader.StructureType type) {
+      Component comp = this.getStructureLockReasonComponent(type);
+      return comp != null ? comp.getString() : null;
+   }
+
+   public @Nullable String getStructureLockReasonKey(NbtStructureLoader.StructureType type) {
       boolean hasCampfire = this.hasBuiltCampfire();
       int memberCount = this.getTribeMemberCount();
       int tentsCount = this.getBuiltStructuresCount(NbtStructureLoader.StructureType.TENT);
       int farmsCount = this.getBuiltStructuresCount(NbtStructureLoader.StructureType.FARM);
       int storehousesCount = this.getBuiltStructuresCount(NbtStructureLoader.StructureType.STOREHOUSE);
-      switch (type) {
-         case CAMPFIRE_BASE:
-            if (hasCampfire) {
-               return "El Campamento Central ya ha sido establecido.";
-            }
+      return switch (type) {
+         case CAMPFIRE_BASE -> hasCampfire ? "newcolleaguemod.structure.lock.campfire_exists" : null;
+         case TENT -> !hasCampfire ? "newcolleaguemod.structure.lock.need_campfire" : null;
+         case FARM -> !hasCampfire ? "newcolleaguemod.structure.lock.need_campfire"
+            : (tentsCount < Math.min(1, memberCount) ? "newcolleaguemod.structure.lock.need_tents" : null);
+         case STOREHOUSE -> !hasCampfire ? "newcolleaguemod.structure.lock.need_campfire"
+            : (farmsCount < 1 ? "newcolleaguemod.structure.lock.need_farm" : null);
+         case WATCHTOWER -> !hasCampfire ? "newcolleaguemod.structure.lock.need_campfire"
+            : (storehousesCount < 1 ? "newcolleaguemod.structure.lock.need_storehouse" : null);
+      };
+   }
 
-            return null;
-         case TENT:
-            if (!hasCampfire) {
-               return "Requiere construir primero el Campamento Central.";
-            }
-
-            return null;
-         case FARM:
-            if (!hasCampfire) {
-               return "Requiere construir primero el Campamento Central.";
-            } else {
-               if (tentsCount < Math.min(1, memberCount)) {
-                  return "Requiere construir primero viviendas para las súbditas (" + tentsCount + "/" + memberCount + ").";
-               }
-
-               return null;
-            }
-         case STOREHOUSE:
-            if (!hasCampfire) {
-               return "Requiere construir primero el Campamento Central.";
-            } else {
-               if (farmsCount < 1) {
-                  return "Requiere construir primero al menos una Granja Comunal.";
-               }
-
-               return null;
-            }
-         case WATCHTOWER:
-            if (!hasCampfire) {
-               return "Requiere construir primero el Campamento Central.";
-            } else {
-               if (storehousesCount < 1) {
-                  return "Requiere construir primero un Depósito de Suministros.";
-               }
-
-               return null;
-            }
-         default:
-            return null;
+   public @Nullable Component getStructureLockReasonComponent(NbtStructureLoader.StructureType type) {
+      String key = this.getStructureLockReasonKey(type);
+      if (key == null) return null;
+      if ("newcolleaguemod.structure.lock.need_tents".equals(key)) {
+         return Component.translatable(key, this.getBuiltStructuresCount(NbtStructureLoader.StructureType.TENT), this.getTribeMemberCount());
       }
+      return Component.translatable(key);
    }
 
    public NbtStructureLoader.@Nullable StructureType determineNextPlannedStructure() {
@@ -3160,10 +3145,14 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          int watchtowers = this.getBuiltStructuresCount(NbtStructureLoader.StructureType.WATCHTOWER);
          int memberCount = this.getTribeMemberCount();
          boolean hasActive = this.activeVillageProject != null && !this.activeVillageProject.isCompleted();
-         String activeName = hasActive ? this.activeVillageProject.getDisplayName() : "";
+         String activeName = hasActive
+            ? (this.activeVillageProject.getStructureType() != null
+               ? this.activeVillageProject.getStructureType().getTranslationKey()
+               : this.activeVillageProject.getDisplayName())
+            : "";
          int activeProg = hasActive ? this.activeVillageProject.getBuildIndex() * 100 / Math.max(1, this.activeVillageProject.getTotalBlocks()) : 0;
          String activeMissing = hasActive && this.villageProjectMissingItem != null
-            ? new ItemStack(this.villageProjectMissingItem).getHoverName().getString()
+            ? this.villageProjectMissingItem.getDescriptionId()
             : "";
          KoboldTribeVariant defaultVariant = KoboldTribeVariant.byId(this.getTribeVariant());
          List<OpenTribalBuildingPayload.StructureData> structureDataList = new ArrayList<>();
@@ -3178,7 +3167,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             for (int var28 = 0; var28 < var29; var28++) {
                NbtStructureLoader.StructureType type = var30[var28];
                boolean unlocked = this.isStructureTypeUnlocked(type);
-               String lockReason = this.getStructureLockReason(type);
+               String lockReason = this.getStructureLockReasonKey(type);
                if (lockReason == null) {
                   lockReason = "";
                }
@@ -3250,7 +3239,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          ServerLevel sl = (ServerLevel)var4;
          Player owner = this.getOwner();
          if (owner != null && !player.equals(owner)) {
-            player.sendSystemMessage(Component.literal("§cSolo el Gobernador legítimo de la tribu puede dar órdenes de construcción."));
+            player.sendSystemMessage(Component.translatable("newcolleaguemod.msg.build.not_governor").withStyle(ChatFormatting.RED));
          } else {
             switch (payload.actionType()) {
                case 1: {
@@ -3260,17 +3249,15 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
 
                   NbtStructureLoader.StructureType type = NbtStructureLoader.StructureType.values()[payload.structureTypeOrdinal()];
                   if (!this.isStructureTypeUnlocked(type)) {
-                     String reason = this.getStructureLockReason(type);
-                     player.sendSystemMessage(Component.literal("§cNo se puede construir " + type.getDisplayName() + ": " + reason));
+                     Component reason = this.getStructureLockReasonComponent(type);
+                     player.sendSystemMessage(Component.translatable("newcolleaguemod.msg.build.locked", type.getDisplayNameComponent(), reason != null ? reason : Component.empty()).withStyle(ChatFormatting.RED));
                      this.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 1.0F);
                      return;
                   }
 
                   if (this.activeVillageProject != null && !this.activeVillageProject.isCompleted()) {
                      player.sendSystemMessage(
-                        Component.literal(
-                           "§cYa hay una obra activa (" + this.activeVillageProject.getDisplayName() + "). Debes esperar a que termine o cancelarla."
-                        )
+                        Component.translatable("newcolleaguemod.msg.build.already_active", this.activeVillageProject.getDisplayNameComponent()).withStyle(ChatFormatting.RED)
                      );
                      this.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 1.0F);
                      return;
@@ -3291,14 +3278,14 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
 
                   NbtStructureLoader.StructureType type = NbtStructureLoader.StructureType.values()[payload.structureTypeOrdinal()];
                   if (!this.isStructureTypeUnlocked(type)) {
-                     String reason = this.getStructureLockReason(type);
-                     player.sendSystemMessage(Component.literal("§cNo se puede construir " + type.getDisplayName() + ": " + reason));
+                     Component reason = this.getStructureLockReasonComponent(type);
+                     player.sendSystemMessage(Component.translatable("newcolleaguemod.msg.build.locked", type.getDisplayNameComponent(), reason != null ? reason : Component.empty()).withStyle(ChatFormatting.RED));
                      this.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 1.0F);
                      return;
                   }
 
                   if (this.activeVillageProject != null && !this.activeVillageProject.isCompleted()) {
-                     player.sendSystemMessage(Component.literal("§cYa hay una obra activa (" + this.activeVillageProject.getDisplayName() + ")."));
+                     player.sendSystemMessage(Component.translatable("newcolleaguemod.msg.build.already_active_short", this.activeVillageProject.getDisplayNameComponent()).withStyle(ChatFormatting.RED));
                      this.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 1.0F);
                      return;
                   }
@@ -3321,10 +3308,8 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                case 3:
                   boolean newState = !this.isAutonomousBuildingEnabled();
                   this.setAutonomousBuildingEnabled(newState);
-                  String stateStr = newState
-                     ? "§2ACTIVADO (La tribu construirá automáticamente según la progresión)"
-                     : "§cDESACTIVADO (Modo manual: solo tú decides qué y dónde construir)";
-                  player.sendSystemMessage(Component.literal("§6[Tribu " + this.getTribeName() + "] §eModo Construcción Autónoma: " + stateStr));
+                  Component stateComp = Component.translatable(newState ? "newcolleaguemod.msg.build.auto_on" : "newcolleaguemod.msg.build.auto_off");
+                  player.sendSystemMessage(Component.translatable("newcolleaguemod.msg.build.auto_mode", this.getTribeName(), stateComp));
                   this.playSound((SoundEvent)SoundEvents.UI_BUTTON_CLICK.value(), 0.8F, 1.0F);
                   this.openTribalBuildingScreen(player);
                   break;
@@ -3332,13 +3317,13 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                   int count = Math.max(1, Math.min(5, payload.builderCount()));
                   this.setDesignatedBuilderCount(count);
                   this.evaluateAndReassignTribeRoles();
-                  player.sendSystemMessage(Component.literal("§6[Tribu " + this.getTribeName() + "] §aConstructoras designadas fijadas en: §b" + count));
+                  player.sendSystemMessage(Component.translatable("newcolleaguemod.msg.build.builders_set", this.getTribeName(), count));
                   this.playSound((SoundEvent)SoundEvents.UI_BUTTON_CLICK.value(), 0.8F, 1.0F);
                   this.openTribalBuildingScreen(player);
                   break;
                case 5:
                   this.cancelActiveVillageProject();
-                  player.sendSystemMessage(Component.literal("§eLa obra activa ha sido cancelada por el Gobernador."));
+                  player.sendSystemMessage(Component.translatable("newcolleaguemod.msg.build.cancelled").withStyle(ChatFormatting.YELLOW));
                   this.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 1.0F);
                   this.openTribalBuildingScreen(player);
                   break;
@@ -3350,9 +3335,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                   NbtStructureLoader.StructureType type = NbtStructureLoader.StructureType.values()[payload.structureTypeOrdinal()];
                   if (this.hasActiveVillageProject()) {
                      player.sendSystemMessage(
-                        Component.literal(
-                           "§cYa hay una obra activa (" + this.activeVillageProject.getDisplayName() + "). Finalízala o cancélala antes de desmantelar."
-                        )
+                        Component.translatable("newcolleaguemod.msg.build.finish_before_dismantle", this.activeVillageProject.getDisplayNameComponent()).withStyle(ChatFormatting.RED)
                      );
                      this.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 1.0F);
                      return;
@@ -3372,9 +3355,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                   NbtStructureLoader.StructureType type = NbtStructureLoader.StructureType.values()[payload.structureTypeOrdinal()];
                   if (this.hasActiveVillageProject()) {
                      player.sendSystemMessage(
-                        Component.literal(
-                           "§cYa hay una obra activa (" + this.activeVillageProject.getDisplayName() + "). Finalízala o cancélala antes de reubicar."
-                        )
+                        Component.translatable("newcolleaguemod.msg.build.finish_before_relocate", this.activeVillageProject.getDisplayNameComponent()).withStyle(ChatFormatting.RED)
                      );
                      this.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 1.0F);
                      return;
@@ -3459,9 +3440,11 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             case 4 -> "\ud83d\udc51 ";
             default -> "";
          };
-         String qRank = this.isSurvivorQueen() ? this.getQueenRankBase() + " Sobreviviente" : this.getQueenRankBase();
-         String qTitle = qTierIcon + qRank;
-         Component nameComp = Component.literal(hasGiven ? given + " [" + qTitle + "]" : qTitle).withStyle(ChatFormatting.GOLD);
+         Component qRankComp = this.getQueenFullRankComponent();
+         Component qTitleComp = qTierIcon.isEmpty() ? qRankComp : Component.literal(qTierIcon).append(qRankComp);
+         Component nameComp = (hasGiven
+            ? Component.translatable("newcolleaguemod.nameplate.titled", given, qTitleComp)
+            : qTitleComp.copy()).withStyle(ChatFormatting.GOLD);
          this.setCustomName(nameComp);
          this.setCustomNameVisible(true);
       } else {
@@ -3478,19 +3461,27 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                default -> "";
             };
             if (this.isRebel()) {
-               String rankTitle = this.getProfessionRankTitle();
-               String rebelRole = this.getProfession() != AbstractTribalEntity.KoboldProfession.NONE ? tierIcon + rankTitle + " Rebelde" : "Rebelde";
-               Component nameComp = Component.literal(hasGiven ? given + " [" + rebelRole + "]" : rebelRole).withStyle(ChatFormatting.RED);
+               Component rankTitleComp = this.getProfessionRankComponent();
+               Component rebelRoleComp = this.getProfession() != AbstractTribalEntity.KoboldProfession.NONE
+                  ? Component.translatable("newcolleaguemod.nameplate.rebel_role", tierIcon, rankTitleComp)
+                  : Component.translatable("newcolleaguemod.nameplate.rebel");
+               Component nameComp = (hasGiven
+                  ? Component.translatable("newcolleaguemod.nameplate.titled", given, rebelRoleComp)
+                  : rebelRoleComp.copy()).withStyle(ChatFormatting.RED);
                this.setCustomName(nameComp);
                this.setCustomNameVisible(true);
             } else {
                if (this.getProfession() != AbstractTribalEntity.KoboldProfession.NONE) {
-                  String profTitle = tierIcon + this.getProfessionRankTitle();
-                  Component nameComp = Component.literal(hasGiven ? given + " [" + profTitle + "]" : profTitle).withStyle(color);
+                  Component profTitleComp = tierIcon.isEmpty()
+                     ? this.getProfessionRankComponent()
+                     : Component.literal(tierIcon).append(this.getProfessionRankComponent());
+                  Component nameComp = (hasGiven
+                     ? Component.translatable("newcolleaguemod.nameplate.titled", given, profTitleComp)
+                     : profTitleComp.copy()).withStyle(color);
                   this.setCustomName(nameComp);
                } else {
-                  String displayName = hasGiven ? given : "Kobold Girl";
-                  this.setCustomName(Component.literal(displayName).withStyle(color));
+                  Component displayComp = hasGiven ? Component.literal(given) : Component.translatable("entity.newcolleaguemod.kobold_girl");
+                  this.setCustomName(displayComp.copy().withStyle(color));
                }
 
                this.setCustomNameVisible(true);
@@ -3612,8 +3603,8 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
       }
 
       player.sendSystemMessage(
-         Component.literal("⚔ ¡La " + this.getQueenRankAndName() + " ha caído derrotada! Usa tu Báculo de Mando con ella para decidir su destino.")
-            .withStyle(new ChatFormatting[]{ChatFormatting.GOLD, ChatFormatting.BOLD})
+         Component.translatable("newcolleaguemod.msg.duel.downed", this.getQueenRankAndNameComponent())
+            .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
       );
    }
 
@@ -3636,14 +3627,12 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             this.updateRulerCustomName();
             this.unequipHands();
             this.purgeWeaponsAndToolsForMagicUser();
-            Component speaker = Component.literal("<" + (this.getCustomGivenName().isEmpty() ? "Hechicera" : this.getCustomGivenName()) + "> ")
+            Component speaker = Component.literal("<")
+               .append(this.getCustomGivenName().isEmpty() ? KoboldProfession.SORCERESS.getDisplayNameComponent() : Component.literal(this.getCustomGivenName()))
+               .append(Component.literal("> "))
                .withStyle(ChatFormatting.LIGHT_PURPLE);
-            Component msg = Component.literal(
-                  "Me has perdonado la vida aun cuando la victoria era tuya... Desde hoy pongo mis artes mágicas a tu servicio como Hechicera. Mi pueblo ahora pertenece a la tribu "
-                     + primaryTribe
-                     + "."
-               )
-               .withStyle(new ChatFormatting[]{ChatFormatting.GREEN, ChatFormatting.BOLD});
+            Component msg = Component.translatable("newcolleaguemod.msg.judgment.spared", primaryTribe)
+               .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD);
             player.sendSystemMessage(speaker.copy().append(msg));
             annexTribeToPlayer(sl, player, oldTribe, primaryTribe, this);
             sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, this.getX(), this.getY() + 1.2, this.getZ(), 40, 0.5, 0.5, 0.5, 0.15);
@@ -3656,13 +3645,13 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             }
          } else {
             this.setMarkedForExecution(true);
-            Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-            Component msg = Component.literal("Así que este es mi final... Que los ancestros me reciban.")
-               .withStyle(new ChatFormatting[]{ChatFormatting.DARK_RED, ChatFormatting.ITALIC});
+            Component speaker = this.getQueenSpeakerComponent();
+            Component msg = Component.translatable("newcolleaguemod.msg.judgment.executed_last_words")
+               .withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC);
             player.sendSystemMessage(speaker.copy().append(msg));
             player.sendSystemMessage(
-               Component.literal("\ud83d\udde1 La " + this.getQueenRankAndName() + " ha sido sentenciada a muerte. Un último golpe sellará su destino.")
-                  .withStyle(new ChatFormatting[]{ChatFormatting.RED, ChatFormatting.BOLD})
+               Component.translatable("newcolleaguemod.msg.judgment.executed_prompt", this.getQueenRankAndNameComponent())
+                  .withStyle(ChatFormatting.RED, ChatFormatting.BOLD)
             );
             sl.sendParticles(ParticleTypes.SMOKE, this.getX(), this.getY() + 0.8, this.getZ(), 15, 0.3, 0.4, 0.3, 0.05);
             sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.WITHER_DEATH, SoundSource.HOSTILE, 0.6F, 1.6F);
@@ -4080,10 +4069,10 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          Player player = this.level().getPlayerByUUID(this.reincarnationInitiatorPlayerUUID);
          if (player != null) {
             player.sendSystemMessage(
-               Component.literal("\ud83d\udc51 ¡La reencarnación ha concluido! ")
-                  .withStyle(new ChatFormatting[]{ChatFormatting.GOLD, ChatFormatting.BOLD})
+               Component.translatable("newcolleaguemod.msg.reincarnation.complete_prefix")
+                  .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
                   .append(
-                     Component.literal("La " + this.getQueenRankAndName() + " ha renacido para gobernar la tribu " + this.getTribeName() + ".")
+                     Component.translatable("newcolleaguemod.msg.reincarnation.complete_body", this.getQueenRankAndNameComponent(), this.getTribeName())
                         .withStyle(ChatFormatting.YELLOW)
                   )
             );
@@ -4130,41 +4119,41 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                   rebel.setReprimandedCooldown(0);
                   serverLevel.sendParticles(ParticleTypes.ANGRY_VILLAGER, rebel.getX(), rebel.getY() + 1.2, rebel.getZ(), 14, 0.3, 0.3, 0.3, 0.05);
                   serverLevel.playSound(null, rebel.getX(), rebel.getY(), rebel.getZ(), ModSounds.KOBOLD_DENY.get(), SoundSource.NEUTRAL, 1.0F, 0.9F);
-                  String rebelName = rebel.getCustomGivenName().isEmpty()
-                     ? rebel.getProfession().getDisplayName() + " Rebelde"
-                     : rebel.getCustomGivenName() + " [" + rebel.getProfession().getDisplayName() + " Rebelde]";
+                  Component rebelSpeaker = rebel.getCustomGivenName().isEmpty()
+                     ? Component.literal("<").append(Component.translatable("newcolleaguemod.nameplate.rebel_role", "", rebel.getProfession().getDisplayNameComponent())).append(Component.literal("> "))
+                     : Component.literal("<" + rebel.getCustomGivenName() + " [").append(Component.translatable("newcolleaguemod.nameplate.rebel_role", "", rebel.getProfession().getDisplayNameComponent())).append(Component.literal("]> "));
                   player.sendSystemMessage(
-                     Component.literal("<" + rebelName + "> ")
+                     rebelSpeaker
+                        .copy()
                         .withStyle(ChatFormatting.RED)
                         .append(
-                           Component.literal(
-                                 "¡Jamás aceptaremos que borres el nombre de nuestra tribu! ¡La tribu " + oldTribeName + " no se inclinará ante tus caprichos!"
-                              )
-                              .withStyle(new ChatFormatting[]{ChatFormatting.RED, ChatFormatting.ITALIC})
+                           Component.translatable("newcolleaguemod.msg.rename_tribe.rebel_protest", oldTribeName)
+                              .withStyle(ChatFormatting.RED, ChatFormatting.ITALIC)
                         )
                   );
                }
 
-               Component queenWarningSpeaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
+               Component queenWarningSpeaker = this.getQueenSpeakerComponent();
                player.sendSystemMessage(
                   queenWarningSpeaker.copy()
                      .append(
-                        Component.literal("¡Insolentes! ¡No toleraré que ataquen a nuestro gobernante por este cambio sagrado!")
-                           .withStyle(new ChatFormatting[]{ChatFormatting.YELLOW, ChatFormatting.BOLD})
+                        Component.translatable("newcolleaguemod.msg.rename_tribe.queen_rebuke")
+                           .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD)
                      )
                );
             }
          }
 
-         Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
+         Component speaker = this.getQueenSpeakerComponent();
          player.sendSystemMessage(
             speaker.copy()
                .append(
-                  Component.literal("Por la voluntad de nuestro gobernante, nuestra tribu ahora será conocida formalmente como ")
+                  Component.translatable(
+                        "newcolleaguemod.msg.rename_tribe.success",
+                        Component.literal(newTribeName).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
+                     )
                      .withStyle(ChatFormatting.GREEN)
                )
-               .append(Component.literal(newTribeName).withStyle(new ChatFormatting[]{ChatFormatting.GOLD, ChatFormatting.BOLD}))
-               .append(Component.literal("."))
          );
       }
    }
@@ -4493,23 +4482,15 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             );
          }
 
-         Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
+         Component speaker = this.getQueenSpeakerComponent();
          if (completed < total) {
             int percent = (int)Math.round(completed * 100.0 / Math.max(1, total));
-            Component progressMsg = Component.literal(
-                  "¡Gran ofrenda para nuestro pueblo! Confianza: "
-                     + percent
-                     + "% ("
-                     + completed
-                     + "/"
-                     + total
-                     + " tributos). ¡Has recibido +5 niveles de experiencia!"
-               )
+            Component progressMsg = Component.translatable("newcolleaguemod.msg.pacifist.progress", percent, completed, total)
                .withStyle(ChatFormatting.GREEN);
             serverPlayer.sendSystemMessage(speaker.copy().append(progressMsg));
          } else {
             serverPlayer.sendSystemMessage(
-               speaker.copy().append(Component.literal("¡Tributo final recibido! ¡Has obtenido +5 niveles de experiencia!").withStyle(ChatFormatting.GREEN))
+               speaker.copy().append(Component.translatable("newcolleaguemod.msg.pacifist.final_tribute").withStyle(ChatFormatting.GREEN))
             );
             this.resolvePlayerPacifistVictory(serverPlayer);
          }
@@ -4619,7 +4600,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             boolean isSecondaryTribe = !primaryTribe.isEmpty() && !primaryTribe.equals(this.getTribeName());
             if (isSecondaryTribe) {
                String oldTribe = this.getTribeName();
-               String oldQueenRankAndName = this.getQueenRankAndName();
+               Component oldQueenRankComp = this.getQueenRankAndNameComponent();
                this.setQueen(false);
                this.setSurvivorQueen(false);
                this.setProfession(AbstractTribalEntity.KoboldProfession.SORCERESS);
@@ -4631,14 +4612,12 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                this.updateRulerCustomName();
                this.unequipHands();
                this.purgeWeaponsAndToolsForMagicUser();
-               Component speaker = Component.literal("<" + (this.getCustomGivenName().isEmpty() ? "Hechicera" : this.getCustomGivenName()) + "> ")
+               Component speaker = Component.literal("<")
+                  .append(this.getCustomGivenName().isEmpty() ? KoboldProfession.SORCERESS.getDisplayNameComponent() : Component.literal(this.getCustomGivenName()))
+                  .append(Component.literal("> "))
                   .withStyle(ChatFormatting.LIGHT_PURPLE);
-               Component peacefulRulerMsg = Component.literal(
-                     "Has demostrado tu sabiduría y bondad hacia mi pueblo. Cedo mi corona con honor y me pongo a tu servicio como Hechicera. Desde hoy nos unimos a la tribu "
-                        + primaryTribe
-                        + "."
-                  )
-                  .withStyle(new ChatFormatting[]{ChatFormatting.GOLD, ChatFormatting.BOLD});
+               Component peacefulRulerMsg = Component.translatable("newcolleaguemod.msg.pacifist.annex_queen_speech", primaryTribe)
+                  .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
                player.sendSystemMessage(speaker.copy().append(peacefulRulerMsg));
                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.5, this.getZ(), 50, 0.8, 0.8, 0.8, 0.1);
                level.sendParticles(ParticleTypes.HEART, this.getX(), this.getY() + 1.2, this.getZ(), 25, 0.6, 0.6, 0.6, 0.1);
@@ -4646,14 +4625,8 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0F, 1.0F);
                annexTribeToPlayer(level, player, oldTribe, primaryTribe, this);
                player.sendSystemMessage(
-                  Component.literal(
-                        "\ud83c\udf89 ¡Alianza pacífica completada! La tribu "
-                           + oldTribe
-                           + " ha sido anexada a tu tribu "
-                           + primaryTribe
-                           + ". La antigua " + oldQueenRankAndName + " ahora te sirve como Hechicera."
-                     )
-                     .withStyle(new ChatFormatting[]{ChatFormatting.GREEN, ChatFormatting.BOLD})
+                  Component.translatable("newcolleaguemod.msg.pacifist.annex_complete", oldTribe, primaryTribe, oldQueenRankComp)
+                     .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD)
                );
                int curLevel = player.getPersistentData().getInt("UnlockedBaculoLevel").orElse(1);
                if (curLevel < 7) {
@@ -4667,11 +4640,9 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                this.setHealth(this.getMaxHealth());
                this.setPersistenceRequired();
                this.updateRulerCustomName();
-               Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-               Component peacefulRulerMsg = Component.literal(
-                     "¡Tu generosidad y liderazgo han transformado a nuestra tribu! Has demostrado ser un verdadero protector y guía. ¡Toda la tribu te acepta con honor como nuestro legítimo gobernante!"
-                  )
-                  .withStyle(new ChatFormatting[]{ChatFormatting.GOLD, ChatFormatting.BOLD});
+               Component speaker = this.getQueenSpeakerComponent();
+               Component peacefulRulerMsg = Component.translatable("newcolleaguemod.msg.pacifist.ally_queen_speech")
+                  .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
                player.sendSystemMessage(speaker.copy().append(peacefulRulerMsg));
                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.5, this.getZ(), 50, 0.8, 0.8, 0.8, 0.1);
                level.sendParticles(ParticleTypes.HEART, this.getX(), this.getY() + 1.2, this.getZ(), 25, 0.6, 0.6, 0.6, 0.1);
@@ -4699,15 +4670,28 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                }
 
                player.sendSystemMessage(
-                  Component.literal(
-                        "\ud83c\udf89 ¡Alianza pacífica completada! " + loyalCount + " Kobold Girl(s) de la tribu se han unido a ti con total devoción."
-                     )
+                  Component.translatable("newcolleaguemod.msg.pacifist.ally_complete", loyalCount)
                      .withStyle(ChatFormatting.GREEN)
                );
                BaculoItem.upgradePlayerStaff(player, 2);
             }
          }
       }
+   }
+
+   public String getQueenRankBaseKey() {
+      int villageLevel = this.getVillageTier() != null ? this.getVillageTier().getLevel() : 1;
+
+      return switch (villageLevel) {
+         case 2 -> "newcolleaguemod.rank.queen";
+         case 3 -> "newcolleaguemod.rank.great_queen";
+         case 4 -> "newcolleaguemod.rank.empress";
+         default -> "newcolleaguemod.rank.princess";
+      };
+   }
+
+   public Component getQueenRankBaseComponent() {
+      return Component.translatable(this.getQueenRankBaseKey());
    }
 
    public String getQueenRankBase() {
@@ -4721,15 +4705,34 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
       };
    }
 
+   public Component getQueenFullRankComponent() {
+      Component base = this.getQueenRankBaseComponent();
+      return this.isSurvivorQueen() ? Component.translatable("newcolleaguemod.rank.survivor_format", base) : base;
+   }
+
    public String getQueenFullRank() {
       String rankBase = this.getQueenRankBase();
       return this.isSurvivorQueen() ? rankBase + " Sobreviviente" : rankBase;
+   }
+
+   public Component getQueenRankAndNameComponent() {
+      Component rank = this.getQueenFullRankComponent();
+      String given = this.getCustomGivenName();
+      return (given != null && !given.isEmpty()) ? Component.translatable("newcolleaguemod.rank.with_name", rank, given) : rank;
    }
 
    public String getQueenRankAndName() {
       String rank = this.getQueenFullRank();
       String given = this.getCustomGivenName();
       return (given != null && !given.isEmpty()) ? rank + " " + given : rank;
+   }
+
+   public Component getTribeRulerRankAndNameComponent() {
+      AbstractTribalEntity queen = this.isAnyQueen() ? this : this.getTribeQueen();
+      if (queen != null) {
+         return queen.getQueenRankAndNameComponent();
+      }
+      return this.getQueenRankBaseComponent();
    }
 
    public String getTribeRulerRankAndName() {
@@ -4747,6 +4750,18 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          || ((text.startsWith("Princesa") || text.startsWith("Reina") || text.startsWith("Gran Reina") || text.startsWith("Emperatriz")) && text.contains(" ("));
    }
 
+   public Component getQueenTitleComponent() {
+      Component title = this.getQueenFullRankComponent();
+      if (this.hasTribe()) {
+         return Component.translatable("newcolleaguemod.rank.with_tribe", title, this.getTribeName());
+      }
+      return title;
+   }
+
+   public MutableComponent getQueenSpeakerComponent() {
+      return Component.literal("<").append(this.getQueenTitleComponent()).append(Component.literal("> ")).withStyle(ChatFormatting.GOLD);
+   }
+
    public String getQueenTitle() {
       String title = this.getQueenFullRank();
       if (this.hasTribe()) {
@@ -4754,6 +4769,17 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
       }
 
       return title;
+   }
+
+   public Component getDisplayNameWithTribeComponent() {
+      if (this.isAnyQueen()) {
+         return this.getQueenTitleComponent();
+      }
+      Component base = this.getProfession().getDisplayNameComponent();
+      if (this.hasTribe()) {
+         return Component.translatable("newcolleaguemod.rank.with_tribe", base, this.getTribeName());
+      }
+      return base;
    }
 
    public String getDisplayNameWithTribe() {
@@ -5034,11 +5060,9 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                LAST_AURA_GREETING_TICK.put(serverPlayer.getUUID(), now);
                this.getLookControl().setLookAt(serverPlayer, 30.0F, 30.0F);
                this.setYBodyRot(this.getYHeadRot());
-               Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-               Component auraMsg = Component.literal(
-                     "Esa aura es inconfundible... pero me sorprende que sea un humano quien la porta. Dime ¿acaso vienes a someter a mi pueblo?"
-                  )
-                  .withStyle(new ChatFormatting[]{ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC});
+               Component speaker = this.getQueenSpeakerComponent();
+               Component auraMsg = Component.translatable("newcolleaguemod.msg.queen.aura_greeting")
+                  .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC);
                serverPlayer.sendSystemMessage(speaker.copy().append(auraMsg));
                level.sendParticles(ParticleTypes.ENCHANT, this.getX(), this.getY() + 1.2, this.getZ(), 14, 0.4, 0.4, 0.4, 0.05);
                level.sendParticles(ParticleTypes.PORTAL, this.getX(), this.getY() + 1.0, this.getZ(), 8, 0.3, 0.3, 0.3, 0.02);
@@ -5050,11 +5074,11 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             Player duelPlayer = this.level().getPlayerByUUID(this.playerDuelTargetUUID);
             if (duelPlayer == null || !duelPlayer.isAlive() || this.distanceToSqr(duelPlayer) > 2304.0) {
                if (duelPlayer != null && !duelPlayer.isAlive()) {
-                  Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
+                  Component speaker = this.getQueenSpeakerComponent();
                   duelPlayer.sendSystemMessage(
                      speaker.copy()
                         .append(
-                           Component.literal("Tu soberbia te ha costado caro, forastero. Nadie desafía el dominio de mi tribu en vano.")
+                           Component.translatable("newcolleaguemod.msg.duel.player_defeated")
                               .withStyle(ChatFormatting.RED)
                         )
                   );
@@ -5143,8 +5167,8 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                               null, duelPlayer.getX(), duelPlayer.getY(), duelPlayer.getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.5F, 1.5F
                            );
                            duelPlayer.sendSystemMessage(
-                              Component.literal("¡No puedes salir del círculo del duelo!")
-                                 .withStyle(new ChatFormatting[]{ChatFormatting.RED, ChatFormatting.BOLD})
+                              Component.translatable("newcolleaguemod.msg.duel.cannot_leave")
+                                 .withStyle(ChatFormatting.RED, ChatFormatting.BOLD)
                            );
                         }
                      }
@@ -5861,8 +5885,8 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             QueenSoulTracker.spawnSoul(killerPlayer, queenRank, queenName, oldTribe, queenTier, this.position().add(0.0, 1.0, 0.0));
             annexTribeToPlayer(level, killerPlayer, oldTribe, primaryTribe, this);
             killerPlayer.sendSystemMessage(
-               Component.literal("⚔ Has ejecutado a la " + queenRankAndName + " de " + oldTribe + ". Toda su tribu ha sido anexada a tu tribu " + primaryTribe + ".")
-                  .withStyle(new ChatFormatting[]{ChatFormatting.GOLD, ChatFormatting.BOLD})
+               Component.translatable("newcolleaguemod.msg.queen.executed_annex", this.getQueenRankAndNameComponent(), oldTribe, primaryTribe)
+                  .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
             );
          }
       } else {
@@ -10448,7 +10472,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             if (!this.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {
                if (this.isMarkedForExecution()) {
                   serverPlayer.sendSystemMessage(
-                     Component.literal("§cLa " + this.getQueenRankAndName() + " ya ha sido sentenciada a muerte. Asesta el golpe de gracia para concluir.").withStyle(ChatFormatting.RED)
+                     Component.translatable("newcolleaguemod.msg.queen.marked_execution", this.getQueenRankAndNameComponent()).withStyle(ChatFormatting.RED)
                   );
                } else {
                   PacketDistributor.sendToPlayer(
@@ -10463,7 +10487,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          } else {
             if (!this.level().isClientSide()) {
                player.sendSystemMessage(
-                  Component.literal("§eLa " + this.getQueenRankAndName() + " está inmóvil e indefensa. Usa el Báculo de Mando con ella para decidir su destino.")
+                  Component.translatable("newcolleaguemod.msg.queen.downed_helpless", this.getQueenRankAndNameComponent())
                      .withStyle(ChatFormatting.YELLOW)
                );
             }
@@ -10482,15 +10506,13 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          return InteractionResult.SUCCESS;
       } else if (this.isPurging()) {
          if (!this.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {
-            String kName = this.getCustomGivenName().isEmpty() ? this.getProfession().getDisplayName() : this.getCustomGivenName();
+            Component kNameComp = this.getCustomGivenName().isEmpty() ? this.getProfession().getDisplayNameComponent() : Component.literal(this.getCustomGivenName());
             serverPlayer.sendSystemMessage(
-               Component.literal("<" + kName + "> ")
+               Component.literal("<").append(kNameComp).append(Component.literal("> "))
                   .withStyle(ChatFormatting.RED)
                   .append(
-                     Component.literal(
-                           "Mi alma está en suspenso... Has extraído el rencor con tu báculo, pero no descansaré en paz hasta que la criatura poseída sea destruida."
-                        )
-                        .withStyle(new ChatFormatting[]{ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC})
+                     Component.translatable("newcolleaguemod.msg.purge.waiting")
+                        .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC)
                   )
             );
             Level var45;
@@ -10565,7 +10587,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                         }
 
                         this.triggerActionAnimation();
-                        serverPlayer.sendSystemMessage(Component.literal("§aHas nombrado a esta Kobold como: §e" + rawName));
+                        serverPlayer.sendSystemMessage(Component.translatable("newcolleaguemod.msg.rename.success", rawName).withStyle(ChatFormatting.GREEN));
                      }
                   }
 
@@ -10593,21 +10615,19 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                            }
 
                            this.triggerActionAnimation();
-                           Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-                           String ofrendaDesc = itemInHand.is(Items.AMETHYST_SHARD) ? "ofrenda de resonancia arcana" : "generosa ofrenda";
+                           Component speaker = this.getQueenSpeakerComponent();
+                           Component ofrendaComp = Component.translatable(
+                              itemInHand.is(Items.AMETHYST_SHARD) ? "newcolleaguemod.msg.offering.arcane" : "newcolleaguemod.msg.offering.generous"
+                           );
                            serverPlayer.sendSystemMessage(
                               speaker.copy()
                                  .append(
-                                    Component.literal(
-                                       "Agradezco tu "
-                                          + ofrendaDesc
-                                          + " (+§e"
-                                          + boost
-                                          + "§a prosperidad para la aldea). Prosperidad actual: §e"
-                                          + this.getProsperity()
-                                          + "§a pts (§b"
-                                          + this.getVillageTier().getDisplayName()
-                                          + "§a)."
+                                    Component.translatable(
+                                       "newcolleaguemod.msg.offering.queen_thanks",
+                                       ofrendaComp,
+                                       boost,
+                                       this.getProsperity(),
+                                       this.getVillageTier().getDisplayNameComponent()
                                     )
                                  )
                            );
@@ -10636,23 +10656,15 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
 
                               this.triggerActionAnimation();
                               this.addProfessionXP(xpGain);
-                              String name = this.getCustomGivenName().isEmpty() ? this.getProfession().getDisplayName() : this.getCustomGivenName();
-                              String motivo = itemInHand.is(Items.AMETHYST_SHARD) ? "cristales de amatista arcanos" : "gemas";
+                              Component nameComp = this.getCustomGivenName().isEmpty() ? this.getProfession().getDisplayNameComponent() : Component.literal(this.getCustomGivenName());
+                              Component motivoComp = Component.translatable(
+                                 itemInHand.is(Items.AMETHYST_SHARD) ? "newcolleaguemod.msg.training.amethyst" : "newcolleaguemod.msg.training.gems"
+                              );
                               serverPlayer.sendSystemMessage(
-                                 Component.literal(
-                                    "§aHas instruido a §e"
-                                       + name
-                                       + "§a con "
-                                       + motivo
-                                       + " (+§b"
-                                       + xpGain
-                                       + " XP§a de oficio). Progreso actual: §e"
-                                       + this.getProfessionXP()
-                                       + " XP§a."
-                                 )
+                                 Component.translatable("newcolleaguemod.msg.training.success", nameComp, motivoComp, xpGain, this.getProfessionXP())
                               );
                            } else {
-                              serverPlayer.sendSystemMessage(Component.literal("§eEsta súbdita ya ostenta el máximo rango de maestría (Tier 4)."));
+                              serverPlayer.sendSystemMessage(Component.translatable("newcolleaguemod.msg.training.max_tier").withStyle(ChatFormatting.YELLOW));
                            }
                         }
 
@@ -10665,19 +10677,18 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                         boolean current = this.canEngageCreeper();
                         boolean next = !current;
                         this.setDesignatedAttackCreepers(next);
-                        String name = this.getCustomGivenName().isEmpty() ? this.getProfession().getDisplayName() : this.getCustomGivenName();
-                        if (this.isAnyQueen()) {
-                           name = this.getQueenTitle();
-                        }
+                        Component nameComp = this.isAnyQueen()
+                           ? this.getQueenTitleComponent()
+                           : (this.getCustomGivenName().isEmpty() ? this.getProfession().getDisplayNameComponent() : Component.literal(this.getCustomGivenName()));
 
                         if (next) {
                            serverPlayer.sendSystemMessage(
-                              Component.literal("§6[" + name + "] §aDirectiva de combate: Ahora ATACARÁ a los Creepers. \ud83d\udca3"), true
+                              Component.translatable("newcolleaguemod.msg.directive.creeper.attack", nameComp), true
                            );
                            this.playSound(SoundEvents.FIRECHARGE_USE, 1.0F, 1.2F);
                         } else {
                            serverPlayer.sendSystemMessage(
-                              Component.literal("§6[" + name + "] §eDirectiva de combate: IGNORARÁ a los Creepers por seguridad."), true
+                              Component.translatable("newcolleaguemod.msg.directive.creeper.ignore", nameComp), true
                            );
                            this.playSound(ModSounds.KOBOLD_ACCEPT.get(), 1.0F, 1.2F);
                         }
@@ -10695,19 +10706,18 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                         boolean current = this.canEngageEnderman();
                         boolean next = !current;
                         this.setDesignatedAttackEndermans(next);
-                        String name = this.getCustomGivenName().isEmpty() ? this.getProfession().getDisplayName() : this.getCustomGivenName();
-                        if (this.isAnyQueen()) {
-                           name = this.getQueenTitle();
-                        }
+                        Component nameComp = this.isAnyQueen()
+                           ? this.getQueenTitleComponent()
+                           : (this.getCustomGivenName().isEmpty() ? this.getProfession().getDisplayNameComponent() : Component.literal(this.getCustomGivenName()));
 
                         if (next) {
                            serverPlayer.sendSystemMessage(
-                              Component.literal("§6[" + name + "] §aDirectiva de combate: Ahora ATACARÁ a los Endermans. \ud83d\udc41"), true
+                              Component.translatable("newcolleaguemod.msg.directive.enderman.attack", nameComp), true
                            );
                            this.playSound(SoundEvents.ENDERMAN_TELEPORT, 1.0F, 1.2F);
                         } else {
                            serverPlayer.sendSystemMessage(
-                              Component.literal("§6[" + name + "] §eDirectiva de combate: IGNORARÁ a los Endermans por seguridad."), true
+                              Component.translatable("newcolleaguemod.msg.directive.enderman.ignore", nameComp), true
                            );
                            this.playSound(ModSounds.KOBOLD_ACCEPT.get(), 1.0F, 1.2F);
                         }
@@ -10722,13 +10732,12 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                      return InteractionResult.SUCCESS;
                   } else if (this.isMagicUser() && isWeaponOrToolOrShield(itemInHand)) {
                      if (!this.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {
-                        String title = this.isAnyQueen()
-                           ? this.getQueenTitle()
-                           : (this.getCustomGivenName().isEmpty() ? "Hechicera" : this.getCustomGivenName());
+                        Component speakerComp = this.isAnyQueen()
+                           ? this.getQueenTitleComponent()
+                           : (this.getCustomGivenName().isEmpty() ? KoboldProfession.SORCERESS.getDisplayNameComponent() : Component.literal(this.getCustomGivenName()));
                         serverPlayer.sendSystemMessage(
-                           Component.literal(
-                              "§d<" + title + "> §cNo necesito armas, herramientas ni escudos terrenales; mi único poder emana de las artes mágicas."
-                           )
+                           Component.literal("§d<").append(speakerComp).append(Component.literal("> "))
+                              .append(Component.translatable("newcolleaguemod.msg.magic.refuse_weapons").withStyle(ChatFormatting.RED))
                         );
                         this.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 1.2F);
                      }
@@ -10738,19 +10747,16 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                      && (isWeaponOrToolOrShield(itemInHand) || isAnyArmor(itemInHand))
                      && !this.isEquipmentAllowedByTribeTier(itemInHand)) {
                      if (!this.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {
-                        String name = this.getCustomGivenName().isEmpty()
-                           ? (this.isAnyQueen() ? this.getQueenTitle() : this.getProfession().getDisplayName())
-                           : this.getCustomGivenName();
+                        Component nameComp = this.getCustomGivenName().isEmpty()
+                           ? (this.isAnyQueen() ? this.getQueenTitleComponent() : this.getProfession().getDisplayNameComponent())
+                           : Component.literal(this.getCustomGivenName());
                         VillageTier tier = this.getVillageTier();
                         serverPlayer.sendSystemMessage(
-                           Component.literal(
-                              "§c["
-                                 + name
-                                 + "] Nuestra tribu está en rango "
-                                 + tier.getIcon()
-                                 + " "
-                                 + tier.getDisplayName()
-                                 + ". Aún no dominamos las técnicas para utilizar este equipamiento superior."
+                           Component.translatable(
+                              "newcolleaguemod.msg.equip.tier_locked",
+                              nameComp,
+                              tier.getIcon(),
+                              tier.getDisplayNameComponent()
                            )
                         );
                         this.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 1.2F);
@@ -10777,8 +10783,8 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                                     sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2, this.getZ(), 8, 0.3, 0.3, 0.3, 0.05);
                                  }
 
-                                 String name = this.getCustomGivenName().isEmpty() ? "Esta súbdita" : this.getCustomGivenName();
-                                 serverPlayer.sendSystemMessage(Component.literal("§a" + name + " ahora es §eGranjera§a de la tribu."));
+                                 Component nameComp = this.getCustomGivenName().isEmpty() ? Component.translatable("newcolleaguemod.subject.this") : Component.literal(this.getCustomGivenName());
+                                 serverPlayer.sendSystemMessage(Component.translatable("newcolleaguemod.msg.prof_assign.farmer", nameComp));
                               }
 
                               return InteractionResult.SUCCESS;
@@ -10787,12 +10793,10 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                            if (!this.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {
                               boolean newState = !this.canTillWildLand();
                               this.setCanTillWildLand(newState);
-                              String name = this.getCustomGivenName().isEmpty() ? "Granjera" : this.getCustomGivenName();
+                              Component nameComp = this.getCustomGivenName().isEmpty() ? KoboldProfession.FARMER.getDisplayNameComponent() : Component.literal(this.getCustomGivenName());
                               if (newState) {
                                  serverPlayer.sendSystemMessage(
-                                    Component.literal(
-                                       "§6[" + name + "] §aPermiso asignado: ahora arará nuevas tierras vírgenes cerca de fuentes de agua. \ud83c\udf31"
-                                    ),
+                                    Component.translatable("newcolleaguemod.msg.farmer.till_on", nameComp),
                                     true
                                  );
                                  this.playSound(SoundEvents.HOE_TILL, 1.0F, 1.0F);
@@ -10803,7 +10807,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                                  }
                               } else {
                                  serverPlayer.sendSystemMessage(
-                                    Component.literal("§6[" + name + "] §ePermiso revocado: solo cosechará y replantará en huertos existentes de la aldea."),
+                                    Component.translatable("newcolleaguemod.msg.farmer.till_off", nameComp),
                                     true
                                  );
                                  this.playSound(ModSounds.KOBOLD_ACCEPT.get(), 1.0F, 1.0F);
@@ -10830,8 +10834,8 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                                  sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2, this.getZ(), 8, 0.3, 0.3, 0.3, 0.05);
                               }
 
-                              String name = this.getCustomGivenName().isEmpty() ? "Esta súbdita" : this.getCustomGivenName();
-                              serverPlayer.sendSystemMessage(Component.literal("§a" + name + " ahora es §eCazadora§a de la tribu."));
+                              Component nameComp = this.getCustomGivenName().isEmpty() ? Component.translatable("newcolleaguemod.subject.this") : Component.literal(this.getCustomGivenName());
+                              serverPlayer.sendSystemMessage(Component.translatable("newcolleaguemod.msg.prof_assign.hunter", nameComp));
                            }
 
                            return InteractionResult.SUCCESS;
@@ -10855,8 +10859,8 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                                  sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2, this.getZ(), 8, 0.3, 0.3, 0.3, 0.05);
                               }
 
-                              String name = this.getCustomGivenName().isEmpty() ? "Esta súbdita" : this.getCustomGivenName();
-                              serverPlayer.sendSystemMessage(Component.literal("§a" + name + " ahora es §eGuardia§a defensora de la tribu."));
+                              Component nameComp = this.getCustomGivenName().isEmpty() ? Component.translatable("newcolleaguemod.subject.this") : Component.literal(this.getCustomGivenName());
+                              serverPlayer.sendSystemMessage(Component.translatable("newcolleaguemod.msg.prof_assign.guard", nameComp));
                            }
 
                            return InteractionResult.SUCCESS;
@@ -10880,8 +10884,8 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                                  sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2, this.getZ(), 8, 0.3, 0.3, 0.3, 0.05);
                               }
 
-                              String name = this.getCustomGivenName().isEmpty() ? "Esta súbdita" : this.getCustomGivenName();
-                              serverPlayer.sendSystemMessage(Component.literal("§a" + name + " ahora es §eVigilante§a de la tribu."));
+                              Component nameComp = this.getCustomGivenName().isEmpty() ? Component.translatable("newcolleaguemod.subject.this") : Component.literal(this.getCustomGivenName());
+                              serverPlayer.sendSystemMessage(Component.translatable("newcolleaguemod.msg.prof_assign.vigilant", nameComp));
                            }
 
                            return InteractionResult.SUCCESS;
@@ -10904,9 +10908,9 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                                  sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2, this.getZ(), 8, 0.3, 0.3, 0.3, 0.05);
                               }
 
-                              String name = this.getCustomGivenName().isEmpty() ? "Esta súbdita" : this.getCustomGivenName();
+                              Component nameComp = this.getCustomGivenName().isEmpty() ? Component.translatable("newcolleaguemod.subject.this") : Component.literal(this.getCustomGivenName());
                               serverPlayer.sendSystemMessage(
-                                 Component.literal("§a" + name + " ahora es §eConstructora§a de la tribu. Aplanará el terreno y construirá estructuras.")
+                                 Component.translatable("newcolleaguemod.msg.prof_assign.builder", nameComp)
                               );
                            }
 
@@ -10930,9 +10934,9 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                                  sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2, this.getZ(), 8, 0.3, 0.3, 0.3, 0.05);
                               }
 
-                              String name = this.getCustomGivenName().isEmpty() ? "Esta súbdita" : this.getCustomGivenName();
+                              Component nameComp = this.getCustomGivenName().isEmpty() ? Component.translatable("newcolleaguemod.subject.this") : Component.literal(this.getCustomGivenName());
                               serverPlayer.sendSystemMessage(
-                                 Component.literal("§a" + name + " ahora es §eMinera§a de la tribu. Extraerá recursos y minerales de las profundidades.")
+                                 Component.translatable("newcolleaguemod.msg.prof_assign.miner", nameComp)
                               );
                            }
 
@@ -10943,11 +10947,11 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                            if (!this.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {
                               MinerMiningMode nextMode = this.getMiningMode().next();
                               this.setMiningMode(nextMode);
-                              String name = this.getCustomGivenName().isEmpty() ? "Minera" : this.getCustomGivenName();
+                              Component nameComp = this.getCustomGivenName().isEmpty() ? KoboldProfession.MINER.getDisplayNameComponent() : Component.literal(this.getCustomGivenName());
                               serverPlayer.sendSystemMessage(
-                                 Component.literal("§6[" + name + " - Minera] §aModo de minería configurado: §e" + nextMode.getDisplayName()), true
+                                 Component.translatable("newcolleaguemod.msg.miner.mode_set", nameComp, nextMode.getDisplayNameComponent()), true
                               );
-                              serverPlayer.sendSystemMessage(Component.literal("§7↳ §f" + nextMode.getDescription()));
+                              serverPlayer.sendSystemMessage(Component.literal("§7↳ §f").append(nextMode.getDescriptionComponent()));
                               this.playSound(SoundEvents.ANVIL_USE, 0.8F, 1.3F);
                               Level var118;
                               if ((var118 = this.level()) instanceof ServerLevel) {
@@ -10963,18 +10967,14 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                            if (!this.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {
                               MinerTargetResource target = MinerTargetResource.fromItem(itemInHand);
                               this.setMiningTarget(target);
-                              String name = this.getCustomGivenName().isEmpty() ? "Minera" : this.getCustomGivenName();
+                              Component nameComp = this.getCustomGivenName().isEmpty() ? KoboldProfession.MINER.getDisplayNameComponent() : Component.literal(this.getCustomGivenName());
                               int optimalY = target.getOptimalY(this.level(), this.blockPosition());
                               serverPlayer.sendSystemMessage(
-                                 Component.literal(
-                                    "§6["
-                                       + name
-                                       + " - Minera] §aRecurso objetivo configurado: "
-                                       + target.getColorCode()
-                                       + target.getDisplayName()
-                                       + " §7(Capa óptima: §eY = "
-                                       + optimalY
-                                       + "§7)"
+                                 Component.translatable(
+                                    "newcolleaguemod.msg.miner.target_set",
+                                    nameComp,
+                                    Component.literal(target.getColorCode()).append(target.getDisplayNameComponent()),
+                                    optimalY
                                  ),
                                  true
                               );
@@ -10994,9 +10994,9 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                            && player.isShiftKeyDown()) {
                            if (!this.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {
                               this.setMiningTarget(MinerTargetResource.ALL);
-                              String name = this.getCustomGivenName().isEmpty() ? "Minera" : this.getCustomGivenName();
+                              Component nameComp = this.getCustomGivenName().isEmpty() ? KoboldProfession.MINER.getDisplayNameComponent() : Component.literal(this.getCustomGivenName());
                               serverPlayer.sendSystemMessage(
-                                 Component.literal("§6[" + name + " - Minera] §aRecurso objetivo restablecido a: §dTodos los Minerales (Plan Maestro)"), true
+                                 Component.translatable("newcolleaguemod.msg.miner.target_reset", nameComp), true
                               );
                               this.playSound(ModSounds.KOBOLD_ACCEPT.get(), 1.0F, 1.2F);
                               Level var96;
@@ -11032,9 +11032,9 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                                  sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2, this.getZ(), 8, 0.3, 0.3, 0.3, 0.05);
                               }
 
-                              String name = this.getCustomGivenName().isEmpty() ? "Esta súbdita" : this.getCustomGivenName();
+                              Component nameComp = this.getCustomGivenName().isEmpty() ? Component.translatable("newcolleaguemod.subject.this") : Component.literal(this.getCustomGivenName());
                               serverPlayer.sendSystemMessage(
-                                 Component.literal("§a" + name + " ahora es §eAlquimista§a de la tribu. Elaborará raciones doradas y medicinas para la tribu.")
+                                 Component.translatable("newcolleaguemod.msg.prof_assign.alchemist", nameComp)
                               );
                            }
 
@@ -11064,9 +11064,9 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                                  sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2, this.getZ(), 8, 0.3, 0.3, 0.3, 0.05);
                               }
 
-                              String name = this.getCustomGivenName().isEmpty() ? "Esta súbdita" : this.getCustomGivenName();
+                              Component nameComp = this.getCustomGivenName().isEmpty() ? Component.translatable("newcolleaguemod.subject.this") : Component.literal(this.getCustomGivenName());
                               serverPlayer.sendSystemMessage(
-                                 Component.literal("§a" + name + " ahora es §eExploradora§a de la tribu. Rastreará territorio y reportará a la " + this.getTribeRulerRankAndName() + ".")
+                                 Component.translatable("newcolleaguemod.msg.prof_assign.scout", nameComp, this.getTribeRulerRankAndNameComponent())
                               );
                            }
 
@@ -11097,11 +11097,9 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                                  sl.sendParticles(ParticleTypes.WITCH, this.getX(), this.getY() + 1.2, this.getZ(), 10, 0.3, 0.4, 0.3, 0.05);
                               }
 
-                              String name = this.getCustomGivenName().isEmpty() ? "Esta súbdita" : this.getCustomGivenName();
+                              Component nameComp = this.getCustomGivenName().isEmpty() ? Component.translatable("newcolleaguemod.subject.this") : Component.literal(this.getCustomGivenName());
                               serverPlayer.sendSystemMessage(
-                                 Component.literal(
-                                    "§d✨ " + name + " ha sido iniciada en las artes arcanas como §5Novicia§d. Canalizará la magia pura en defensa de la tribu."
-                                 )
+                                 Component.translatable("newcolleaguemod.msg.prof_assign.sorceress", nameComp)
                               );
                            }
 
@@ -11117,14 +11115,13 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                               EquipmentSlot slot = equippable.slot();
                               if (!this.isEquipmentAllowedByTribeTier(itemInHand)) {
                                  if (!this.level().isClientSide() && player instanceof ServerPlayer sp) {
-                                    Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
+                                    Component speaker = this.getQueenSpeakerComponent();
                                     sp.sendSystemMessage(
                                        speaker.copy()
                                           .append(
-                                             Component.literal(
-                                                "§cNuestra tribu es de rango §e"
-                                                   + this.getVillageTier().getDisplayName()
-                                                   + "§c y aún no posee la instrucción militar para usar esta armadura."
+                                             Component.translatable(
+                                                "newcolleaguemod.msg.equip.armor_tier_locked",
+                                                this.getVillageTier().getDisplayNameComponent()
                                              )
                                           )
                                     );
@@ -11240,11 +11237,11 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                               this.setGuardPosition(this.blockPosition());
                            }
 
-                           String name = this.isAnyQueen()
-                              ? this.getQueenTitle()
-                              : (this.getCustomGivenName().isEmpty() ? this.getProfession().getDisplayName() : this.getCustomGivenName());
+                           Component nameComp = this.isAnyQueen()
+                              ? this.getQueenTitleComponent()
+                              : (this.getCustomGivenName().isEmpty() ? this.getProfession().getDisplayNameComponent() : Component.literal(this.getCustomGivenName()));
                            serverPlayer.sendSystemMessage(
-                              Component.literal("§e" + name + " §7ahora está en postura: §f" + next.getIcon() + " §6" + next.getDisplayName()), true
+                              Component.translatable("newcolleaguemod.msg.stance.changed", nameComp, next.getIcon(), next.getDisplayNameComponent()), true
                            );
                            this.playSound(
                               next == AbstractTribalEntity.CommandStance.FOLLOW
@@ -11273,7 +11270,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                   this.playSound(ModSounds.KOBOLD_TRADE.get(), this.getSoundVolume(), this.getVoicePitch());
                   this.updatePacifistOfferForPlayer(serverPlayer);
                   this.setTradingPlayer(serverPlayer);
-                  this.openTradingScreen(serverPlayer, Component.literal("Desarrollo: " + this.getTribeName()), 1);
+                  this.openTradingScreen(serverPlayer, Component.translatable("newcolleaguemod.screen.trading.title", this.getTribeName()), 1);
                }
 
                return InteractionResult.SUCCESS;
@@ -11288,14 +11285,14 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             ItemStack staff = player.getMainHandItem().is((Item)ModItems.BACULO.get()) ? player.getMainHandItem() : player.getOffhandItem();
             if (BaculoItem.hasCorruptedEssence(staff)) {
                if (!this.level().isClientSide()) {
-                  BaculoEventHandler.sendFloatingMessage(player, Component.literal("§cEl Báculo ya contiene una Esencia de Rencor"));
+                  BaculoEventHandler.sendFloatingMessage(player, Component.translatable("newcolleaguemod.msg.baculo.already_corrupted").withStyle(ChatFormatting.RED));
                }
 
                return InteractionResult.SUCCESS;
             } else if (BaculoItem.hasQueenSoul(staff)) {
                if (!this.level().isClientSide()) {
-                  String soulRank = BaculoItem.getQueenSoulRank(staff);
-                  BaculoEventHandler.sendFloatingMessage(player, Component.literal("§cEl Báculo contiene el alma de una " + soulRank));
+                  Component soulRankComp = BaculoItem.getQueenSoulRankComponent(staff);
+                  BaculoEventHandler.sendFloatingMessage(player, Component.translatable("newcolleaguemod.msg.baculo.contains_queen_soul", soulRankComp).withStyle(ChatFormatting.RED));
                }
 
                return InteractionResult.SUCCESS;
@@ -11354,8 +11351,8 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             case 1: {
                this.getLookControl().setLookAt(player, 30.0F, 30.0F);
                this.setYBodyRot(this.getYHeadRot());
-               Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-               Component msg = Component.literal("Puedes hablar conmigo cuando quieras.").withStyle(ChatFormatting.AQUA);
+               Component speaker = this.getQueenSpeakerComponent();
+               Component msg = Component.translatable("newcolleaguemod.msg.dialogue.just_passing").withStyle(ChatFormatting.AQUA);
                player.sendSystemMessage(speaker.copy().append(msg));
                this.playSound(ModSounds.KOBOLD_ACCEPT.get(), 0.9F, 1.1F);
                Level var13;
@@ -11367,8 +11364,8 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             }
             case 2: {
                if (this.pacifistRouteChosen) {
-                  Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-                  Component msg = Component.literal("Has elegido el camino de la paz y el progreso para mi pueblo. El camino de la violencia ha quedado atrás.")
+                  Component speaker = this.getQueenSpeakerComponent();
+                  Component msg = Component.translatable("newcolleaguemod.msg.dialogue.pacifist_no_duel")
                      .withStyle(ChatFormatting.RED);
                   player.sendSystemMessage(speaker.copy().append(msg));
                   return;
@@ -11382,13 +11379,12 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                this.setYBodyRot(this.getYHeadRot());
                boolean wasChosen = this.pacifistRouteChosen;
                this.pacifistRouteChosen = true;
-               Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
+               Component speaker = this.getQueenSpeakerComponent();
                if (!wasChosen) {
-                  Component msg = doesPlayerOwnAnyTribe(player)
-                     ? Component.literal("Si tus palabras son sinceras y vienes a ayudarnos como a tu pueblo, muéstralo con estas ofrendas.")
-                        .withStyle(ChatFormatting.GREEN)
-                     : Component.literal("Si deseas ganarte la lealtad de mi tribu con sabiduría, ayúdanos con estas ofrendas.")
-                        .withStyle(ChatFormatting.GREEN);
+                  Component msg = Component.translatable(
+                        doesPlayerOwnAnyTribe(player) ? "newcolleaguemod.msg.dialogue.pacifist_start_ally" : "newcolleaguemod.msg.dialogue.pacifist_start_new"
+                     )
+                     .withStyle(ChatFormatting.GREEN);
                   player.sendSystemMessage(speaker.copy().append(msg));
                }
 
@@ -11401,7 +11397,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
 
                this.updatePacifistOfferForPlayer(player);
                this.setTradingPlayer(player);
-               this.openTradingScreen(player, Component.literal("Desarrollo: " + this.getTribeName()), 1);
+               this.openTradingScreen(player, Component.translatable("newcolleaguemod.screen.trading.title", this.getTribeName()), 1);
                break;
             }
             case 4:
@@ -11475,14 +11471,14 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, girl.getX(), girl.getY() + 1.2, girl.getZ(), 4, 0.2, 0.2, 0.2, 0.05);
             count++;
          }
-         String orderText = switch (stance) {
-            case WORK -> "¡Todas a sus puestos! Continúen con sus labores cotidianas.";
-            case FOLLOW -> "¡Toda la tribu, sigan a nuestro gobernante!";
-            case GUARD -> "¡Toda la tribu en guardia! Defiendan el territorio de la tribu.";
+         Component orderComp = switch (stance) {
+            case WORK -> Component.translatable("newcolleaguemod.msg.order.work");
+            case FOLLOW -> Component.translatable("newcolleaguemod.msg.order.follow");
+            case GUARD -> Component.translatable("newcolleaguemod.msg.order.guard");
          };
-         Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
+         Component speaker = this.getQueenSpeakerComponent();
          player.sendSystemMessage(
-            speaker.copy().append(Component.literal(orderText + " (§e" + count + " miembros de la tribu, incluida la " + this.getQueenTitle() + ", recibieron la orden§f)").withStyle(ChatFormatting.YELLOW))
+            speaker.copy().append(Component.translatable("newcolleaguemod.msg.order.broadcast_count", orderComp, count, this.getQueenTitleComponent()).withStyle(ChatFormatting.YELLOW))
          );
          this.playSound(
             stance == AbstractTribalEntity.CommandStance.FOLLOW
@@ -11563,17 +11559,19 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             }
          }
 
-         Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-         String orderMsg = switch (scope) {
-            case ALL -> "¡Toda la tribu, sigan a nuestro gobernante! (§e" + followers.size() + " miembros, incluida la " + this.getQueenTitle() + "§f)";
-            case HALF -> "¡La mitad de la tribu (§e" + followers.size() + " súbditas§f) seguirá a nuestro gobernante! El resto permanecerá en sus labores habituales.";
+         Component speaker = this.getQueenSpeakerComponent();
+         Component orderComp = switch (scope) {
+            case ALL -> Component.translatable("newcolleaguemod.msg.follow.all", followers.size(), this.getQueenTitleComponent());
+            case HALF -> Component.translatable("newcolleaguemod.msg.follow.half", followers.size());
             case PROFESSION -> {
-               String profName = targetProfession != null ? targetProfession.getDisplayName() : "Especialistas";
-               yield "¡Todas las " + profName + "s (§e" + followers.size() + " súbditas§f) seguirán a nuestro gobernante! El resto continuará con sus labores.";
+               Component profComp = targetProfession != null
+                  ? targetProfession.getPluralNameComponent()
+                  : Component.translatable("newcolleaguemod.profession.specialists");
+               yield Component.translatable("newcolleaguemod.msg.follow.profession", profComp, followers.size());
             }
          };
 
-         player.sendSystemMessage(speaker.copy().append(Component.literal(orderMsg).withStyle(ChatFormatting.YELLOW)));
+         player.sendSystemMessage(speaker.copy().append(orderComp.copy().withStyle(ChatFormatting.YELLOW)));
          this.playSound(SoundEvents.BELL_BLOCK, 1.0F, 1.0F);
       }
    }
@@ -11593,10 +11591,10 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             m.setDesignatedAttackCreepers(newState);
          }
 
-         String msg = newState
-            ? "§6[Tribu " + this.getTribeName() + "] §aDirectiva de combate: La tribu ahora §lATACARÁ§a a los Creepers. \ud83d\udca3"
-            : "§6[Tribu " + this.getTribeName() + "] §eDirectiva de combate: La tribu ahora §lIGNORARÁ§e a los Creepers por precaución.";
-         player.sendSystemMessage(Component.literal(msg));
+         player.sendSystemMessage(Component.translatable(
+            newState ? "newcolleaguemod.msg.tribe_directive.creeper.attack" : "newcolleaguemod.msg.tribe_directive.creeper.ignore",
+            this.getTribeName()
+         ));
          this.playSound(newState ? SoundEvents.FIRECHARGE_USE : ModSounds.KOBOLD_ACCEPT.get(), 1.0F, 1.0F);
       }
    }
@@ -11616,10 +11614,10 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             m.setDesignatedAttackEndermans(newState);
          }
 
-         String msg = newState
-            ? "§6[Tribu " + this.getTribeName() + "] §aDirectiva de combate: La tribu ahora §lATACARÁ§a a los Endermans. \ud83d\udc41"
-            : "§6[Tribu " + this.getTribeName() + "] §eDirectiva de combate: La tribu ahora §lIGNORARÁ§e a los Endermans por seguridad.";
-         player.sendSystemMessage(Component.literal(msg));
+         player.sendSystemMessage(Component.translatable(
+            newState ? "newcolleaguemod.msg.tribe_directive.enderman.attack" : "newcolleaguemod.msg.tribe_directive.enderman.ignore",
+            this.getTribeName()
+         ));
          this.playSound(newState ? SoundEvents.ENDERMAN_TELEPORT : ModSounds.KOBOLD_ACCEPT.get(), 1.0F, 1.0F);
       }
    }
@@ -11630,12 +11628,8 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          ServerLevel serverLevel = (ServerLevel)var3;
          int prosperity = this.getProsperity();
          if (prosperity < 100) {
-            Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-            Component msg = Component.literal(
-                  "Nuestras arcas apenas reúnen §e"
-                     + prosperity
-                     + " / 100 pts§a de prosperidad. Permite que las súbditas trabajen un poco más para reunir un tributo digno."
-               )
+            Component speaker = this.getQueenSpeakerComponent();
+            Component msg = Component.translatable("newcolleaguemod.msg.tribute.insufficient", prosperity)
                .withStyle(ChatFormatting.AQUA);
             player.sendSystemMessage(speaker.copy().append(msg));
             this.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 1.0F);
@@ -11677,22 +11671,22 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          }
 
          int tributeTier;
-         String tributeTierName;
+         Component tributeTierComp;
          if (prosperity >= 1000) {
             tributeTier = 5;
-            tributeTierName = "\ud83d\udc51 Tributo Cúspide de la Corona";
+            tributeTierComp = Component.translatable("newcolleaguemod.tribute_tier.5");
          } else if (prosperity >= 750) {
             tributeTier = 4;
-            tributeTierName = "Tributo Alto Espléndido";
+            tributeTierComp = Component.translatable("newcolleaguemod.tribute_tier.4");
          } else if (prosperity >= 500) {
             tributeTier = 3;
-            tributeTierName = "Tributo Medio Abundante";
+            tributeTierComp = Component.translatable("newcolleaguemod.tribute_tier.3");
          } else if (prosperity >= 200) {
             tributeTier = 2;
-            tributeTierName = "Tributo Bajo de Aldea";
+            tributeTierComp = Component.translatable("newcolleaguemod.tribute_tier.2");
          } else {
             tributeTier = 1;
-            tributeTierName = "Tributo Mínimo de Subsistencia";
+            tributeTierComp = Component.translatable("newcolleaguemod.tribute_tier.1");
          }
 
          int villageTierLevel = this.getVillageTier() != null ? this.getVillageTier().getLevel() : 1;
@@ -11766,31 +11760,25 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          int claimedProsperity = prosperity;
          this.setProsperity(0);
          this.lastTributeTime = now;
-         Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
+         Component speaker = this.getQueenSpeakerComponent();
          if (tributeTier >= 5) {
             serverLevel.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.NEUTRAL, 1.2F, 1.0F);
             serverLevel.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.TOTEM_USE, SoundSource.NEUTRAL, 0.8F, 1.2F);
             serverLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, this.getX(), this.getY() + 1.2, this.getZ(), 40, 0.6, 0.8, 0.6, 0.15);
             serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2, this.getZ(), 20, 0.5, 0.5, 0.5, 0.1);
-            Component msg = Component.literal(
-                  "¡Gloria a la corona! Por la suprema abundancia de nuestro pueblo ("
-                     + claimedProsperity
-                     + " pts), ¡te hacemos entrega del "
-                     + tributeTierName
-                     + "!"
-               )
-               .withStyle(new ChatFormatting[]{ChatFormatting.GOLD, ChatFormatting.BOLD});
+            Component msg = Component.translatable("newcolleaguemod.msg.tribute.tier_5", claimedProsperity, tributeTierComp)
+               .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
             player.sendSystemMessage(speaker.copy().append(msg));
          } else if (tributeTier >= 3) {
             serverLevel.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.NEUTRAL, 1.0F, 1.0F);
             serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2, this.getZ(), 24, 0.5, 0.5, 0.5, 0.08);
-            Component msg = Component.literal("Nuestra tribu honra tu liderazgo con este " + tributeTierName + " (" + claimedProsperity + " pts acumulados).")
-               .withStyle(new ChatFormatting[]{ChatFormatting.YELLOW, ChatFormatting.BOLD});
+            Component msg = Component.translatable("newcolleaguemod.msg.tribute.tier_mid", tributeTierComp, claimedProsperity)
+               .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD);
             player.sendSystemMessage(speaker.copy().append(msg));
          } else {
             this.playSound(SoundEvents.PLAYER_LEVELUP, 1.0F, 1.0F);
             serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2, this.getZ(), 16, 0.4, 0.4, 0.4, 0.05);
-            Component msg = Component.literal("Aquí tienes el " + tributeTierName + " reunido por nuestra gente (" + claimedProsperity + " pts).")
+            Component msg = Component.translatable("newcolleaguemod.msg.tribute.tier_low", tributeTierComp, claimedProsperity)
                .withStyle(ChatFormatting.GREEN);
             player.sendSystemMessage(speaker.copy().append(msg));
          }
@@ -11872,56 +11860,42 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          }
 
          player.sendSystemMessage(Component.literal("§6========================================"));
-         player.sendSystemMessage(Component.literal("§e\ud83d\udcdc CENSO Y ESTADO DE LA TRIBU: §f" + this.getTribeName()));
-         player.sendSystemMessage(Component.literal("§7Soberana regente: §6" + this.getQueenRankAndName() + (this.hasTribe() ? " (" + this.getTribeName() + ")" : "")));
-         player.sendSystemMessage(Component.literal("§7Rango de la aldea: §b" + this.getVillageTier().getIcon() + " " + this.getVillageTier().getDisplayName()));
+         player.sendSystemMessage(Component.translatable("newcolleaguemod.report.header", this.getTribeName()));
+         Component rulerDisplay = this.hasTribe()
+            ? Component.translatable("newcolleaguemod.rank.with_tribe", this.getQueenRankAndNameComponent(), this.getTribeName())
+            : this.getQueenRankAndNameComponent();
+         player.sendSystemMessage(Component.translatable("newcolleaguemod.report.ruler", rulerDisplay));
+         player.sendSystemMessage(Component.translatable("newcolleaguemod.report.village_tier", this.getVillageTier().getIcon(), this.getVillageTier().getDisplayNameComponent()));
          player.sendSystemMessage(
-            Component.literal(
-               "§6\ud83d\udcb0 Tesorería de la Aldea: §e" + this.getProsperity() + " pts §7(" + getProsperityTributeRatingName(this.getProsperity()) + ")"
-            )
+            Component.translatable("newcolleaguemod.report.treasury", this.getProsperity(), getProsperityTributeRatingComponent(this.getProsperity()))
          );
          if (this.activeVillageProject != null) {
-            String stateStr = !this.activeVillageProject.isTerraformed()
-               ? "§eAplanando y nivelando terreno..."
-               : "§aConstruyendo (" + this.activeVillageProject.getBuildIndex() * 100 / Math.max(1, this.activeVillageProject.getTotalBlocks()) + "%)";
-            player.sendSystemMessage(Component.literal("§d\ud83c\udfd7 Proyecto en curso: §f" + this.activeVillageProject.getDisplayName() + " - " + stateStr));
+            Component stateComp = !this.activeVillageProject.isTerraformed()
+               ? Component.translatable("newcolleaguemod.report.project.terraforming")
+               : Component.translatable("newcolleaguemod.report.project.building", this.activeVillageProject.getBuildIndex() * 100 / Math.max(1, this.activeVillageProject.getTotalBlocks()));
+            player.sendSystemMessage(Component.translatable("newcolleaguemod.report.project.active", this.activeVillageProject.getDisplayNameComponent(), stateComp));
             if (this.villageProjectMissingItem != null) {
                player.sendSystemMessage(
-                  Component.literal(
-                     "§c  ⚠ Pausado: §eFalta 1x " + new ItemStack(this.villageProjectMissingItem).getHoverName().getString() + " §7en los cofres de la aldea."
-                  )
+                  Component.translatable("newcolleaguemod.report.project.paused", new ItemStack(this.villageProjectMissingItem).getHoverName())
                );
             }
          } else {
-            player.sendSystemMessage(Component.literal("§7\ud83c\udfd7 Proyecto en curso: §fNinguno (Aldea en paz)"));
+            player.sendSystemMessage(Component.translatable("newcolleaguemod.report.project.none"));
          }
 
-         player.sendSystemMessage(Component.literal("§7Población leal: §a" + tribe.size() + " Kobolds"));
-         player.sendSystemMessage(
-            Component.literal("§a  \ud83c\udf3e Granjeras: " + farmers + " | \ud83c\udff9 Cazadoras: " + hunters + " | \ud83d\udd28 Constructoras: " + builders)
-         );
-         player.sendSystemMessage(
-            Component.literal("§9  \ud83d\udee1 Guardias: " + guards + " | \ud83d\udc41 Vigilantes: " + vigilants + " | ⛏ Mineras: " + miners)
-         );
+         player.sendSystemMessage(Component.translatable("newcolleaguemod.report.population", tribe.size()));
+         player.sendSystemMessage(Component.translatable("newcolleaguemod.report.profs_1", farmers, hunters, builders));
+         player.sendSystemMessage(Component.translatable("newcolleaguemod.report.profs_2", guards, vigilants, miners));
          if (sorceresses > 0 || alchemists > 0) {
-            player.sendSystemMessage(Component.literal("§d  ✨ Hechiceras: " + sorceresses + " | ⚗ Alquimistas: " + alchemists));
+            player.sendSystemMessage(Component.translatable("newcolleaguemod.report.profs_3", sorceresses, alchemists));
          }
 
          if (unassigned > 0) {
-            player.sendSystemMessage(Component.literal("§8  ❔ Súbditas sin asignar: " + unassigned));
+            player.sendSystemMessage(Component.translatable("newcolleaguemod.report.unassigned", unassigned));
          }
 
-         player.sendSystemMessage(Component.literal("§d⭐ Súbditas Veteranas (Tier 2): " + tier2Count));
-         player.sendSystemMessage(
-            Component.literal(
-               "§bPosturas actuales: §f\ud83d\udeb6 Siguiendo: "
-                  + following
-                  + " | \ud83d\udee1 En Guardia: "
-                  + guarding
-                  + " | \ud83c\udf3e En Labores: "
-                  + working
-            )
-         );
+         player.sendSystemMessage(Component.translatable("newcolleaguemod.report.veterans", tier2Count));
+         player.sendSystemMessage(Component.translatable("newcolleaguemod.report.stances", following, guarding, working));
          VillageTierRequirements.TierAuditResult audit = VillageTierRequirements.audit(this);
 
          for (Component line : audit.toReportLines()) {
@@ -11938,22 +11912,18 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
       if (this.isAnyQueen() && (var3 = this.level()) instanceof ServerLevel) {
          ServerLevel sl = (ServerLevel)var3;
          VillageTierRequirements.TierAuditResult audit = VillageTierRequirements.audit(this);
-         MutableComponent speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
+         MutableComponent speaker = this.getQueenSpeakerComponent();
          if (audit.canAscend && audit.targetTier != null) {
             VillageTier newTier = audit.targetTier;
             this.setVillageTier(newTier);
             sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.NEUTRAL, 1.5F, 1.0F);
             sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL, 1.2F, 1.2F);
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.5, this.getZ(), 40, 1.2, 1.2, 1.2, 0.15);
-            Component announcement = Component.literal(
-                  "¡Gloria a nuestra tribu! Por decreto real y el esfuerzo de nuestro pueblo, ¡hemos alcanzado el rango de "
+            Component announcement = Component.translatable(
+                  "newcolleaguemod.msg.ascension.proclaimed",
+                  Component.literal(newTier.getIcon() + " ").append(newTier.getDisplayNameComponent()).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
                )
-               .withStyle(new ChatFormatting[]{ChatFormatting.GOLD, ChatFormatting.BOLD})
-               .append(
-                  Component.literal(newTier.getIcon() + " " + newTier.getDisplayName())
-                     .withStyle(new ChatFormatting[]{ChatFormatting.AQUA, ChatFormatting.BOLD})
-               )
-               .append(Component.literal("!").withStyle(new ChatFormatting[]{ChatFormatting.GOLD, ChatFormatting.BOLD}));
+               .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
             player.sendSystemMessage(speaker.copy().append(announcement));
 
             for (ServerPlayer nearby : sl.getPlayers(p -> p.distanceToSqr(this) <= 4096.0)) {
@@ -11964,7 +11934,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
 
             return true;
          } else {
-            player.sendSystemMessage(speaker.copy().append(Component.literal("§cAún no cumplimos con todos los requisitos para ascender de rango tribal:")));
+            player.sendSystemMessage(speaker.copy().append(Component.translatable("newcolleaguemod.msg.ascension.not_ready").withStyle(ChatFormatting.RED)));
 
             for (Component line : audit.toReportLines()) {
                player.sendSystemMessage(line);
@@ -11986,11 +11956,9 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          this.duelArenaCenter = this.position().add(player.position()).scale(0.5);
          this.unequipHands();
          this.setTarget(player);
-         MutableComponent speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-         MutableComponent challengeMsg = Component.literal(
-               "¡¿Te atreves a desafiar a la " + this.getQueenRankAndName() + " en su propio territorio?! ¡Que los ancestros juzguen quién es digno de gobernar!"
-            )
-            .withStyle(new ChatFormatting[]{ChatFormatting.RED, ChatFormatting.BOLD});
+         MutableComponent speaker = this.getQueenSpeakerComponent();
+         MutableComponent challengeMsg = Component.translatable("newcolleaguemod.msg.duel.challenge", this.getQueenRankAndNameComponent())
+            .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
          player.sendSystemMessage(speaker.copy().append(challengeMsg));
          level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.0F, 1.5F);
          level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BELL_BLOCK, SoundSource.NEUTRAL, 1.0F, 0.8F);
@@ -12021,9 +11989,9 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          this.updateRulerCustomName();
          this.unequipHands();
          this.purgeWeaponsAndToolsForMagicUser();
-         Component speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-         Component surrenderMsg = Component.literal("Has demostrado tu fuerza... mi pueblo te reconoce como gobernante.")
-            .withStyle(new ChatFormatting[]{ChatFormatting.YELLOW, ChatFormatting.BOLD});
+         Component speaker = this.getQueenSpeakerComponent();
+         Component surrenderMsg = Component.translatable("newcolleaguemod.msg.duel.victory_surrender")
+            .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD);
          player.sendSystemMessage(speaker.copy().append(surrenderMsg));
          level.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.5, this.getZ(), 35, 0.6, 0.6, 0.6, 0.1);
          level.sendParticles(ParticleTypes.HEART, this.getX(), this.getY() + 1.2, this.getZ(), 15, 0.5, 0.5, 0.5, 0.1);
@@ -12089,7 +12057,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                      subdita.setTarget(null);
                      subdita.setLastHurtByMob(null);
                      subdita.unequipHands();
-                     subdita.setCustomName(Component.literal(subdita.getProfession().getDisplayName() + " Rebelde").withStyle(ChatFormatting.RED));
+                     subdita.setCustomName(Component.translatable("newcolleaguemod.nameplate.rebel_role", "", subdita.getProfession().getDisplayNameComponent()).withStyle(ChatFormatting.RED));
                      subdita.setCustomNameVisible(true);
                      actualRebels++;
                      level.sendParticles(ParticleTypes.ANGRY_VILLAGER, subdita.getX(), subdita.getY() + 1.2, subdita.getZ(), 14, 0.4, 0.4, 0.4, 0.05);
@@ -12112,11 +12080,11 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
 
             if (actualRebels > 0) {
                player.sendSystemMessage(
-                  Component.literal("⚠ ¡" + actualRebels + " combatiente(s) kobold se niegan a someterse y se han rebelado contra ti!")
-                     .withStyle(new ChatFormatting[]{ChatFormatting.RED, ChatFormatting.ITALIC})
+                  Component.translatable("newcolleaguemod.msg.duel.victory_rebels", actualRebels)
+                     .withStyle(ChatFormatting.RED, ChatFormatting.ITALIC)
                );
             } else {
-               player.sendSystemMessage(Component.literal("✨ Todas las súbditas de la tribu han jurado lealtad ante ti.").withStyle(ChatFormatting.GREEN));
+               player.sendSystemMessage(Component.translatable("newcolleaguemod.msg.duel.victory_all_loyal").withStyle(ChatFormatting.GREEN));
             }
          }
 
@@ -13523,20 +13491,26 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
    }
 
    public enum CommandStance {
-      WORK("Rutina de Tribu", "\ud83c\udf3e"),
-      FOLLOW("Siguiendo", "\ud83d\udeb6"),
-      GUARD("En Guardia", "\ud83d\udee1");
+      WORK("newcolleaguemod.stance.work", "Rutina de Tribu", "\ud83c\udf3e"),
+      FOLLOW("newcolleaguemod.stance.follow", "Siguiendo", "\ud83d\udeb6"),
+      GUARD("newcolleaguemod.stance.guard", "En Guardia", "\ud83d\udee1");
 
+      private final String translationKey;
       private final String displayName;
       private final String icon;
 
-      CommandStance(String displayName, String icon) {
+      CommandStance(String translationKey, String displayName, String icon) {
+         this.translationKey = translationKey;
          this.displayName = displayName;
          this.icon = icon;
       }
 
+      public Component getDisplayNameComponent() {
+         return Component.translatable(this.translationKey);
+      }
+
       public String getDisplayName() {
-         return this.displayName;
+         return Component.translatable(this.translationKey).getString();
       }
 
       public String getIcon() {
@@ -13591,26 +13565,42 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
    }
 
    public enum KoboldProfession {
-      NONE("Súbdita"),
-      FARMER("Granjera"),
-      GUARD("Guardia"),
-      VIGILANT("Vigilante"),
-      HUNTER("Cazadora"),
-      BUILDER("Constructora"),
-      CARPENTER("Carpintera"),
-      ALCHEMIST("Alquimista"),
-      SCOUT("Exploradora"),
-      MINER("Minera"),
-      SORCERESS("Hechicera");
+      NONE("newcolleaguemod.profession.none", "newcolleaguemod.profession_plural.none", "Súbdita"),
+      FARMER("newcolleaguemod.profession.farmer", "newcolleaguemod.profession_plural.farmer", "Granjera"),
+      GUARD("newcolleaguemod.profession.guard", "newcolleaguemod.profession_plural.guard", "Guardia"),
+      VIGILANT("newcolleaguemod.profession.vigilant", "newcolleaguemod.profession_plural.vigilant", "Vigilante"),
+      HUNTER("newcolleaguemod.profession.hunter", "newcolleaguemod.profession_plural.hunter", "Cazadora"),
+      BUILDER("newcolleaguemod.profession.builder", "newcolleaguemod.profession_plural.builder", "Constructora"),
+      CARPENTER("newcolleaguemod.profession.carpenter", "newcolleaguemod.profession_plural.carpenter", "Carpintera"),
+      ALCHEMIST("newcolleaguemod.profession.alchemist", "newcolleaguemod.profession_plural.alchemist", "Alquimista"),
+      SCOUT("newcolleaguemod.profession.scout", "newcolleaguemod.profession_plural.scout", "Exploradora"),
+      MINER("newcolleaguemod.profession.miner", "newcolleaguemod.profession_plural.miner", "Minera"),
+      SORCERESS("newcolleaguemod.profession.sorceress", "newcolleaguemod.profession_plural.sorceress", "Hechicera");
 
+      private final String translationKey;
+      private final String pluralKey;
       private final String displayName;
 
-      KoboldProfession(String displayName) {
+      KoboldProfession(String translationKey, String pluralKey, String displayName) {
+         this.translationKey = translationKey;
+         this.pluralKey = pluralKey;
          this.displayName = displayName;
       }
 
+      public String getTranslationKey() {
+         return this.translationKey;
+      }
+
+      public Component getDisplayNameComponent() {
+         return Component.translatable(this.translationKey);
+      }
+
+      public Component getPluralNameComponent() {
+         return Component.translatable(this.pluralKey);
+      }
+
       public String getDisplayName() {
-         return this.displayName;
+         return Component.translatable(this.translationKey).getString();
       }
 
       public static AbstractTribalEntity.KoboldProfession fromString(String name) {
@@ -13688,38 +13678,50 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
    }
 
    public enum WeaponSpecialty {
-      SWORD(0, "Espada", "Infantería Ligera", "Ataque rápido, barrido en área y bloqueo de escudo ágil."),
-      AXE(1, "Hacha", "Vanguardia Rompe-Escudos", "Daño contundente masivo (+20%) y rotura forzada de escudos enemigos."),
-      SPEAR(2, "Lanza", "Falange Centinela", "Rango extendido de 3.8m y retroceso táctico evasivo anti-creeper."),
-      MACE(3, "Mazo", "Martillo Sísmico", "Salto aéreo propulsado y smash attack con onda expansiva de 3.5m."),
-      TRIDENT(4, "Tridente", "Empaladora Marina", "Ignora el 30% de armadura. Afinidad marina y bonificador en lluvia.");
+      SWORD(0, "newcolleaguemod.specialty.sword.name", "newcolleaguemod.specialty.sword.role", "newcolleaguemod.specialty.sword.desc"),
+      AXE(1, "newcolleaguemod.specialty.axe.name", "newcolleaguemod.specialty.axe.role", "newcolleaguemod.specialty.axe.desc"),
+      SPEAR(2, "newcolleaguemod.specialty.spear.name", "newcolleaguemod.specialty.spear.role", "newcolleaguemod.specialty.spear.desc"),
+      MACE(3, "newcolleaguemod.specialty.mace.name", "newcolleaguemod.specialty.mace.role", "newcolleaguemod.specialty.mace.desc"),
+      TRIDENT(4, "newcolleaguemod.specialty.trident.name", "newcolleaguemod.specialty.trident.role", "newcolleaguemod.specialty.trident.desc");
 
       private final int id;
-      private final String displayName;
-      private final String roleTitle;
-      private final String description;
+      private final String nameKey;
+      private final String roleKey;
+      private final String descKey;
 
-      WeaponSpecialty(int id, String displayName, String roleTitle, String description) {
+      WeaponSpecialty(int id, String nameKey, String roleKey, String descKey) {
          this.id = id;
-         this.displayName = displayName;
-         this.roleTitle = roleTitle;
-         this.description = description;
+         this.nameKey = nameKey;
+         this.roleKey = roleKey;
+         this.descKey = descKey;
       }
 
       public int getId() {
          return this.id;
       }
 
+      public Component getDisplayNameComponent() {
+         return Component.translatable(this.nameKey);
+      }
+
+      public Component getRoleTitleComponent() {
+         return Component.translatable(this.roleKey);
+      }
+
+      public Component getDescriptionComponent() {
+         return Component.translatable(this.descKey);
+      }
+
       public String getDisplayName() {
-         return this.displayName;
+         return Component.translatable(this.nameKey).getString();
       }
 
       public String getRoleTitle() {
-         return this.roleTitle;
+         return Component.translatable(this.roleKey).getString();
       }
 
       public String getDescription() {
-         return this.description;
+         return Component.translatable(this.descKey).getString();
       }
 
       public static AbstractTribalEntity.WeaponSpecialty fromOrdinal(int ordinal) {

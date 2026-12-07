@@ -17,7 +17,7 @@ public class RenameKoboldScreen extends Screen {
     private EditBox nameEditBox;
 
     public RenameKoboldScreen(int entityId, String initialName, boolean isTribeRename) {
-        super(Component.literal(isTribeRename ? "Renombrar Tribu" : "Renombrar Kobold"));
+        super(Component.translatable(isTribeRename ? "newcolleaguemod.gui.rename_tribe.title" : "newcolleaguemod.gui.rename_kobold.title"));
         this.entityId = entityId;
         this.initialName = initialName != null ? initialName : "";
         this.isTribeRename = isTribeRename;
@@ -28,7 +28,7 @@ public class RenameKoboldScreen extends Screen {
         int centerX = this.width / 2;
         int centerY = this.height / 2;
 
-        this.nameEditBox = new EditBox(this.font, centerX - 100, centerY - 10, 200, 20, Component.literal("Nombre"));
+        this.nameEditBox = new EditBox(this.font, centerX - 100, centerY - 10, 200, 20, Component.translatable("newcolleaguemod.gui.rename.field"));
         this.nameEditBox.setMaxLength(32);
         this.nameEditBox.setValue(this.initialName);
         this.addRenderableWidget(this.nameEditBox);
@@ -36,13 +36,13 @@ public class RenameKoboldScreen extends Screen {
 
         // Botón Confirmar
         this.addRenderableWidget(Button.builder(
-                Component.literal("Confirmar").withStyle(ChatFormatting.GREEN),
+                Component.translatable("newcolleaguemod.gui.confirm").withStyle(ChatFormatting.GREEN),
                 btn -> this.confirmAndClose()
         ).bounds(centerX - 102, centerY + 20, 100, 20).build());
 
         // Botón Cancelar
         this.addRenderableWidget(Button.builder(
-                Component.literal("Cancelar").withStyle(ChatFormatting.RED),
+                Component.translatable("newcolleaguemod.gui.cancel").withStyle(ChatFormatting.RED),
                 btn -> this.onClose()
         ).bounds(centerX + 2, centerY + 20, 100, 20).build());
     }
@@ -73,14 +73,14 @@ public class RenameKoboldScreen extends Screen {
         guiGraphicsExtractor.fill(cardRight - 2, cardTop, cardRight, cardBottom, borderColor);
 
         // Título
-        String title = this.isTribeRename ? "🏰 Cambiar Nombre de la Tribu" : "🏷 Renombrar Kobold Girl";
+        Component title = Component.translatable(this.isTribeRename ? "newcolleaguemod.gui.rename_tribe.header" : "newcolleaguemod.gui.rename_kobold.header");
         int titleWidth = this.font.width(title);
-        guiGraphicsExtractor.text(this.font, Component.literal(title), centerX - titleWidth / 2, cardTop + 10, borderColor, true);
+        guiGraphicsExtractor.text(this.font, title, centerX - titleWidth / 2, cardTop + 10, borderColor, true);
 
         // Subtítulo
-        String prompt = this.isTribeRename ? "Ingresa el nuevo nombre para la tribu:" : "Ingresa el nombre personalizado:";
+        Component prompt = Component.translatable(this.isTribeRename ? "newcolleaguemod.gui.rename_tribe.prompt" : "newcolleaguemod.gui.rename_kobold.prompt");
         int promptWidth = this.font.width(prompt);
-        guiGraphicsExtractor.text(this.font, Component.literal(prompt), centerX - promptWidth / 2, cardTop + 24, 0xFFFFFFAA, true);
+        guiGraphicsExtractor.text(this.font, prompt, centerX - promptWidth / 2, cardTop + 24, 0xFFFFFFAA, true);
 
         super.extractRenderState(guiGraphicsExtractor, mouseX, mouseY, partialTick);
     }

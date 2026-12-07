@@ -466,9 +466,11 @@ public class KoboldAlchemistGoal extends Goal {
             this.kobold.playSound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.9F, 1.2F);
             this.kobold.playSound(SoundEvents.TOTEM_USE, 0.7F, 1.4F);
 
-            String legendName = resultPotion.getHoverName().getString();
-            String koboldName = !this.kobold.getCustomGivenName().isEmpty() ? this.kobold.getCustomGivenName() : "La Alquimista";
-            Component msg = Component.literal("¡" + koboldName + " ha destilado el legendario elixir '" + legendName + "'!").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
+            Component legendName = resultPotion.getHoverName();
+            Component koboldName = !this.kobold.getCustomGivenName().isEmpty()
+                    ? Component.literal(this.kobold.getCustomGivenName())
+                    : Component.translatable("newcolleaguemod.alchemist.the_alchemist");
+            Component msg = Component.translatable("newcolleaguemod.msg.alchemist.brewed_legend", koboldName, legendName).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
 
             ServerPlayer owner = this.kobold.getOwner() instanceof ServerPlayer sp ? sp : null;
             if (owner != null) {
@@ -525,7 +527,7 @@ public class KoboldAlchemistGoal extends Goal {
                 );
                 PotionContents contents = new PotionContents(Optional.empty(), Optional.of(0xC0392B), effects, Optional.empty());
                 stack.set(DataComponents.POTION_CONTENTS, contents);
-                stack.set(DataComponents.CUSTOM_NAME, Component.literal("Atlas").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+                stack.set(DataComponents.CUSTOM_NAME, Component.translatable("newcolleaguemod.potion.atlas").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
                 yield stack;
             }
             case 1 -> {
@@ -537,7 +539,7 @@ public class KoboldAlchemistGoal extends Goal {
                 );
                 PotionContents contents = new PotionContents(Optional.empty(), Optional.of(0xFF69B4), effects, Optional.empty());
                 stack.set(DataComponents.POTION_CONTENTS, contents);
-                stack.set(DataComponents.CUSTOM_NAME, Component.literal("Inmortalidad").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+                stack.set(DataComponents.CUSTOM_NAME, Component.translatable("newcolleaguemod.potion.immortality").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
                 yield stack;
             }
             case 2 -> {
@@ -549,7 +551,7 @@ public class KoboldAlchemistGoal extends Goal {
                 );
                 PotionContents contents = new PotionContents(Optional.empty(), Optional.of(0x00FFFF), effects, Optional.empty());
                 stack.set(DataComponents.POTION_CONTENTS, contents);
-                stack.set(DataComponents.CUSTOM_NAME, Component.literal("Hermes").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+                stack.set(DataComponents.CUSTOM_NAME, Component.translatable("newcolleaguemod.potion.hermes").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
                 yield stack;
             }
             case 3 -> {
@@ -561,7 +563,7 @@ public class KoboldAlchemistGoal extends Goal {
                 );
                 PotionContents contents = new PotionContents(Optional.empty(), Optional.of(0x5DADE2), effects, Optional.empty());
                 stack.set(DataComponents.POTION_CONTENTS, contents);
-                stack.set(DataComponents.CUSTOM_NAME, Component.literal("Piel de Diamante").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
+                stack.set(DataComponents.CUSTOM_NAME, Component.translatable("newcolleaguemod.potion.diamond_skin").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
                 yield stack;
             }
             default -> {
@@ -574,7 +576,7 @@ public class KoboldAlchemistGoal extends Goal {
                 );
                 PotionContents contents = new PotionContents(Optional.empty(), Optional.of(0x196F3D), effects, Optional.empty());
                 stack.set(DataComponents.POTION_CONTENTS, contents);
-                stack.set(DataComponents.CUSTOM_NAME, Component.literal("La Peste").withStyle(ChatFormatting.DARK_GREEN, ChatFormatting.BOLD));
+                stack.set(DataComponents.CUSTOM_NAME, Component.translatable("newcolleaguemod.potion.plague").withStyle(ChatFormatting.DARK_GREEN, ChatFormatting.BOLD));
                 yield stack;
             }
         };
@@ -585,43 +587,43 @@ public class KoboldAlchemistGoal extends Goal {
             ItemStack stack = new ItemStack(Items.POTION);
             List<MobEffectInstance> effects = List.of(new MobEffectInstance(MobEffects.STRENGTH, 3600, 1));
             stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.of(0x960606), effects, Optional.empty()));
-            stack.set(DataComponents.CUSTOM_NAME, Component.literal("Poción de Fuerza II").withStyle(ChatFormatting.RED));
+            stack.set(DataComponents.CUSTOM_NAME, Component.translatable("newcolleaguemod.potion.strength_2").withStyle(ChatFormatting.RED));
             return stack;
         } else if (reagent == Items.SUGAR) {
             ItemStack stack = new ItemStack(Items.POTION);
             List<MobEffectInstance> effects = List.of(new MobEffectInstance(MobEffects.SPEED, 3600, 1));
             stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.of(0x33EBFF), effects, Optional.empty()));
-            stack.set(DataComponents.CUSTOM_NAME, Component.literal("Poción de Velocidad II").withStyle(ChatFormatting.AQUA));
+            stack.set(DataComponents.CUSTOM_NAME, Component.translatable("newcolleaguemod.potion.speed_2").withStyle(ChatFormatting.AQUA));
             return stack;
         } else if (reagent == Items.MAGMA_CREAM) {
             ItemStack stack = new ItemStack(Items.POTION);
             List<MobEffectInstance> effects = List.of(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 9600, 0));
             stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.of(0xEAA426), effects, Optional.empty()));
-            stack.set(DataComponents.CUSTOM_NAME, Component.literal("Poción de Resistencia al Fuego").withStyle(ChatFormatting.GOLD));
+            stack.set(DataComponents.CUSTOM_NAME, Component.translatable("newcolleaguemod.potion.fire_res").withStyle(ChatFormatting.GOLD));
             return stack;
         } else if (reagent == Items.GOLDEN_CARROT) {
             ItemStack stack = new ItemStack(Items.POTION);
             List<MobEffectInstance> effects = List.of(new MobEffectInstance(MobEffects.NIGHT_VISION, 9600, 0));
             stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.of(0x1F1FA1), effects, Optional.empty()));
-            stack.set(DataComponents.CUSTOM_NAME, Component.literal("Poción de Visión Nocturna").withStyle(ChatFormatting.BLUE));
+            stack.set(DataComponents.CUSTOM_NAME, Component.translatable("newcolleaguemod.potion.night_vision").withStyle(ChatFormatting.BLUE));
             return stack;
         } else if (reagent == Items.GLISTERING_MELON_SLICE) {
             ItemStack stack = new ItemStack(Items.SPLASH_POTION);
             List<MobEffectInstance> effects = List.of(new MobEffectInstance(MobEffects.INSTANT_HEALTH, 1, 1));
             stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.of(0xF82423), effects, Optional.empty()));
-            stack.set(DataComponents.CUSTOM_NAME, Component.literal("Poción Arrojadiza de Curación II").withStyle(ChatFormatting.LIGHT_PURPLE));
+            stack.set(DataComponents.CUSTOM_NAME, Component.translatable("newcolleaguemod.potion.splash_healing_2").withStyle(ChatFormatting.LIGHT_PURPLE));
             return stack;
         } else if (reagent == Items.SPIDER_EYE || reagent == Items.FERMENTED_SPIDER_EYE) {
             ItemStack stack = new ItemStack(Items.SPLASH_POTION);
             List<MobEffectInstance> effects = List.of(new MobEffectInstance(MobEffects.POISON, 432, 1));
             stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.of(0x4E9331), effects, Optional.empty()));
-            stack.set(DataComponents.CUSTOM_NAME, Component.literal("Poción Arrojadiza de Veneno II").withStyle(ChatFormatting.DARK_GREEN));
+            stack.set(DataComponents.CUSTOM_NAME, Component.translatable("newcolleaguemod.potion.splash_poison_2").withStyle(ChatFormatting.DARK_GREEN));
             return stack;
         } else {
             ItemStack stack = new ItemStack(Items.POTION);
             List<MobEffectInstance> effects = List.of(new MobEffectInstance(MobEffects.REGENERATION, 900, 1));
             stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.of(0xCD5CAB), effects, Optional.empty()));
-            stack.set(DataComponents.CUSTOM_NAME, Component.literal("Poción de Regeneración II").withStyle(ChatFormatting.LIGHT_PURPLE));
+            stack.set(DataComponents.CUSTOM_NAME, Component.translatable("newcolleaguemod.potion.regen_2").withStyle(ChatFormatting.LIGHT_PURPLE));
             return stack;
         }
     }

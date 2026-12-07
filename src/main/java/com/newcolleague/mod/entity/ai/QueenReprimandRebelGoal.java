@@ -146,15 +146,15 @@ public class QueenReprimandRebelGoal extends Goal {
             }
 
             // Diálogo de reprimenda de la Reina
-            String[] reprimands = {
-                "¡Basta! ¡No permitiré que ataques a nuestro gobernante!",
-                "¡Compórtate! Acepta el mandato o retírate, pero no toleraré tu insubordinación.",
-                "¡Suficiente insolencia! ¡Respeta a quien ahora guía con honor a nuestra tribu!",
-                "¡Basta ya! ¡Acepta con respeto el nuevo nombre que nuestro gobernante ha otorgado a la tribu!"
+            String[] reprimandKeys = {
+                "newcolleaguemod.dialogue.reprimand.1",
+                "newcolleaguemod.dialogue.reprimand.2",
+                "newcolleaguemod.dialogue.reprimand.3",
+                "newcolleaguemod.dialogue.reprimand.4"
             };
-            String rebuke = reprimands[this.queen.getRandom().nextInt(reprimands.length)];
-            Component speaker = Component.literal("<" + this.queen.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-            Component msg = Component.literal(rebuke).withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD);
+            String rebukeKey = reprimandKeys[this.queen.getRandom().nextInt(reprimandKeys.length)];
+            Component speaker = this.queen.getQueenSpeakerComponent();
+            Component msg = Component.translatable(rebukeKey).withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD);
 
             Player owner = this.queen.getOwner();
             if (owner != null) {

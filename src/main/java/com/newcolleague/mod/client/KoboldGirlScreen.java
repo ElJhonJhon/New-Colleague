@@ -46,17 +46,17 @@ public class KoboldGirlScreen extends AbstractContainerScreen<KoboldGirlMenu> {
                             }
                             this.minecraft.setScreenAndShow(new RenameKoboldScreen(kobold.getId(), currentName, false));
                         }
-                ).bounds(x + 102, y + 66, 28, 13).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Renombrar súbdita"))).build());
+                ).bounds(x + 102, y + 66, 28, 13).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("newcolleaguemod.gui.rename_subject"))).build());
 
                 this.addRenderableWidget(Button.builder(
-                        Component.literal("⚔ Arma").withStyle(ChatFormatting.AQUA),
+                        Component.translatable("newcolleaguemod.gui.weapon").withStyle(ChatFormatting.AQUA),
                         btn -> {
                             this.minecraft.setScreenAndShow(new GuardSpecialtyScreen(kobold.getId(), kobold.getWeaponSpecialty(), kobold.getCustomGivenName()));
                         }
-                ).bounds(x + 132, y + 66, 36, 13).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Especialización de armas (Tier 3+)"))).build());
+                ).bounds(x + 132, y + 66, 36, 13).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("newcolleaguemod.gui.weapon_tooltip"))).build());
             } else {
                 this.addRenderableWidget(Button.builder(
-                        Component.literal("✎ Renombrar").withStyle(ChatFormatting.YELLOW),
+                        Component.translatable("newcolleaguemod.gui.rename_btn").withStyle(ChatFormatting.YELLOW),
                         btn -> {
                             String currentName = kobold.getCustomGivenName();
                             if (currentName.isEmpty()) {
@@ -117,7 +117,7 @@ public class KoboldGirlScreen extends AbstractContainerScreen<KoboldGirlMenu> {
             int food = kobold.getFoodLevel();
 
             // 1. Placa/Distintivo de la Tribu y Profesión
-            String tribeName = kobold.hasTribe() ? kobold.getTribeName() : "Sin Tribu";
+            String tribeName = kobold.hasTribe() ? kobold.getTribeName() : Component.translatable("newcolleaguemod.tribe.none").getString();
             int tribeColor;
             if (kobold.isInPowerStruggle()) {
                 tribeColor = 0xFFFF4422; // Naranja-rojo intenso de guerra civil
@@ -145,15 +145,15 @@ public class KoboldGirlScreen extends AbstractContainerScreen<KoboldGirlMenu> {
             // Formato de texto ajustado al ancho disponible (88 px)
             String labelText;
             if (kobold.isInPowerStruggle()) {
-                labelText = "Guerra: " + tribeName;
+                labelText = Component.translatable("newcolleaguemod.gui.badge.war", tribeName).getString();
             } else if (kobold.isSurvivorQueen() || kobold.isQueen()) {
                 labelText = "👑 " + tribeName;
             } else if (kobold.isRebel()) {
-                labelText = "Rebelde: " + tribeName;
+                labelText = Component.translatable("newcolleaguemod.gui.badge.rebel", tribeName).getString();
             } else if (kobold.getProfession() != KoboldGirlEntity.KoboldProfession.NONE) {
                 labelText = kobold.getProfession().getDisplayName() + ": " + tribeName;
             } else {
-                labelText = "Tribu: " + tribeName;
+                labelText = Component.translatable("newcolleaguemod.gui.badge.tribe", tribeName).getString();
             }
             String textToDraw;
             if (this.font.width(labelText) <= 84) {
@@ -171,8 +171,8 @@ public class KoboldGirlScreen extends AbstractContainerScreen<KoboldGirlMenu> {
             guiGraphicsExtractor.fill(100, 46, 168, 63, 0x33000000);
 
             // Estadísticas visibles de Salud (Rojo 100% opaco) y Comida (Naranja 100% opaco) con sombra
-            guiGraphicsExtractor.text(this.font, Component.literal("HP: " + hp + "/" + maxHp), 104, 29, 0xFFFF3333, true);
-            guiGraphicsExtractor.text(this.font, Component.literal("Comida: " + food + "/20"), 104, 51, 0xFFFF9900, true);
+            guiGraphicsExtractor.text(this.font, Component.translatable("newcolleaguemod.gui.hp", hp, maxHp), 104, 29, 0xFFFF3333, true);
+            guiGraphicsExtractor.text(this.font, Component.translatable("newcolleaguemod.gui.food", food), 104, 51, 0xFFFF9900, true);
 
             // Tooltips informativos al pasar el cursor sobre los indicadores
             int mouseXLocal = mouseX - this.leftPos;
@@ -180,13 +180,13 @@ public class KoboldGirlScreen extends AbstractContainerScreen<KoboldGirlMenu> {
             if (mouseXLocal >= 80 && mouseXLocal <= 168 && mouseYLocal >= 7 && mouseYLocal <= 22) {
                 Component roleLine;
                 if (kobold.isInPowerStruggle()) {
-                    roleLine = Component.literal("Estado: Guerra por el Trono").withStyle(ChatFormatting.RED);
+                    roleLine = Component.translatable("newcolleaguemod.gui.role.power_struggle").withStyle(ChatFormatting.RED);
                 } else if (kobold.isSurvivorQueen()) {
-                    roleLine = Component.literal("Rango: " + kobold.getQueenRankBase() + " Sobreviviente").withStyle(ChatFormatting.GOLD);
+                    roleLine = Component.translatable("newcolleaguemod.gui.role.queen", kobold.getQueenFullRankComponent()).withStyle(ChatFormatting.GOLD);
                 } else if (kobold.isQueen()) {
-                    roleLine = Component.literal("Rango: " + kobold.getQueenRankBase()).withStyle(ChatFormatting.YELLOW);
+                    roleLine = Component.translatable("newcolleaguemod.gui.role.queen", kobold.getQueenRankBaseComponent()).withStyle(ChatFormatting.YELLOW);
                 } else if (kobold.isRebel()) {
-                    roleLine = Component.literal("Rango: Súbdita Rebelde").withStyle(ChatFormatting.RED);
+                    roleLine = Component.translatable("newcolleaguemod.gui.role.rebel").withStyle(ChatFormatting.RED);
                 } else {
                     KoboldGirlEntity.KoboldProfession prof = kobold.getProfession();
                     ChatFormatting profFormat = switch (prof) {
@@ -202,37 +202,25 @@ public class KoboldGirlScreen extends AbstractContainerScreen<KoboldGirlMenu> {
                         case SORCERESS -> ChatFormatting.LIGHT_PURPLE;
                         default -> ChatFormatting.GRAY;
                     };
-                    roleLine = Component.literal("Profesión: " + prof.getDisplayName()).withStyle(profFormat);
+                    roleLine = Component.translatable("newcolleaguemod.gui.role.profession", prof.getDisplayNameComponent()).withStyle(profFormat);
                 }
 
-                Component tooltip = Component.literal("Tribu: " + tribeName)
+                Component tooltip = Component.translatable("newcolleaguemod.gui.tooltip.tribe", tribeName)
                         .withStyle(ChatFormatting.GOLD)
                         .append(Component.literal("\n").append(roleLine));
 
                 if (!kobold.isQueen() && !kobold.isSurvivorQueen() && !kobold.isRebel() && !kobold.isInPowerStruggle()) {
                     KoboldGirlEntity.KoboldProfession prof = kobold.getProfession();
-                    String details = switch (prof) {
-                        case FARMER -> "• Siembra, cosecha y hornea pan\n• Pacífica (autodefensa)";
-                        case GUARD -> "• Espadas/mazos y escudos\n• +5% Daño Cuerpo a Cuerpo\n• Defiende a la tribu";
-                        case VIGILANT -> "• Arcos y ballestas con munición\n• +5% Daño a Distancia\n• Defiende a la tribu";
-                        case HUNTER -> "• Caza animales con hachas/arcos\n• Cocina carne en fogatas\n• Pacífica (autodefensa)";
-                        case BUILDER -> "• Acondiciona el terreno de aldea\n• Construye proyectos con recursos comunales\n• Pacífica (autodefensa)";
-                        case CARPENTER -> "• Tala árboles y recolecta madera\n• Reforesta plantando retoños\n• Deposita en cofres de aldea";
-                        case MINER -> "• Cantera escalonada de superficie a roca\n• Extrae tierra, arena y minerales\n• Deposita en cofres de aldea";
-                        case SCOUT -> "• Explora el perímetro salvaje\n• Rastrea amenazas y recursos\n• Gran velocidad de movimiento";
-                        case ALCHEMIST -> "• Recolecta flores e ingredientes\n• Elabora pociones y brebajes\n• Asistencia para la tribu";
-                        case SORCERESS -> "• Canaliza magia arcana ancestral\n• Rayos, Colmillos y Fuego\n• Defiende a la tribu";
-                        default -> "";
-                    };
-                    if (!details.isEmpty()) {
-                        tooltip = tooltip.copy().append(Component.literal("\n" + details).withStyle(ChatFormatting.GRAY));
+                    if (prof != KoboldGirlEntity.KoboldProfession.NONE) {
+                        String profKey = "newcolleaguemod.gui.tooltip.prof." + prof.name().toLowerCase(java.util.Locale.ROOT);
+                        tooltip = tooltip.copy().append(Component.literal("\n").append(Component.translatable(profKey)).withStyle(ChatFormatting.GRAY));
                     }
                 }
                 guiGraphicsExtractor.setTooltipForNextFrame(this.font, tooltip, mouseX, mouseY);
             } else if (mouseXLocal >= 100 && mouseXLocal <= 168 && mouseYLocal >= 24 && mouseYLocal <= 41) {
-                guiGraphicsExtractor.setTooltipForNextFrame(this.font, Component.literal("Salud: " + hp + " / " + maxHp), mouseX, mouseY);
+                guiGraphicsExtractor.setTooltipForNextFrame(this.font, Component.translatable("newcolleaguemod.gui.tooltip.health", hp, maxHp), mouseX, mouseY);
             } else if (mouseXLocal >= 100 && mouseXLocal <= 168 && mouseYLocal >= 46 && mouseYLocal <= 63) {
-                guiGraphicsExtractor.setTooltipForNextFrame(this.font, Component.literal("Hambre: " + food + " / 20"), mouseX, mouseY);
+                guiGraphicsExtractor.setTooltipForNextFrame(this.font, Component.translatable("newcolleaguemod.gui.tooltip.hunger", food), mouseX, mouseY);
             }
         }
     }

@@ -3,6 +3,7 @@ package com.newcolleague.mod.entity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -21,14 +22,15 @@ import java.util.Locale;
 import java.util.Optional;
 
 public enum KoboldTribeVariant {
-    DEFAULT(0, "default", "Planicie", "textures/entity/kobold_girl.png", "textures/entity/kobold_girl_survivor.png"),
-    SABANA(1, "orange", "Sabana", "textures/entity/kobold_girl_sabana.png", "textures/entity/kobold_girl_sabana_survivor.png"),
-    ABEDUL(2, "gray", "Abedul", "textures/entity/kobold_girl_abedul.png", "textures/entity/kobold_girl_abedul_survivor.png"),
-    CEREZOS(3, "pink", "Cerezos", "textures/entity/kobold_girl_cerezos.png", "textures/entity/kobold_girl_cerezos_survivor.png"),
-    TAIGA(4, "brown", "Taiga", "textures/entity/kobold_girl_taiga.png", "textures/entity/kobold_girl_taiga_survivor.png");
+    DEFAULT(0, "default", "newcolleaguemod.variant.plains", "Planicie", "textures/entity/kobold_girl.png", "textures/entity/kobold_girl_survivor.png"),
+    SABANA(1, "orange", "newcolleaguemod.variant.savanna", "Sabana", "textures/entity/kobold_girl_sabana.png", "textures/entity/kobold_girl_sabana_survivor.png"),
+    ABEDUL(2, "gray", "newcolleaguemod.variant.birch", "Abedul", "textures/entity/kobold_girl_abedul.png", "textures/entity/kobold_girl_abedul_survivor.png"),
+    CEREZOS(3, "pink", "newcolleaguemod.variant.cherry", "Cerezos", "textures/entity/kobold_girl_cerezos.png", "textures/entity/kobold_girl_cerezos_survivor.png"),
+    TAIGA(4, "brown", "newcolleaguemod.variant.taiga", "Taiga", "textures/entity/kobold_girl_taiga.png", "textures/entity/kobold_girl_taiga_survivor.png");
 
     private final int id;
     private final String serializedName;
+    private final String translationKey;
     private final String displayName;
     private final String texturePath;
     private final String survivorTexturePath;
@@ -45,9 +47,10 @@ public enum KoboldTribeVariant {
     public static final TagKey<Biome> TAG_VILLAGE_PLAINS =
             TagKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("newcolleaguemod", "has_structure/kobold_village_plains"));
 
-    KoboldTribeVariant(int id, String serializedName, String displayName, String texturePath, String survivorTexturePath) {
+    KoboldTribeVariant(int id, String serializedName, String translationKey, String displayName, String texturePath, String survivorTexturePath) {
         this.id = id;
         this.serializedName = serializedName;
+        this.translationKey = translationKey;
         this.displayName = displayName;
         this.texturePath = texturePath;
         this.survivorTexturePath = survivorTexturePath;
@@ -61,8 +64,16 @@ public enum KoboldTribeVariant {
         return this.serializedName;
     }
 
+    public String getTranslationKey() {
+        return this.translationKey;
+    }
+
+    public Component getDisplayNameComponent() {
+        return Component.translatable(this.translationKey);
+    }
+
     public String getDisplayName() {
-        return this.displayName;
+        return Component.translatable(this.translationKey).getString();
     }
 
     public String getTexturePath() {
