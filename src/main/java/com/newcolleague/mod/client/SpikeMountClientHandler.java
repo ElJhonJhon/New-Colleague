@@ -128,15 +128,21 @@ public class SpikeMountClientHandler {
 
         // 1. Combo
         renderCompactAbilityCard(graphics, font, cardX, startY, cardWidth, cardHeight, smoothSlide,
-                "[L-CLK]", "Combo", comboCd, 25, 0xFFFFB300);
+                "[L-CLK]",
+                net.minecraft.network.chat.Component.translatable("hud.newcolleaguemod.spike.ability.combo").getString(),
+                comboCd, 25, 0xFFFFB300);
 
         // 2. Embestida
         renderCompactAbilityCard(graphics, font, cardX, startY + cardHeight + cardGap, cardWidth, cardHeight, smoothSlide,
-                "[ESPACIO]", "Embestida", chargeCd, 120, 0xFFFF5722);
+                net.minecraft.network.chat.Component.translatable("hud.newcolleaguemod.spike.key.space").getString(),
+                net.minecraft.network.chat.Component.translatable("hud.newcolleaguemod.spike.ability.charge").getString(),
+                chargeCd, 120, 0xFFFF5722);
 
         // 3. Espinas Telúricas
         renderCompactAbilityCard(graphics, font, cardX, startY + (cardHeight + cardGap) * 2, cardWidth, cardHeight, smoothSlide,
-                "[R-CLK]", "Espinas", specialCd, 160, 0xFF00E5FF);
+                "[R-CLK]",
+                net.minecraft.network.chat.Component.translatable("hud.newcolleaguemod.spike.ability.spikes").getString(),
+                specialCd, 160, 0xFF00E5FF);
     }
 
     private static void renderCompactAbilityCard(GuiGraphicsExtractor graphics, Font font,
@@ -181,7 +187,9 @@ public class SpikeMountClientHandler {
         graphics.text(font, title, titleX, textY, isReady ? 0xFFFFFFFF : 0xFF888888, true);
 
         // Estado a la derecha (LISTO o cuenta regresiva de recarga)
-        String statusText = isReady ? "LISTO" : (cd < 20 ? String.format("%.1fs", cd / 20.0f) : (cd / 20 + 1) + "s");
+        String statusText = isReady
+                ? net.minecraft.network.chat.Component.translatable("hud.newcolleaguemod.spike.status.ready").getString()
+                : (cd < 20 ? String.format("%.1fs", cd / 20.0f) : (cd / 20 + 1) + "s");
         int statusColor = isReady ? 0xFF55FF55 : 0xFFFF5555;
         int statusX = x + width - font.width(statusText) - 6;
         graphics.text(font, statusText, statusX, textY, statusColor, true);

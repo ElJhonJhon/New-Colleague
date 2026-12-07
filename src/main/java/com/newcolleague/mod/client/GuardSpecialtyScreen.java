@@ -24,47 +24,33 @@ public class GuardSpecialtyScreen extends Screen {
     private static final record SpecialtyEntry(
             AbstractTribalEntity.WeaponSpecialty specialty,
             ItemStack iconStack,
-            String title,
-            String subTitle
+            Component title,
+            Component subTitle
     ) {}
 
     private final List<SpecialtyEntry> entries = new ArrayList<>();
 
     public GuardSpecialtyScreen(int entityId, AbstractTribalEntity.WeaponSpecialty currentSpecialty, String guardName) {
-        super(Component.literal("Especialización de Guardia"));
+        super(Component.translatable("screen.newcolleaguemod.guard_specialty.title"));
         this.entityId = entityId;
         this.currentSpecialty = currentSpecialty != null ? currentSpecialty : AbstractTribalEntity.WeaponSpecialty.SWORD;
         this.guardName = guardName != null ? guardName : "";
 
+        addEntry(AbstractTribalEntity.WeaponSpecialty.SWORD, Items.DIAMOND_SWORD);
+        addEntry(AbstractTribalEntity.WeaponSpecialty.AXE, Items.DIAMOND_AXE);
+        addEntry(AbstractTribalEntity.WeaponSpecialty.SPEAR, Items.POINTED_DRIPSTONE);
+        addEntry(AbstractTribalEntity.WeaponSpecialty.MACE, Items.MACE);
+        addEntry(AbstractTribalEntity.WeaponSpecialty.TRIDENT, Items.TRIDENT);
+    }
+
+    private void addEntry(AbstractTribalEntity.WeaponSpecialty specialty, net.minecraft.world.item.Item iconItem) {
         this.entries.add(new SpecialtyEntry(
-                AbstractTribalEntity.WeaponSpecialty.SWORD,
-                new ItemStack(Items.DIAMOND_SWORD),
-                "Espada (Infantería Ligera)",
-                "Ataques rápidos, barrido de área a grupos y guardia con escudo ágil."
-        ));
-        this.entries.add(new SpecialtyEntry(
-                AbstractTribalEntity.WeaponSpecialty.AXE,
-                new ItemStack(Items.DIAMOND_AXE),
-                "Hacha (Vanguardia Pesada)",
-                "+20% Daño contundente, quiebre forzado de escudos enemigos y alto empuje."
-        ));
-        this.entries.add(new SpecialtyEntry(
-                AbstractTribalEntity.WeaponSpecialty.SPEAR,
-                new ItemStack(Items.POINTED_DRIPSTONE),
-                "Lanza (Falange Centinela)",
-                "Rango extendido de 3.8m, spacing táctico hacia atrás y contención de Creepers."
-        ));
-        this.entries.add(new SpecialtyEntry(
-                AbstractTribalEntity.WeaponSpecialty.MACE,
-                new ItemStack(Items.MACE),
-                "Mazo (Martillo Sísmico)",
-                "Salto propulsado por viento y smash attack con onda de choque en 3.5m."
-        ));
-        this.entries.add(new SpecialtyEntry(
-                AbstractTribalEntity.WeaponSpecialty.TRIDENT,
-                new ItemStack(Items.TRIDENT),
-                "Tridente (Empaladora Marina)",
-                "Ignora 30% de armadura. +20% velocidad y +25% daño en agua o lluvia."
+                specialty,
+                new ItemStack(iconItem),
+                Component.translatable("screen.newcolleaguemod.guard_specialty.entry_title",
+                        specialty.getDisplayNameComponent(),
+                        specialty.getRoleTitleComponent()),
+                specialty.getDescriptionComponent()
         ));
     }
 
@@ -82,23 +68,23 @@ public class GuardSpecialtyScreen extends Screen {
             int y = startY + i * 26;
             boolean isActive = entry.specialty() == this.currentSpecialty;
 
-            String label = "     " + entry.title();
+            net.minecraft.network.chat.MutableComponent label = Component.literal("     ").append(entry.title());
             if (isActive) {
-                label += "  §a[✔ ACTIVA]";
+                label.append(Component.translatable("screen.newcolleaguemod.guard_specialty.active_badge"));
             }
 
             Button btn = Button.builder(
-                    Component.literal(label).withStyle(isActive ? ChatFormatting.GOLD : ChatFormatting.WHITE),
+                    label.withStyle(isActive ? ChatFormatting.GOLD : ChatFormatting.WHITE),
                     b -> this.selectSpecialty(entry.specialty())
             ).bounds(centerX - 115, y, buttonWidth, buttonHeight).build();
 
-            btn.setTooltip(Tooltip.create(Component.literal(entry.subTitle())));
+            btn.setTooltip(Tooltip.create(entry.subTitle()));
             this.addRenderableWidget(btn);
         }
 
         // Botón Cancelar / Cerrar
         this.addRenderableWidget(Button.builder(
-                Component.literal("Cerrar").withStyle(ChatFormatting.GRAY),
+                Component.translatable("screen.newcolleaguemod.common.close").withStyle(ChatFormatting.GRAY),
                 b -> this.onClose()
         ).bounds(centerX - 40, centerY + 80, 80, 18).build());
     }
@@ -128,14 +114,16 @@ public class GuardSpecialtyScreen extends Screen {
         guiGraphicsExtractor.fill(cardRight - 2, cardTop, cardRight, cardBottom, borderColor);
 
         // Título
-        String title = "⚔ Especialización de Guardia";
+        Component title = Component.translatable("screen.newcolleaguemod.guard_specialty.header");
         int titleWidth = this.font.width(title);
-        guiGraphicsExtractor.text(this.font, Component.literal(title), centerX - titleWidth / 2, cardTop + 10, borderColor, true);
+        guiGraphicsExtractor.text(this.font, title, centerX - titleWidth / 2, cardTop + 10, borderColor, true);
 
         // Subtítulo
-        String subtitle = this.guardName.isEmpty() ? "Selecciona la disciplina militar preferida:" : "Disciplina para " + this.guardName + ":";
+        Component subtitle = this.guardName.isEmpty()
+                ? Component.translatable("screen.newcolleaguemod.guard_specialty.subtitle_default")
+                : Component.translatable("screen.newcolleaguemod.guard_specialty.subtitle_named", this.guardName);
         int subWidth = this.font.width(subtitle);
-        guiGraphicsExtractor.text(this.font, Component.literal(subtitle), centerX - subWidth / 2, cardTop + 23, 0xFFFFFFAA, true);
+        guiGraphicsExtractor.text(this.font, subtitle, centerX - subWidth / 2, cardTop + 23, 0xFFFFFFAA, true);
 
         super.extractRenderState(guiGraphicsExtractor, mouseX, mouseY, partialTick);
 

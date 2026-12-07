@@ -41,21 +41,23 @@ import java.util.Optional;
 public class LocateKoboldVillageCommand {
 
     public enum VillageTarget {
-        ANY("Más cercana", null, ChatFormatting.AQUA, "cercana", "nearest", "any", "todas", "cualquiera"),
-        PLAINS("Planicie", "kobold_village_plains", ChatFormatting.GREEN, "planicie", "plains", "llanura"),
-        BIRCH("Abedul", "kobold_village_abedul", ChatFormatting.YELLOW, "abedul", "birch", "bosque_abedul"),
-        CHERRY("Cerezos", "kobold_village_cerezos", ChatFormatting.LIGHT_PURPLE, "cerezos", "cherry", "pink", "cerezo"),
-        SAVANNA("Sabana", "kobold_village_sabana", ChatFormatting.GOLD, "sabana", "savanna"),
-        TAIGA("Taiga", "kobold_village_taiga", ChatFormatting.DARK_GREEN, "taiga"),
-        SPIKE("Cueva de Spike", "spike_cave", ChatFormatting.RED, "spike", "cueva_spike", "jefe", "boss");
+        ANY("Más cercana", "locate_target.newcolleaguemod.any", null, ChatFormatting.AQUA, "cercana", "nearest", "any", "todas", "cualquiera"),
+        PLAINS("Planicie", "locate_target.newcolleaguemod.plains", "kobold_village_plains", ChatFormatting.GREEN, "planicie", "plains", "llanura"),
+        BIRCH("Abedul", "locate_target.newcolleaguemod.birch", "kobold_village_abedul", ChatFormatting.YELLOW, "abedul", "birch", "bosque_abedul"),
+        CHERRY("Cerezos", "locate_target.newcolleaguemod.cherry", "kobold_village_cerezos", ChatFormatting.LIGHT_PURPLE, "cerezos", "cherry", "pink", "cerezo"),
+        SAVANNA("Sabana", "locate_target.newcolleaguemod.savanna", "kobold_village_sabana", ChatFormatting.GOLD, "sabana", "savanna"),
+        TAIGA("Taiga", "locate_target.newcolleaguemod.taiga", "kobold_village_taiga", ChatFormatting.DARK_GREEN, "taiga"),
+        SPIKE("Cueva de Spike", "locate_target.newcolleaguemod.spike", "spike_cave", ChatFormatting.RED, "spike", "cueva_spike", "jefe", "boss");
 
         private final String displayName;
+        private final String translationKey;
         private final String structurePath;
         private final ChatFormatting formatting;
         private final String[] aliases;
 
-        VillageTarget(String displayName, String structurePath, ChatFormatting formatting, String... aliases) {
+        VillageTarget(String displayName, String translationKey, String structurePath, ChatFormatting formatting, String... aliases) {
             this.displayName = displayName;
+            this.translationKey = translationKey;
             this.structurePath = structurePath;
             this.formatting = formatting;
             this.aliases = aliases;
@@ -63,6 +65,10 @@ public class LocateKoboldVillageCommand {
 
         public String getDisplayName() {
             return displayName;
+        }
+
+        public Component getDisplayNameComponent() {
+            return Component.translatable(translationKey);
         }
 
         public String getStructurePath() {
@@ -88,10 +94,15 @@ public class LocateKoboldVillageCommand {
 
     private static final SuggestionProvider<CommandSourceStack> SUGGEST_BIOMES = (context, builder) -> {
         builder.suggest("cercana");
+        builder.suggest("nearest");
         builder.suggest("planicie");
+        builder.suggest("plains");
         builder.suggest("abedul");
+        builder.suggest("birch");
         builder.suggest("cerezos");
+        builder.suggest("cherry");
         builder.suggest("sabana");
+        builder.suggest("savanna");
         builder.suggest("taiga");
         builder.suggest("spike");
         return builder.buildFuture();
@@ -139,7 +150,7 @@ public class LocateKoboldVillageCommand {
         Entity entity = source.getEntity();
         if (entity instanceof Player player) {
             if (!player.isCreative()) {
-                source.sendFailure(Component.literal("Este comando solo puede ser ejecutado por jugadores en Modo Creativo.")
+                source.sendFailure(Component.translatable("command.newcolleaguemod.creative_only")
                         .withStyle(ChatFormatting.RED));
                 return false;
             }
@@ -152,7 +163,7 @@ public class LocateKoboldVillageCommand {
         if (!checkCreativeOrOp(source)) return 0;
 
         if (target == null) {
-            source.sendFailure(Component.literal("Bioma no reconocido. Opciones válidas: cercana, planicie, abedul, cerezos, sabana, taiga, spike.")
+            source.sendFailure(Component.translatable("command.newcolleaguemod.locate.invalid_biome")
                     .withStyle(ChatFormatting.RED));
             return 0;
         }
@@ -166,7 +177,7 @@ public class LocateKoboldVillageCommand {
             TagKey<Structure> tag = TagKey.create(Registries.STRUCTURE, Identifier.fromNamespaceAndPath(NewColleagueMod.MODID, "kobold_villages"));
             Optional<HolderSet.Named<Structure>> tagHolders = structLookup.get(tag);
             if (tagHolders.isEmpty()) {
-                source.sendFailure(Component.literal("No se encontró la etiqueta de estructuras '#newcolleaguemod:kobold_villages'.")
+                source.sendFailure(Component.translatable("command.newcolleaguemod.locate.missing_tag")
                         .withStyle(ChatFormatting.RED));
                 return 0;
             }
@@ -175,7 +186,7 @@ public class LocateKoboldVillageCommand {
             ResourceKey<Structure> structKey = ResourceKey.create(Registries.STRUCTURE, Identifier.fromNamespaceAndPath(NewColleagueMod.MODID, target.getStructurePath()));
             Optional<Holder.Reference<Structure>> structHolder = structLookup.get(structKey);
             if (structHolder.isEmpty()) {
-                source.sendFailure(Component.literal("La estructura '" + target.getStructurePath() + "' no está registrada en este mundo.")
+                source.sendFailure(Component.translatable("command.newcolleaguemod.locate.missing_structure", target.getStructurePath())
                         .withStyle(ChatFormatting.RED));
                 return 0;
             }
@@ -183,13 +194,13 @@ public class LocateKoboldVillageCommand {
         }
 
         // Búsqueda en un radio de 150 chunks (~2400 bloques)
-        source.sendSuccess(() -> Component.literal("Buscando " + target.getDisplayName().toLowerCase(Locale.ROOT) + " más cercana...")
+        source.sendSuccess(() -> Component.translatable("command.newcolleaguemod.locate.searching", target.getDisplayNameComponent())
                 .withStyle(ChatFormatting.GRAY), false);
 
         Pair<BlockPos, Holder<Structure>> result = level.getChunkSource().getGenerator().findNearestMapStructure(level, holderSet, originPos, 150, false);
 
         if (result == null || result.getFirst() == null) {
-            source.sendFailure(Component.literal("No se encontró ninguna " + target.getDisplayName() + " en un radio de 2400 bloques.")
+            source.sendFailure(Component.translatable("command.newcolleaguemod.locate.not_found", target.getDisplayNameComponent())
                     .withStyle(ChatFormatting.YELLOW));
             return 0;
         }
@@ -198,7 +209,7 @@ public class LocateKoboldVillageCommand {
         Holder<Structure> foundStruct = result.getSecond();
 
         // Determinar nombre del bioma encontrado
-        String resolvedName = target.getDisplayName();
+        Component resolvedName = target.getDisplayNameComponent();
         ChatFormatting resolvedColor = target.getFormatting();
 
         if (target == VillageTarget.ANY && foundStruct != null) {
@@ -206,19 +217,19 @@ public class LocateKoboldVillageCommand {
             if (id != null) {
                 String path = id.getPath();
                 if (path.contains("abedul")) {
-                    resolvedName = "Abedul";
+                    resolvedName = VillageTarget.BIRCH.getDisplayNameComponent();
                     resolvedColor = ChatFormatting.YELLOW;
                 } else if (path.contains("cerezos")) {
-                    resolvedName = "Cerezos";
+                    resolvedName = VillageTarget.CHERRY.getDisplayNameComponent();
                     resolvedColor = ChatFormatting.LIGHT_PURPLE;
                 } else if (path.contains("sabana")) {
-                    resolvedName = "Sabana";
+                    resolvedName = VillageTarget.SAVANNA.getDisplayNameComponent();
                     resolvedColor = ChatFormatting.GOLD;
                 } else if (path.contains("taiga")) {
-                    resolvedName = "Taiga";
+                    resolvedName = VillageTarget.TAIGA.getDisplayNameComponent();
                     resolvedColor = ChatFormatting.DARK_GREEN;
                 } else if (path.contains("plains") || path.contains("planicie")) {
-                    resolvedName = "Planicie";
+                    resolvedName = VillageTarget.PLAINS.getDisplayNameComponent();
                     resolvedColor = ChatFormatting.GREEN;
                 }
             }
@@ -235,24 +246,25 @@ public class LocateKoboldVillageCommand {
                         .withColor(ChatFormatting.GREEN)
                         .withUnderlined(true)
                         .withClickEvent(new ClickEvent.SuggestCommand(tpCommand))
-                        .withHoverEvent(new HoverEvent.ShowText(Component.literal("Haz clic para pegar: " + tpCommand))));
+                        .withHoverEvent(new HoverEvent.ShowText(Component.translatable("command.newcolleaguemod.locate.click_paste", tpCommand))));
 
-        Component tpBtn = Component.literal(" [Teletransportar]")
+        Component tpBtn = Component.translatable("command.newcolleaguemod.locate.teleport_btn")
                 .withStyle(style -> style
                         .withColor(ChatFormatting.AQUA)
                         .withBold(true)
                         .withClickEvent(new ClickEvent.RunCommand(tpCommand))
-                        .withHoverEvent(new HoverEvent.ShowText(Component.literal("Haz clic para teletransportarte de inmediato"))));
+                        .withHoverEvent(new HoverEvent.ShowText(Component.translatable("command.newcolleaguemod.locate.click_teleport"))));
 
-        String prefix = target == VillageTarget.SPIKE ? " " : "Aldea Kobold de ";
-
-        Component responseMsg = Component.literal(prefix)
-                .withStyle(ChatFormatting.WHITE)
-                .append(Component.literal(resolvedName).withStyle(resolvedColor, ChatFormatting.BOLD))
-                .append(Component.literal(" localizada en ").withStyle(ChatFormatting.WHITE))
-                .append(coordsComponent)
-                .append(Component.literal(" (a " + dist + " bloques). ").withStyle(ChatFormatting.GRAY))
-                .append(tpBtn);
+        Component styledTarget = resolvedName.copy().withStyle(resolvedColor, ChatFormatting.BOLD);
+        Component responseMsg = Component.translatable(
+                        target == VillageTarget.SPIKE
+                                ? "command.newcolleaguemod.locate.found_spike"
+                                : "command.newcolleaguemod.locate.found_village",
+                        styledTarget,
+                        coordsComponent,
+                        dist,
+                        tpBtn)
+                .withStyle(ChatFormatting.WHITE);
 
         source.sendSuccess(() -> responseMsg, false);
         return 1;

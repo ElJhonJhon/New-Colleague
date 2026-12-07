@@ -90,13 +90,29 @@ public class StructurePlacementClientHandler {
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BEACON_ACTIVATE, 1.8F));
         }
         if (mc.gui != null && mc.gui.hud != null) {
-            String modePrefix = isRelocating ? "§6[📦 Reubicación Holográfica] §f" : "§e[📍 Ubicación Holográfica] §f";
-            String actionPrompt = isRelocating ? "§a[Clic Der.]: §fReubicar" : "§a[Clic Der.]: §fConstruir";
+            Component modePrefix = Component.translatable(isRelocating
+                    ? "hud.newcolleaguemod.placement.mode.relocate"
+                    : "hud.newcolleaguemod.placement.mode.place");
+            Component actionPrompt = Component.translatable(isRelocating
+                    ? "hud.newcolleaguemod.placement.action.relocate"
+                    : "hud.newcolleaguemod.placement.action.build");
             mc.gui.hud.setOverlayMessage(
-                    Component.literal(modePrefix + name + " §7| §b[R]: §fRotar §7| §e[G / ↑↓]: §fNivel Suelo §7| " + actionPrompt),
+                    Component.translatable("hud.newcolleaguemod.placement.start_hint",
+                            modePrefix, getLocalizedStructureNameComponent(), actionPrompt),
                     false
             );
         }
+    }
+
+    private static Component getLocalizedStructureNameComponent() {
+        com.newcolleague.mod.village.NbtStructureLoader.StructureType[] types =
+                com.newcolleague.mod.village.NbtStructureLoader.StructureType.values();
+        if (typeOrdinal >= 0 && typeOrdinal < types.length) {
+            Component structComp = types[typeOrdinal].getDisplayNameComponent();
+            Component varComp = com.newcolleague.mod.entity.KoboldTribeVariant.byId(variantOrdinal).getDisplayNameComponent();
+            return Component.translatable("screen.newcolleaguemod.structure_with_variant", structComp, varComp);
+        }
+        return Component.literal(structureName);
     }
 
     public static void startPlacement(int qId, int tOrd, int bCount, String name, int w, int h, int l, int initialRotation, List<OpenTribalBuildingPayload.PreviewBlock> blocks, int vOrd) {
@@ -117,7 +133,7 @@ public class StructurePlacementClientHandler {
         previewBlocks.clear();
         lastTargetPos = null;
         lastValid = false;
-        validityReason = "Terreno no analizado";
+        validityReason = Component.translatable("hud.newcolleaguemod.placement.reason.unanalyzed").getString();
         yOffset = 0;
     }
 
@@ -129,7 +145,7 @@ public class StructurePlacementClientHandler {
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 0.8F));
         }
         if (mc.gui != null && mc.gui.hud != null) {
-            mc.gui.hud.setOverlayMessage(Component.literal("§cColocación cancelada."), false);
+            mc.gui.hud.setOverlayMessage(Component.translatable("hud.newcolleaguemod.placement.cancelled"), false);
         }
     }
 
@@ -154,12 +170,12 @@ public class StructurePlacementClientHandler {
     }
 
     public static String getFacingName(int rot) {
-        return switch (Math.floorMod(rot, 4)) {
-            case 1 -> "Este";
-            case 2 -> "Sur";
-            case 3 -> "Oeste";
-            default -> "Norte";
-        };
+        return Component.translatable(switch (Math.floorMod(rot, 4)) {
+            case 1 -> "hud.newcolleaguemod.facing.east";
+            case 2 -> "hud.newcolleaguemod.facing.south";
+            case 3 -> "hud.newcolleaguemod.facing.west";
+            default -> "hud.newcolleaguemod.facing.north";
+        }).getString();
     }
 
     public static BlockPos getRotatedBlockPos(BlockPos targetPos, OpenTribalBuildingPayload.PreviewBlock pb) {
@@ -213,10 +229,10 @@ public class StructurePlacementClientHandler {
     }
 
     public static String getElevationLabel() {
-        if (yOffset == -1) return "§aAl Ras (-1 bl)";
-        if (yOffset == 0) return "§bSobre Suelo (0 bl)";
-        if (yOffset > 0) return "§6Elevado (+" + yOffset + " bl)";
-        return "§cHundido (" + yOffset + " bl)";
+        if (yOffset == -1) return Component.translatable("hud.newcolleaguemod.elevation.flush").getString();
+        if (yOffset == 0) return Component.translatable("hud.newcolleaguemod.elevation.ground").getString();
+        if (yOffset > 0) return Component.translatable("hud.newcolleaguemod.elevation.elevated", yOffset).getString();
+        return Component.translatable("hud.newcolleaguemod.elevation.sunken", yOffset).getString();
     }
 
     /**
@@ -276,7 +292,7 @@ public class StructurePlacementClientHandler {
         }
 
         if (supportedColumns < (totalFootprint * 0.40)) {
-            validityReason = "Terreno en el aire o abismo (> " + VillageProject.MAX_UNDERFILL_DEPTH + " bls de caída)";
+            validityReason = Component.translatable("hud.newcolleaguemod.placement.reason.abyss", VillageProject.MAX_UNDERFILL_DEPTH).getString();
             return false;
         }
 
@@ -291,7 +307,7 @@ public class StructurePlacementClientHandler {
                     BlockPos p = origin.offset(x, y, z);
                     BlockState s = level.getBlockState(p);
                     if (s.is(Blocks.BEDROCK) || s.is(Blocks.LAVA)) {
-                        validityReason = "Lava o lecho de roca";
+                        validityReason = Component.translatable("hud.newcolleaguemod.placement.reason.lava_bedrock").getString();
                         return false;
                     }
                     if (!s.isAir() && s.isSolid() && !s.canBeReplaced() && !s.is(BlockTags.LEAVES) && !s.is(BlockTags.LOGS)) {
@@ -306,11 +322,13 @@ public class StructurePlacementClientHandler {
         }
 
         if (obstacles > (totalVolume * 0.45)) {
-            validityReason = "Desnivel o rocas sólidas obstruyendo";
+            validityReason = Component.translatable("hud.newcolleaguemod.placement.reason.obstructed").getString();
             return false;
         }
 
-        validityReason = hasUnderfill ? "Terreno apto (Cimentación inteligente activa)" : "Terreno óptimo para edificar";
+        validityReason = Component.translatable(hasUnderfill
+                ? "hud.newcolleaguemod.placement.reason.valid_underfill"
+                : "hud.newcolleaguemod.placement.reason.valid_optimal").getString();
         return true;
     }
 
@@ -428,11 +446,19 @@ public class StructurePlacementClientHandler {
 
             // 6. Interfaz Holográfica Flotante (Billboard Text 3D apilado sobre la estructura)
             BlockPos headerPos = targetPos.offset(effWidth / 2, height, effLength / 2);
-            String titlePrefix = isRelocating ? "§6§l[REUBICAR] " : "§6§l";
-            String titleText = titlePrefix + structureName + " §f(" + effWidth + "x" + effLength + " bls, Alto: " + height + ")";
-            String statusText = (valid ? "§a✔ " : "§c✖ ") + validityReason + " §7| §eFrente: §f" + getFacingName(rotationIndex) + " §7| §eNivel: " + getElevationLabel();
-            String actionWord = isRelocating ? "Reubicar" : "Construir";
-            String controlsText = "§b[R/Scroll] §fGirar  §7|  §e[G / ↑↓ / Ctrl+Scroll] §fAltura  §7|  §a[Clic Der.] §f" + actionWord + "  §7|  §c[Esc] §fCancelar";
+            Component structDisplay = getLocalizedStructureNameComponent();
+            String titleText = Component.translatable(isRelocating
+                            ? "hud.newcolleaguemod.placement.billboard.title_relocate"
+                            : "hud.newcolleaguemod.placement.billboard.title_build",
+                    structDisplay, effWidth, effLength, height).getString();
+            String statusText = Component.translatable("hud.newcolleaguemod.placement.billboard.status",
+                    (valid ? "§a✔ " : "§c✖ ") + validityReason,
+                    getFacingName(rotationIndex),
+                    getElevationLabel()).getString();
+            Component actionWord = Component.translatable(isRelocating
+                    ? "hud.newcolleaguemod.placement.word.relocate"
+                    : "hud.newcolleaguemod.placement.word.build");
+            String controlsText = Component.translatable("hud.newcolleaguemod.placement.billboard.controls", actionWord).getString();
 
             Gizmos.billboardTextOverBlock(titleText, headerPos, 0, 0xFFFFFFFF, 1.0F);
             Gizmos.billboardTextOverBlock(statusText, headerPos, 1, 0xFFFFFFFF, 0.9F);
@@ -454,19 +480,22 @@ public class StructurePlacementClientHandler {
 
         if (mc.gui != null && mc.gui.hud != null && mc.player.tickCount % 5 == 0) {
             String modePrefix = isRelocating ? "§6[📦 " : "§e[📍 ";
-            String actionHint = isRelocating ? "Clic Der: Reubicar" : "Clic Der: Construir";
+            Component structDisplay = getLocalizedStructureNameComponent();
+            Component actionHint = Component.translatable(isRelocating
+                    ? "hud.newcolleaguemod.placement.hud.action_relocate"
+                    : "hud.newcolleaguemod.placement.hud.action_build");
             if (lastTargetPos != null) {
-                String status = lastValid ? "§a✔ Terreno Apto" : "§c✖ " + validityReason;
+                Component status = lastValid
+                        ? Component.translatable("hud.newcolleaguemod.placement.hud.valid")
+                        : Component.literal("§c✖ " + validityReason);
                 mc.gui.hud.setOverlayMessage(
-                        Component.literal(modePrefix + structureName + "] §f" + status
-                                + " §7| §eFrente: §f" + getFacingName(rotationIndex)
-                                + " §7| §eNivel: " + getElevationLabel()
-                                + " §7[R: Girar | G/↑↓: Altura | " + actionHint + " | Esc: Cancelar]"),
+                        Component.translatable("hud.newcolleaguemod.placement.hud.overlay",
+                                modePrefix, structDisplay, status, getFacingName(rotationIndex), getElevationLabel(), actionHint),
                         false
                 );
             } else {
                 mc.gui.hud.setOverlayMessage(
-                        Component.literal(modePrefix + structureName + "] §7Apunta al terreno (Alcance extendido: 48 bls) | §c[Esc]: Cancelar"),
+                        Component.translatable("hud.newcolleaguemod.placement.hud.aim_ground", modePrefix, structDisplay),
                         false
                 );
             }
@@ -579,7 +608,7 @@ public class StructurePlacementClientHandler {
                 mc.player.playSound(SoundEvents.NOTE_BLOCK_BASS.value(), 0.8F, 0.7F);
             }
             if (mc.gui != null && mc.gui.hud != null) {
-                mc.gui.hud.setOverlayMessage(Component.literal("§c✖ Apunta al terreno dentro del alcance (máx. 48 bloques)"), false);
+                mc.gui.hud.setOverlayMessage(Component.translatable("hud.newcolleaguemod.placement.out_of_reach"), false);
             }
             return;
         }
@@ -594,7 +623,7 @@ public class StructurePlacementClientHandler {
                 mc.player.playSound(SoundEvents.NOTE_BLOCK_BASS.value(), 0.8F, 0.7F);
             }
             if (mc.gui != null && mc.gui.hud != null) {
-                mc.gui.hud.setOverlayMessage(Component.literal("§c✖ Terreno no apto: " + validityReason), false);
+                mc.gui.hud.setOverlayMessage(Component.translatable("hud.newcolleaguemod.placement.invalid_terrain", validityReason), false);
             }
             return;
         }
@@ -618,14 +647,15 @@ public class StructurePlacementClientHandler {
         }
 
         if (mc.gui != null && mc.gui.hud != null) {
+            Component structDisplay = getLocalizedStructureNameComponent();
             if (relocating) {
                 mc.gui.hud.setOverlayMessage(
-                        Component.literal("§6¡Reubicación fijada para " + structureName + " (Frente " + getFacingName(rotationIndex) + ")! Las kobolds desmantelarán y trasladarán la obra."),
+                        Component.translatable("hud.newcolleaguemod.placement.confirmed.relocate", structDisplay, getFacingName(rotationIndex)),
                         false
                 );
             } else {
                 mc.gui.hud.setOverlayMessage(
-                        Component.literal("§a¡Ubicación fijada para " + structureName + " (Frente " + getFacingName(rotationIndex) + ")! Las constructoras iniciarán las obras."),
+                        Component.translatable("hud.newcolleaguemod.placement.confirmed.build", structDisplay, getFacingName(rotationIndex)),
                         false
                 );
             }

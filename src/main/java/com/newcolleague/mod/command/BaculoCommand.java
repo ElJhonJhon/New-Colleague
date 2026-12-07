@@ -81,7 +81,7 @@ public class BaculoCommand {
         Entity entity = source.getEntity();
         if (entity instanceof Player player) {
             if (!player.isCreative()) {
-                source.sendFailure(Component.literal("Este comando solo puede ser ejecutado por jugadores en Modo Creativo.")
+                source.sendFailure(Component.translatable("command.newcolleaguemod.creative_only")
                         .withStyle(ChatFormatting.RED));
                 return false;
             }
@@ -95,7 +95,7 @@ public class BaculoCommand {
 
         BaculoTier tier = BaculoTier.byNameOrId(tierQuery);
         if (tier == null) {
-            source.sendFailure(Component.literal("Nivel o material no válido: '" + tierQuery + "'. Usa 1-7 o cobblestone, deepslate_tiles, copper, iron, gold, diamond, netherite.")
+            source.sendFailure(Component.translatable("command.newcolleaguemod.baculo.invalid_tier_detail", tierQuery)
                     .withStyle(ChatFormatting.RED));
             return 0;
         }
@@ -135,11 +135,10 @@ public class BaculoCommand {
             }
         }
 
-        Component msg = Component.literal("✔ Nivel del Báculo establecido a ")
-                .withStyle(ChatFormatting.GREEN)
-                .append(Component.literal("Nivel " + targetLevel + " (" + tier.getDisplayName() + ")")
-                        .withStyle(tier.getFormatting(), ChatFormatting.BOLD))
-                .append(Component.literal(" para " + target.getName().getString() + ".").withStyle(ChatFormatting.GREEN));
+        Component levelInfo = Component.translatable("command.newcolleaguemod.baculo.level_and_tier", targetLevel, tier.getDisplayNameComponent())
+                .withStyle(tier.getFormatting(), ChatFormatting.BOLD);
+        Component msg = Component.translatable("command.newcolleaguemod.baculo.setlevel.success", levelInfo, target.getName())
+                .withStyle(ChatFormatting.GREEN);
 
         source.sendSuccess(() -> msg, true);
         if (source.getEntity() != target) {
@@ -154,7 +153,7 @@ public class BaculoCommand {
 
         BaculoTier tier = BaculoTier.byNameOrId(tierQuery);
         if (tier == null) {
-            source.sendFailure(Component.literal("Nivel o material no válido: '" + tierQuery + "'. Usa 1-7 o nombres de tier.")
+            source.sendFailure(Component.translatable("command.newcolleaguemod.baculo.invalid_tier", tierQuery)
                     .withStyle(ChatFormatting.RED));
             return 0;
         }
@@ -166,11 +165,10 @@ public class BaculoCommand {
             target.drop(staff, false, net.minecraft.util.Prediction.SERVER_ONLY);
         }
 
-        Component msg = Component.literal("✔ Entregado Báculo de Mando ")
-                .withStyle(ChatFormatting.GREEN)
-                .append(Component.literal("[" + tier.getDisplayName() + " - Nivel " + tier.getLevel() + "]")
-                        .withStyle(tier.getFormatting(), ChatFormatting.BOLD))
-                .append(Component.literal(" a " + target.getName().getString() + ".").withStyle(ChatFormatting.GREEN));
+        Component tierInfo = Component.translatable("command.newcolleaguemod.baculo.tier_and_level", tier.getDisplayNameComponent(), tier.getLevel())
+                .withStyle(tier.getFormatting(), ChatFormatting.BOLD);
+        Component msg = Component.translatable("command.newcolleaguemod.baculo.give.success", tierInfo, target.getName())
+                .withStyle(ChatFormatting.GREEN);
 
         source.sendSuccess(() -> msg, true);
         return 1;
@@ -188,17 +186,19 @@ public class BaculoCommand {
         Component msg;
         if (held.is(ModItems.BACULO.get())) {
             BaculoTier heldTier = BaculoItem.getStaffTier(held);
-            msg = Component.literal("ℹ " + target.getName().getString() + " sostiene un Báculo ")
-                    .withStyle(ChatFormatting.AQUA)
-                    .append(Component.literal("Nivel " + heldTier.getLevel() + " (" + heldTier.getDisplayName() + ")")
-                            .withStyle(heldTier.getFormatting(), ChatFormatting.BOLD))
-                    .append(Component.literal(". Nivel permanente desbloqueado: " + Math.max(1, unlockedLevel) + " (" + unlockedTier.getDisplayName() + ").")
-                            .withStyle(ChatFormatting.GRAY));
+            Component heldInfo = Component.translatable("command.newcolleaguemod.baculo.level_and_tier", heldTier.getLevel(), heldTier.getDisplayNameComponent())
+                    .withStyle(heldTier.getFormatting(), ChatFormatting.BOLD);
+            Component unlockedInfo = Component.translatable("command.newcolleaguemod.baculo.unlocked_suffix",
+                            Math.max(1, unlockedLevel), unlockedTier.getDisplayNameComponent())
+                    .withStyle(ChatFormatting.GRAY);
+            msg = Component.translatable("command.newcolleaguemod.baculo.get.holding", target.getName(), heldInfo, unlockedInfo)
+                    .withStyle(ChatFormatting.AQUA);
         } else {
-            msg = Component.literal("ℹ " + target.getName().getString() + " no sostiene un Báculo. Nivel permanente desbloqueado: ")
-                    .withStyle(ChatFormatting.AQUA)
-                    .append(Component.literal(Math.max(1, unlockedLevel) + " (" + unlockedTier.getDisplayName() + ")")
-                            .withStyle(unlockedTier.getFormatting(), ChatFormatting.BOLD));
+            Component unlockedInfo = Component.translatable("command.newcolleaguemod.baculo.unlocked_value",
+                            Math.max(1, unlockedLevel), unlockedTier.getDisplayNameComponent())
+                    .withStyle(unlockedTier.getFormatting(), ChatFormatting.BOLD);
+            msg = Component.translatable("command.newcolleaguemod.baculo.get.not_holding", target.getName(), unlockedInfo)
+                    .withStyle(ChatFormatting.AQUA);
         }
 
         source.sendSuccess(() -> msg, false);

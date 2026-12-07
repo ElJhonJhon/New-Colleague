@@ -117,14 +117,22 @@ public class KoboldMinerFollowerGoal extends Goal {
         this.mineTicks = 0;
         Player owner = this.kobold.getOwner();
         MinerTargetResource target = this.kobold.getMiningTarget();
-        String targetName = target == MinerTargetResource.ALL ? "Mineral" : target.getDisplayName();
+        Component targetName = target == MinerTargetResource.ALL
+                ? Component.translatable("mining_resource.newcolleaguemod.generic_ore")
+                : target.getDisplayNameComponent();
 
         if (owner != null && this.announceCooldown <= 0) {
-            String kName = this.kobold.getCustomGivenName().isEmpty() ? "Minera" : this.kobold.getCustomGivenName();
+            Component kName = !this.kobold.getCustomGivenName().isEmpty()
+                    ? Component.literal(this.kobold.getCustomGivenName())
+                    : Component.translatable("entity.newcolleaguemod.kobold_girl.miner_default");
+            Component msg = Component.literal("§6[")
+                    .append(kName)
+                    .append("] " + target.getColorCode())
+                    .append(Component.translatable("message.newcolleaguemod.miner.vein_detected", targetName));
             if (owner instanceof ServerPlayer sp) {
-                sp.sendSystemMessage(Component.literal("§6[" + kName + "] " + target.getColorCode() + "¡Veta de " + targetName + " detectada! Extrayendo... ⛏"), true);
+                sp.sendSystemMessage(msg, true);
             } else {
-                owner.sendSystemMessage(Component.literal("§6[" + kName + "] " + target.getColorCode() + "¡Veta de " + targetName + " detectada! Extrayendo... ⛏"));
+                owner.sendSystemMessage(msg);
             }
             this.kobold.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 1.3F);
             this.announceCooldown = 100;

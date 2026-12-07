@@ -173,7 +173,7 @@ public class TribalBuildingScreen extends Screen {
     ) {}
 
     public TribalBuildingScreen(OpenTribalBuildingPayload payload) {
-        super(Component.literal("Expansión y Construcción Tribal"));
+        super(Component.translatable("screen.newcolleaguemod.building.title"));
         this.payload = payload;
         this.builderCount = payload.designatedBuilderCount();
         this.autonomousEnabled = payload.autonomousBuildingEnabled();
@@ -231,6 +231,88 @@ public class TribalBuildingScreen extends Screen {
         };
     }
 
+    private static Component getStructureDisplayNameComponent(OpenTribalBuildingPayload.StructureData data) {
+        NbtStructureLoader.StructureType[] types = NbtStructureLoader.StructureType.values();
+        if (data.typeOrdinal() >= 0 && data.typeOrdinal() < types.length) {
+            return types[data.typeOrdinal()].getDisplayNameComponent();
+        }
+        return Component.literal(data.displayName());
+    }
+
+    private Component getLocalizedQueenTitleComponent() {
+        if (this.minecraft != null && this.minecraft.level != null) {
+            net.minecraft.world.entity.Entity entity = this.minecraft.level.getEntity(this.payload.queenEntityId());
+            if (entity instanceof com.newcolleague.mod.entity.AbstractTribalEntity queen) {
+                return queen.getQueenTitleComponent();
+            }
+        }
+        String raw = this.payload.queenTitle() != null ? this.payload.queenTitle() : "";
+        String rankBase = "Reina";
+        if (raw.startsWith("Emperatriz")) rankBase = "Emperatriz";
+        else if (raw.startsWith("Gran Reina")) rankBase = "Gran Reina";
+        else if (raw.startsWith("Princesa")) rankBase = "Princesa";
+        String customName = raw.startsWith(rankBase) ? raw.substring(rankBase.length()).trim() : raw;
+        Component rankComp = Component.translatable(com.newcolleague.mod.item.BaculoItem.getQueenRankTranslationKey(rankBase));
+        if (customName.isEmpty()) return rankComp;
+        return Component.translatable("queen_soul.newcolleaguemod.rank_and_name", rankComp, customName);
+    }
+
+    private Component getLocalizedLockReasonComponent(OpenTribalBuildingPayload.StructureData data) {
+        NbtStructureLoader.StructureType[] types = NbtStructureLoader.StructureType.values();
+        if (data.typeOrdinal() >= 0 && data.typeOrdinal() < types.length) {
+            NbtStructureLoader.StructureType type = types[data.typeOrdinal()];
+            boolean hasCampfire = this.payload.builtCampfire();
+            int tentsCount = this.payload.builtTents();
+            int farmsCount = this.payload.builtFarms();
+            int storehousesCount = this.payload.builtStorehouses();
+            int memberCount = this.payload.tribeMemberCount();
+            switch (type) {
+                case CAMPFIRE_BASE -> {
+                    if (hasCampfire) return Component.translatable("structure_lock.newcolleaguemod.campfire_established");
+                }
+                case TENT -> {
+                    if (!hasCampfire) return Component.translatable("structure_lock.newcolleaguemod.require_campfire");
+                }
+                case FARM -> {
+                    if (!hasCampfire) return Component.translatable("structure_lock.newcolleaguemod.require_campfire");
+                    if (tentsCount < Math.min(1, memberCount)) {
+                        return Component.translatable("structure_lock.newcolleaguemod.require_tents", tentsCount, memberCount);
+                    }
+                }
+                case STOREHOUSE -> {
+                    if (!hasCampfire) return Component.translatable("structure_lock.newcolleaguemod.require_campfire");
+                    if (farmsCount < 1) return Component.translatable("structure_lock.newcolleaguemod.require_farm");
+                }
+                case WATCHTOWER -> {
+                    if (!hasCampfire) return Component.translatable("structure_lock.newcolleaguemod.require_campfire");
+                    if (storehousesCount < 1) return Component.translatable("structure_lock.newcolleaguemod.require_storehouse");
+                }
+                default -> {}
+            }
+        }
+        return Component.literal(data.lockReason());
+    }
+
+    private Component getLocalizedActiveProjectName() {
+        String raw = this.payload.activeProjectName();
+        if (raw == null || raw.isEmpty()) return Component.empty();
+        for (NbtStructureLoader.StructureType st : NbtStructureLoader.StructureType.values()) {
+            if (raw.equals(st.getDisplayName())) {
+                return st.getDisplayNameComponent();
+            }
+            if (raw.startsWith(st.getDisplayName() + " (")) {
+                String suffix = raw.substring(st.getDisplayName().length() + 2, raw.endsWith(")") ? raw.length() - 1 : raw.length());
+                KoboldTribeVariant variant = KoboldTribeVariant.byName(suffix);
+                if (variant != null) {
+                    return Component.translatable("screen.newcolleaguemod.structure_with_variant",
+                            st.getDisplayNameComponent(), variant.getDisplayNameComponent());
+                }
+                return Component.literal("").append(st.getDisplayNameComponent()).append(" (" + suffix + ")");
+            }
+        }
+        return Component.literal(raw);
+    }
+
     @Override
     protected void init() {
         this.clearWidgets();
@@ -260,19 +342,20 @@ public class TribalBuildingScreen extends Screen {
                 default -> "🏗 ";
             };
 
-            String btnText;
+            Component structName = getStructureDisplayNameComponent(data);
+            net.minecraft.network.chat.MutableComponent btnComp;
             if (index == this.selectedIndex) {
-                btnText = "▶ " + prefix + data.displayName();
+                btnComp = Component.literal("▶ " + prefix).append(structName);
             } else if (!data.unlocked()) {
-                btnText = "🔒 " + prefix + data.displayName();
+                btnComp = Component.literal("🔒 " + prefix).append(structName);
             } else {
-                btnText = prefix + data.displayName();
+                btnComp = Component.literal(prefix).append(structName);
             }
 
             ChatFormatting color = (index == this.selectedIndex) ? ChatFormatting.GOLD : (data.unlocked() ? ChatFormatting.WHITE : ChatFormatting.GRAY);
 
             this.addRenderableWidget(Button.builder(
-                    Component.literal(btnText).withStyle(color),
+                    btnComp.withStyle(color),
                     btn -> {
                         this.selectedIndex = index;
                         OpenTribalBuildingPayload.StructureData newSel = this.getSelectedStructure();
@@ -286,9 +369,11 @@ public class TribalBuildingScreen extends Screen {
 
         // 2. Control de Modo Autónomo
         int controlsY = cardTop + 40 + (5 * 22) + 6;
-        String autoText = "Modo: " + (this.autonomousEnabled ? "§aAUTÓNOMO" : "§eMANUAL");
+        Component autoComp = Component.translatable(this.autonomousEnabled
+                ? "screen.newcolleaguemod.building.mode.autonomous"
+                : "screen.newcolleaguemod.building.mode.manual");
         this.addRenderableWidget(Button.builder(
-                Component.literal(autoText),
+                autoComp,
                 btn -> {
                     this.autonomousEnabled = !this.autonomousEnabled;
                     ClientPacketDistributor.sendToServer(new TribalBuildingActionPayload(
@@ -319,9 +404,9 @@ public class TribalBuildingScreen extends Screen {
                 }
         ).bounds(leftColX, stepperY, 36, btnHeight).build());
 
-        String builderLabel = "🔨 " + this.builderCount + " constr.";
+        Component builderLabel = Component.translatable("screen.newcolleaguemod.building.builders_count", this.builderCount);
         this.addRenderableWidget(Button.builder(
-                Component.literal(builderLabel).withStyle(ChatFormatting.AQUA),
+                builderLabel.copy().withStyle(ChatFormatting.AQUA),
                 btn -> {}
         ).bounds(leftColX + 38, stepperY, leftColWidth - 76, btnHeight).build());
 
@@ -351,14 +436,14 @@ public class TribalBuildingScreen extends Screen {
         int closeBtnWidth = 46;
         int closeBtnX = rightColX + rightColWidth - closeBtnWidth;
         this.addRenderableWidget(Button.builder(
-                Component.literal("Cerrar").withStyle(ChatFormatting.GRAY),
+                Component.translatable("screen.newcolleaguemod.common.close").withStyle(ChatFormatting.GRAY),
                 btn -> this.onClose()
         ).bounds(closeBtnX, rightBottomY, closeBtnWidth, btnHeight).build());
 
         // Botones de ejecución, cancelación, reubicación o desmantelamiento
         if (this.payload.hasActiveProject()) {
             this.addRenderableWidget(Button.builder(
-                    Component.literal("✖ Cancelar Obra").withStyle(ChatFormatting.RED),
+                    Component.translatable("screen.newcolleaguemod.building.cancel_project").withStyle(ChatFormatting.RED),
                     btn -> {
                         ClientPacketDistributor.sendToServer(new TribalBuildingActionPayload(
                                 this.payload.queenEntityId(),
@@ -374,11 +459,13 @@ public class TribalBuildingScreen extends Screen {
                 boolean isBuilt = this.isStructureTypeBuilt(selected.typeOrdinal());
                 boolean canBuildMore = selected.unlocked();
                 int currentX = rightColX;
+                String localizedFullName = Component.translatable("screen.newcolleaguemod.structure_with_variant",
+                        getStructureDisplayNameComponent(selected), currentVar.getDisplayNameComponent()).getString();
 
                 if (canBuildMore && !isBuilt) {
                     // Caso 1: Estructura aún no construida
                     this.addRenderableWidget(Button.builder(
-                            Component.literal("🔨 Construir").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
+                            Component.translatable("screen.newcolleaguemod.building.btn.build").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
                             btn -> {
                                 ClientPacketDistributor.sendToServer(new TribalBuildingActionPayload(
                                         this.payload.queenEntityId(),
@@ -391,18 +478,18 @@ public class TribalBuildingScreen extends Screen {
                                 ));
                                 this.onClose();
                             }
-                    ).tooltip(Tooltip.create(Component.literal("Construir en sitio recomendado por la tribu"))).bounds(currentX, rightBottomY, 114, btnHeight).build());
+                    ).tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.building.btn.build.tooltip"))).bounds(currentX, rightBottomY, 114, btnHeight).build());
                     currentX += 116;
 
                     this.addRenderableWidget(Button.builder(
-                            Component.literal("📍 Ubicar").withStyle(ChatFormatting.YELLOW),
+                            Component.translatable("screen.newcolleaguemod.building.btn.place").withStyle(ChatFormatting.YELLOW),
                             btn -> {
                                 int placementRot = Math.floorMod(Math.round(this.cameraYaw / 90.0f), 4);
                                 StructurePlacementClientHandler.startPlacement(
                                         this.payload.queenEntityId(),
                                         selected.typeOrdinal(),
                                         this.builderCount,
-                                        selected.displayName() + " (" + currentVar.getDisplayName() + ")",
+                                        localizedFullName,
                                         selected.width(),
                                         selected.height(),
                                         selected.length(),
@@ -413,19 +500,19 @@ public class TribalBuildingScreen extends Screen {
                                 );
                                 this.onClose();
                             }
-                    ).tooltip(Tooltip.create(Component.literal("Proyectar holograma 3D para ubicar nueva obra"))).bounds(currentX, rightBottomY, 78, btnHeight).build());
+                    ).tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.building.btn.place.tooltip"))).bounds(currentX, rightBottomY, 78, btnHeight).build());
 
                 } else if (!canBuildMore && isBuilt) {
                     // Caso 2: Estructura única ya construida (ej: Campamento Central) -> Reubicar o Desmantelar
                     this.addRenderableWidget(Button.builder(
-                            Component.literal("📦 Reubicar").withStyle(ChatFormatting.GOLD),
+                            Component.translatable("screen.newcolleaguemod.building.btn.relocate").withStyle(ChatFormatting.GOLD),
                             btn -> {
                                 int placementRot = Math.floorMod(Math.round(this.cameraYaw / 90.0f), 4);
                                 StructurePlacementClientHandler.startPlacement(
                                         this.payload.queenEntityId(),
                                         selected.typeOrdinal(),
                                         this.builderCount,
-                                        selected.displayName() + " (" + currentVar.getDisplayName() + ")",
+                                        localizedFullName,
                                         selected.width(),
                                         selected.height(),
                                         selected.length(),
@@ -436,11 +523,11 @@ public class TribalBuildingScreen extends Screen {
                                 );
                                 this.onClose();
                             }
-                    ).tooltip(Tooltip.create(Component.literal("Trasladar la estructura a un nuevo sitio con holograma 3D"))).bounds(currentX, rightBottomY, 94, btnHeight).build());
+                    ).tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.building.btn.relocate.tooltip"))).bounds(currentX, rightBottomY, 94, btnHeight).build());
                     currentX += 96;
 
                     this.addRenderableWidget(Button.builder(
-                            Component.literal("🗑 Desmantelar").withStyle(ChatFormatting.RED),
+                            Component.translatable("screen.newcolleaguemod.building.btn.dismantle").withStyle(ChatFormatting.RED),
                             btn -> {
                                 ClientPacketDistributor.sendToServer(new TribalBuildingActionPayload(
                                         this.payload.queenEntityId(),
@@ -453,7 +540,7 @@ public class TribalBuildingScreen extends Screen {
                                 ));
                                 this.onClose();
                             }
-                    ).tooltip(Tooltip.create(Component.literal("Desmantelar la estructura y guardar materiales en cofres"))).bounds(currentX, rightBottomY, 96, btnHeight).build());
+                    ).tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.building.btn.dismantle.tooltip"))).bounds(currentX, rightBottomY, 96, btnHeight).build());
 
                 } else if (canBuildMore && isBuilt) {
                     // Caso 3: Estructura repetible ya construida (ej: Tiendas, Torres, Granjas)
@@ -472,18 +559,18 @@ public class TribalBuildingScreen extends Screen {
                                 ));
                                 this.onClose();
                             }
-                    ).tooltip(Tooltip.create(Component.literal("Construir otra instancia en sitio recomendado"))).bounds(currentX, rightBottomY, bW - 2, btnHeight).build());
+                    ).tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.building.btn.build_more.tooltip"))).bounds(currentX, rightBottomY, bW - 2, btnHeight).build());
                     currentX += bW;
 
                     this.addRenderableWidget(Button.builder(
-                            Component.literal("📍 Ubic.").withStyle(ChatFormatting.YELLOW),
+                            Component.translatable("screen.newcolleaguemod.building.btn.place_short").withStyle(ChatFormatting.YELLOW),
                             btn -> {
                                 int placementRot = Math.floorMod(Math.round(this.cameraYaw / 90.0f), 4);
                                 StructurePlacementClientHandler.startPlacement(
                                         this.payload.queenEntityId(),
                                         selected.typeOrdinal(),
                                         this.builderCount,
-                                        selected.displayName() + " (" + currentVar.getDisplayName() + ")",
+                                        localizedFullName,
                                         selected.width(),
                                         selected.height(),
                                         selected.length(),
@@ -494,18 +581,18 @@ public class TribalBuildingScreen extends Screen {
                                 );
                                 this.onClose();
                             }
-                    ).tooltip(Tooltip.create(Component.literal("Proyectar holograma 3D para ubicar nueva instancia"))).bounds(currentX, rightBottomY, bW, btnHeight).build());
+                    ).tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.building.btn.place_short.tooltip"))).bounds(currentX, rightBottomY, bW, btnHeight).build());
                     currentX += bW + 2;
 
                     this.addRenderableWidget(Button.builder(
-                            Component.literal("📦 Reub.").withStyle(ChatFormatting.GOLD),
+                            Component.translatable("screen.newcolleaguemod.building.btn.relocate_short").withStyle(ChatFormatting.GOLD),
                             btn -> {
                                 int placementRot = Math.floorMod(Math.round(this.cameraYaw / 90.0f), 4);
                                 StructurePlacementClientHandler.startPlacement(
                                         this.payload.queenEntityId(),
                                         selected.typeOrdinal(),
                                         this.builderCount,
-                                        selected.displayName() + " (" + currentVar.getDisplayName() + ")",
+                                        localizedFullName,
                                         selected.width(),
                                         selected.height(),
                                         selected.length(),
@@ -516,11 +603,11 @@ public class TribalBuildingScreen extends Screen {
                                 );
                                 this.onClose();
                             }
-                    ).tooltip(Tooltip.create(Component.literal("Reubicar la estructura más cercana a tu posición"))).bounds(currentX, rightBottomY, bW, btnHeight).build());
+                    ).tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.building.btn.relocate_short.tooltip"))).bounds(currentX, rightBottomY, bW, btnHeight).build());
                     currentX += bW + 2;
 
                     this.addRenderableWidget(Button.builder(
-                            Component.literal("🗑 Quitar").withStyle(ChatFormatting.RED),
+                            Component.translatable("screen.newcolleaguemod.building.btn.dismantle_short").withStyle(ChatFormatting.RED),
                             btn -> {
                                 ClientPacketDistributor.sendToServer(new TribalBuildingActionPayload(
                                         this.payload.queenEntityId(),
@@ -533,7 +620,7 @@ public class TribalBuildingScreen extends Screen {
                                 ));
                                 this.onClose();
                             }
-                    ).tooltip(Tooltip.create(Component.literal("Desmantelar la estructura más cercana y recuperar materiales"))).bounds(currentX, rightBottomY, bW, btnHeight).build());
+                    ).tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.building.btn.dismantle_short.tooltip"))).bounds(currentX, rightBottomY, bW, btnHeight).build());
                 }
             }
         }
@@ -560,9 +647,10 @@ public class TribalBuildingScreen extends Screen {
                 }
         ).bounds(rightColX, modelBarY, 16, modelBtnHeight).build());
 
-        String modelLabel = "Modelo: " + variantIcon + currentVar.getDisplayName();
+        Component modelLabel = Component.translatable("screen.newcolleaguemod.building.model_label",
+                variantIcon, currentVar.getDisplayNameComponent());
         this.addRenderableWidget(Button.builder(
-                Component.literal(modelLabel).withStyle(ChatFormatting.YELLOW),
+                modelLabel.copy().withStyle(ChatFormatting.YELLOW),
                 btn -> {
                     this.selectedVariantOrdinal = (this.selectedVariantOrdinal + 1) % 5;
                     OpenTribalBuildingPayload.StructureData newSel = this.getSelectedStructure();
@@ -625,9 +713,11 @@ public class TribalBuildingScreen extends Screen {
                 }
         ).bounds(viewLeft + 3, viewTop + 3, 14, 13).build());
 
-        String layerLabel = (this.currentLayerCutoff >= maxLayers) ? "Capas: Todas" : "Capa: " + this.currentLayerCutoff + "/" + maxLayers;
+        Component layerLabel = this.currentLayerCutoff >= maxLayers
+                ? Component.translatable("screen.newcolleaguemod.building.layers_all")
+                : Component.translatable("screen.newcolleaguemod.building.layer_partial", this.currentLayerCutoff, maxLayers);
         this.addRenderableWidget(Button.builder(
-                Component.literal(layerLabel).withStyle(this.currentLayerCutoff >= maxLayers ? ChatFormatting.WHITE : ChatFormatting.GOLD),
+                layerLabel.copy().withStyle(this.currentLayerCutoff >= maxLayers ? ChatFormatting.WHITE : ChatFormatting.GOLD),
                 btn -> {
                     this.currentLayerCutoff = maxLayers;
                     this.init();
@@ -767,20 +857,23 @@ public class TribalBuildingScreen extends Screen {
         gui.fill(cardLeft + 163, cardTop + 34, cardLeft + 164, cardBottom - 10, 0xFF354454);
 
         // 1. Título y Cabecera de la Reina (evitando nombres duplicados)
-        String titleText = this.payload.queenTitle();
+        Component titleComp = this.getLocalizedQueenTitleComponent();
         String tribe = this.payload.tribeName();
-        String header;
-        if (titleText.toLowerCase(Locale.ROOT).contains(tribe.toLowerCase(Locale.ROOT))) {
-            header = "👑 " + titleText;
+        Component header;
+        if (titleComp.getString().toLowerCase(Locale.ROOT).contains(tribe.toLowerCase(Locale.ROOT))) {
+            header = Component.translatable("screen.newcolleaguemod.building.header_no_tribe", titleComp);
         } else {
-            header = "👑 " + titleText + " §8| §eTribu " + tribe;
+            header = Component.translatable("screen.newcolleaguemod.building.header", titleComp, tribe);
         }
-        gui.text(this.font, Component.literal(header), cardLeft + 12, cardTop + 10, 0xFFFFD700, true);
+        gui.text(this.font, header, cardLeft + 12, cardTop + 10, 0xFFFFD700, true);
 
         // Subtítulo con métricas de la tribu con mejor espaciado
-        String subHeader = "§6Prosperidad: §e" + this.payload.prosperity() + "   §8|   §bPoblación: §f" + this.payload.tribeMemberCount()
-                + "   §8|   §aModo: " + (this.autonomousEnabled ? "§aAutónomo" : "§eManual");
-        gui.text(this.font, Component.literal(subHeader), cardLeft + 12, cardTop + 22, 0xFFCCCCCC, true);
+        Component modeComp = Component.translatable(this.autonomousEnabled
+                ? "screen.newcolleaguemod.building.mode.short.autonomous"
+                : "screen.newcolleaguemod.building.mode.short.manual");
+        Component subHeader = Component.translatable("screen.newcolleaguemod.building.subheader",
+                this.payload.prosperity(), this.payload.tribeMemberCount(), modeComp);
+        gui.text(this.font, subHeader, cardLeft + 12, cardTop + 22, 0xFFCCCCCC, true);
 
         // Separador horizontal bajo la cabecera
         gui.fill(cardLeft + 10, cardTop + 33, cardRight - 10, cardTop + 34, 0xFF2A3648);
@@ -791,25 +884,25 @@ public class TribalBuildingScreen extends Screen {
             int rightColX = cardLeft + 168;
 
             // Nombre y dimensiones de la estructura
-            String structTitle = "§6§l" + data.displayName();
-            String dimsStr = "§8— §7" + data.width() + "x" + data.length() + " bls (Alto: " + data.height() + ")";
-            gui.text(this.font, Component.literal(structTitle + " " + dimsStr), rightColX, cardTop + 36, 0xFFFFFFFF, true);
+            Component structTitleComp = Component.translatable("screen.newcolleaguemod.building.struct_title_dims",
+                    getStructureDisplayNameComponent(data), data.width(), data.length(), data.height());
+            gui.text(this.font, structTitleComp, rightColX, cardTop + 36, 0xFFFFFFFF, true);
 
             // Estado de desbloqueo o motivo de bloqueo
             boolean isBuilt = this.isStructureTypeBuilt(data.typeOrdinal());
             int builtCount = this.getStructureBuiltCount(data.typeOrdinal());
             if (!data.unlocked()) {
                 if (isBuilt) {
-                    gui.text(this.font, Component.literal("§6✔ Construida (" + builtCount + ") §7| §eReubicable / Desmantelable"), rightColX, cardTop + 46, 0xFFFFAA00, true);
+                    gui.text(this.font, Component.translatable("screen.newcolleaguemod.building.status.built_unique", builtCount), rightColX, cardTop + 46, 0xFFFFAA00, true);
                 } else {
-                    String lockText = "§c🔒 " + data.lockReason();
-                    gui.text(this.font, Component.literal(lockText), rightColX, cardTop + 46, 0xFFFF5555, true);
+                    Component lockText = Component.translatable("screen.newcolleaguemod.building.status.locked", this.getLocalizedLockReasonComponent(data));
+                    gui.text(this.font, lockText, rightColX, cardTop + 46, 0xFFFF5555, true);
                 }
             } else {
                 if (isBuilt) {
-                    gui.text(this.font, Component.literal("§a✔ Construida (" + builtCount + ") §7| §ePuedes edificar más o reubicar"), rightColX, cardTop + 46, 0xFF55FF55, true);
+                    gui.text(this.font, Component.translatable("screen.newcolleaguemod.building.status.built_repeatable", builtCount), rightColX, cardTop + 46, 0xFF55FF55, true);
                 } else {
-                    gui.text(this.font, Component.literal("§a✔ Estructura desbloqueada para edificación"), rightColX, cardTop + 46, 0xFF55FF55, true);
+                    gui.text(this.font, Component.translatable("screen.newcolleaguemod.building.status.unlocked"), rightColX, cardTop + 46, 0xFF55FF55, true);
                 }
             }
 
@@ -829,7 +922,7 @@ public class TribalBuildingScreen extends Screen {
 
             // 4. Panel de Materiales Requeridos
             int matY = cardTop + 162;
-            gui.text(this.font, Component.literal("§eMateriales requeridos §7(en cofres / necesarios):"), rightColX, matY, 0xFFFFDD66, true);
+            gui.text(this.font, Component.translatable("screen.newcolleaguemod.building.materials_header"), rightColX, matY, 0xFFFFDD66, true);
 
             int matBoxY = cardTop + 172;
             int matBoxHeight = 42;
@@ -855,11 +948,15 @@ public class TribalBuildingScreen extends Screen {
                 gui.text(this.font, Component.literal(countStr), ix + 19, iy + 4, 0xFFFFFFFF, true);
 
                 if (mouseX >= ix - 1 && mouseX <= ix + 57 && mouseY >= iy - 1 && mouseY <= iy + 17) {
-                    Component statusComp = hasEnough ? Component.literal("§a✔ Material suficiente").withStyle(ChatFormatting.GREEN)
-                                                     : Component.literal("§c✘ Faltan unidades").withStyle(ChatFormatting.RED);
+                    Component statusComp = Component.translatable(hasEnough
+                                    ? "screen.newcolleaguemod.building.material_sufficient"
+                                    : "screen.newcolleaguemod.building.material_missing")
+                            .withStyle(hasEnough ? ChatFormatting.GREEN : ChatFormatting.RED);
                     gui.setTooltipForNextFrame(this.font, List.of(
                             st.getHoverName(),
-                            Component.literal("§7En cofres: " + (hasEnough ? "§a" : "§c") + mat.availableCount() + " §7| Requeridos: §e" + mat.requiredCount()),
+                            Component.translatable("screen.newcolleaguemod.building.material_counts",
+                                    (hasEnough ? "§a" : "§c") + mat.availableCount(),
+                                    mat.requiredCount()),
                             statusComp
                     ), java.util.Optional.empty(), mouseX, mouseY);
                 }
@@ -868,11 +965,13 @@ public class TribalBuildingScreen extends Screen {
             // 5. Barra de progreso si hay obra activa
             if (this.payload.hasActiveProject()) {
                 int barY = cardTop + cardHeight - 44;
-                String progText = "§d🏗 Obra: §f" + this.payload.activeProjectName() + " (" + this.payload.activeProjectProgress() + "%)";
-                gui.text(this.font, Component.literal(progText), rightColX, barY, 0xFFFFAA00, true);
+                Component progText = Component.translatable("screen.newcolleaguemod.building.active_project",
+                        this.getLocalizedActiveProjectName(), this.payload.activeProjectProgress());
+                gui.text(this.font, progText, rightColX, barY, 0xFFFFAA00, true);
 
                 if (!this.payload.activeMissingItemName().isEmpty()) {
-                    gui.text(this.font, Component.literal("§c⚠ Pausada: Falta §e" + this.payload.activeMissingItemName()), rightColX + 110, barY, 0xFFFF5555, true);
+                    gui.text(this.font, Component.translatable("screen.newcolleaguemod.building.paused_missing",
+                            this.payload.activeMissingItemName()), rightColX + 110, barY, 0xFFFF5555, true);
                 }
 
                 int barWidth = 246;
@@ -894,7 +993,7 @@ public class TribalBuildingScreen extends Screen {
                                        int mouseX, int mouseY) {
         List<OpenTribalBuildingPayload.PreviewBlock> blocks = data.blocks();
         if (blocks.isEmpty()) {
-            gui.text(this.font, Component.literal("§7(Sin vista previa)"), viewLeft + viewWidth / 2 - 35, viewTop + viewHeight / 2 - 4, 0xFF888888, false);
+            gui.text(this.font, Component.translatable("screen.newcolleaguemod.building.no_preview"), viewLeft + viewWidth / 2 - 35, viewTop + viewHeight / 2 - 4, 0xFF888888, false);
             return;
         }
 
@@ -1024,7 +1123,7 @@ public class TribalBuildingScreen extends Screen {
 
         // Barra inferior sutil con controles (ancho completo sin colisiones)
         gui.fill(viewLeft + 1, viewTop + viewHeight - 11, viewLeft + viewWidth - 1, viewTop + viewHeight - 1, 0xCC090C12);
-        gui.text(this.font, Component.literal("§7🖱 Arrastra: Girar  §8|  §7Clic Der: Mover  §8|  §7Rueda: Zoom"), viewLeft + 6, viewTop + viewHeight - 9, 0xFF8899AA, false);
+        gui.text(this.font, Component.translatable("screen.newcolleaguemod.building.viewer_controls"), viewLeft + 6, viewTop + viewHeight - 9, 0xFF8899AA, false);
 
         // Indicador de rotación/zoom en la esquina superior derecha (espacio libre garantizado)
         String stats = String.format(Locale.ROOT, "§8%d° · %.1fx", Math.floorMod(Math.round(this.cameraYaw), 360), this.cameraZoom);
@@ -1050,8 +1149,9 @@ public class TribalBuildingScreen extends Screen {
         }
 
         if (hovered != null) {
-            String tip = "§6" + hovered.blockName + " §7[" + hovered.relX + ", " + hovered.relY + ", " + hovered.relZ + "] §e(Capa " + (hovered.relY + 1) + "/" + height + ")";
-            gui.setTooltipForNextFrame(this.font, Component.literal(tip), mouseX, mouseY);
+            Component tip = Component.translatable("screen.newcolleaguemod.building.viewer_hover_block",
+                    hovered.blockName, hovered.relX, hovered.relY, hovered.relZ, hovered.relY + 1, height);
+            gui.setTooltipForNextFrame(this.font, tip, mouseX, mouseY);
         }
     }
 
@@ -1413,7 +1513,7 @@ public class TribalBuildingScreen extends Screen {
             gui.text(this.font, Component.literal("§eE"), (int) e[0] - 3, (int) e[1] - 4, 0xFFFFFF55, true);
         }
         if (inView(w[0], w[1], viewLeft, viewTop, viewWidth, viewHeight)) {
-            gui.text(this.font, Component.literal("§9O"), (int) w[0] - 3, (int) w[1] - 4, 0xFF5555FF, true);
+            gui.text(this.font, Component.translatable("screen.newcolleaguemod.compass.west"), (int) w[0] - 3, (int) w[1] - 4, 0xFF5555FF, true);
         }
     }
 

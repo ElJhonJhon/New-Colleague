@@ -4,6 +4,7 @@ import com.newcolleague.mod.NewColleagueMod;
 import com.newcolleague.mod.entity.AbstractTribalEntity;
 import com.newcolleague.mod.entity.KoboldGirlEntity;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -40,11 +41,11 @@ public record ChangeWeaponSpecialtyPayload(int entityId, int specialtyOrdinal) i
             Entity entity = player.level().getEntity(payload.entityId());
             if (!(entity instanceof KoboldGirlEntity kobold) || !kobold.isAlive()) return;
             if (!kobold.isOwnedBy(player)) {
-                player.sendSystemMessage(Component.literal("§cNo tienes permiso para modificar la especialidad de esta guardia."));
+                player.sendSystemMessage(Component.translatable("message.newcolleaguemod.guard_specialty.not_owner").withStyle(ChatFormatting.RED));
                 return;
             }
             if (kobold.getProfession() != AbstractTribalEntity.KoboldProfession.GUARD || kobold.getProfessionTier() < 3) {
-                player.sendSystemMessage(Component.literal("§cSolo las Guardianas de Rango 3 (Veterana) o superior pueden especializarse en armas."));
+                player.sendSystemMessage(Component.translatable("message.newcolleaguemod.guard_specialty.tier_required").withStyle(ChatFormatting.RED));
                 return;
             }
 
@@ -59,8 +60,14 @@ public record ChangeWeaponSpecialtyPayload(int entityId, int specialtyOrdinal) i
                         kobold.getX(), kobold.getY() + 1.0D, kobold.getZ(), 8, 0.3D, 0.3D, 0.3D, 0.05D);
             }
 
-            String name = kobold.getCustomGivenName().isEmpty() ? "La guardia" : kobold.getCustomGivenName();
-            player.sendSystemMessage(Component.literal("§b" + name + " ahora se especializa en: §e" + specialty.getDisplayName() + " (" + specialty.getRoleTitle() + ")§b."));
+            Component name = kobold.getCustomGivenName().isEmpty()
+                    ? Component.translatable("entity.newcolleaguemod.kobold_girl.guard_default")
+                    : Component.literal(kobold.getCustomGivenName());
+            player.sendSystemMessage(Component.translatable("message.newcolleaguemod.guard_specialty.changed",
+                    name,
+                    specialty.getDisplayNameComponent().copy().withStyle(ChatFormatting.YELLOW),
+                    specialty.getRoleTitleComponent().copy().withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.AQUA));
         });
     }
 }

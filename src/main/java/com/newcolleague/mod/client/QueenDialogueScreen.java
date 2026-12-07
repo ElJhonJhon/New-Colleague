@@ -1,6 +1,7 @@
 package com.newcolleague.mod.client;
 
 import com.newcolleague.mod.entity.AbstractTribalEntity;
+import com.newcolleague.mod.item.BaculoItem;
 import com.newcolleague.mod.network.QueenDialogueActionPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -77,6 +78,34 @@ public class QueenDialogueScreen extends Screen {
         return "Reina";
     }
 
+    private Component getQueenRankComponent() {
+        return Component.translatable(BaculoItem.getQueenRankTranslationKey(this.getQueenRankBase()));
+    }
+
+    private Component getQueenRankLowerComponent() {
+        return Component.translatable(BaculoItem.getQueenRankTranslationKey(this.getQueenRankBase()) + ".lower");
+    }
+
+    private Component getQueenTitleComponent() {
+        if (this.minecraft != null && this.minecraft.level != null) {
+            Entity entity = this.minecraft.level.getEntity(this.queenEntityId);
+            if (entity instanceof AbstractTribalEntity queen) {
+                return queen.getQueenTitleComponent();
+            }
+        }
+        String rankBase = this.getQueenRankBase();
+        String customName = this.queenTitle != null ? this.queenTitle : "";
+        if (customName.startsWith(rankBase)) {
+            customName = customName.substring(rankBase.length()).trim();
+        }
+        if (customName.isEmpty()) {
+            return Component.translatable(BaculoItem.getQueenRankTranslationKey(rankBase));
+        }
+        return Component.translatable("queen_soul.newcolleaguemod.rank_and_name",
+                Component.translatable(BaculoItem.getQueenRankTranslationKey(rankBase)),
+                customName);
+    }
+
     private int getCardWidth() {
         return (this.stage == Stage.RULER_GOVERNANCE || this.stage == Stage.FOLLOW_SELECTION_SUBMENU) ? 380 : 340;
     }
@@ -104,7 +133,8 @@ public class QueenDialogueScreen extends Screen {
         int cardHeight = this.getCardHeight();
         int cardLeft = centerX - (cardWidth / 2);
         int cardTop = centerY - (cardHeight / 2);
-        String queenRank = this.getQueenRankBase();
+        Component queenRankComp = this.getQueenRankComponent();
+        Component queenRankLowerComp = this.getQueenRankLowerComponent();
 
         if (this.stage == Stage.RULER_GOVERNANCE) {
             int contentLeft = cardLeft + 16;
@@ -115,17 +145,17 @@ public class QueenDialogueScreen extends Screen {
             int stanceBtnWidth = (contentWidth - 2 * 6) / 3; // 112 px
 
             this.addRenderableWidget(Button.builder(
-                    Component.literal("📢 Síganme").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD),
+                    Component.translatable("screen.newcolleaguemod.queen_dialogue.follow").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD),
                     btn -> {
                         this.stage = Stage.FOLLOW_SELECTION_SUBMENU;
                         this.init();
                     }
             ).bounds(contentLeft, row1Y, stanceBtnWidth, 20)
-             .tooltip(Tooltip.create(Component.literal("Elige si te sigue toda la tribu, la mitad o profesiones específicas")))
+             .tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.queen_dialogue.follow.tooltip")))
              .build());
 
             this.addRenderableWidget(Button.builder(
-                    Component.literal("🌾 Rutina").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
+                    Component.translatable("screen.newcolleaguemod.queen_dialogue.routine").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
                     btn -> {
                         ClientPacketDistributor.sendToServer(new QueenDialogueActionPayload(
                                 this.queenEntityId,
@@ -134,11 +164,11 @@ public class QueenDialogueScreen extends Screen {
                         this.onClose();
                     }
             ).bounds(contentLeft + stanceBtnWidth + 6, row1Y, stanceBtnWidth, 20)
-             .tooltip(Tooltip.create(Component.literal("Reanuda las labores y la rutina habitual de toda la tribu")))
+             .tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.queen_dialogue.routine.tooltip")))
              .build());
 
             this.addRenderableWidget(Button.builder(
-                    Component.literal("🛡 En Guardia").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD),
+                    Component.translatable("screen.newcolleaguemod.queen_dialogue.guard").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD),
                     btn -> {
                         ClientPacketDistributor.sendToServer(new QueenDialogueActionPayload(
                                 this.queenEntityId,
@@ -147,7 +177,7 @@ public class QueenDialogueScreen extends Screen {
                         this.onClose();
                     }
             ).bounds(contentLeft + 2 * (stanceBtnWidth + 6), row1Y, stanceBtnWidth, 20)
-             .tooltip(Tooltip.create(Component.literal("Pone en alerta defensiva a toda la tribu en su posición actual")))
+             .tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.queen_dialogue.guard.tooltip")))
              .build());
 
             // Fila 2: Economía y Censo de la Aldea (2 botones lado a lado)
@@ -155,7 +185,7 @@ public class QueenDialogueScreen extends Screen {
             int halfBtnWidth = (contentWidth - 6) / 2; // 171 px
 
             this.addRenderableWidget(Button.builder(
-                    Component.literal("📦 Recaudar Tributos").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
+                    Component.translatable("screen.newcolleaguemod.queen_dialogue.tributes").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
                     btn -> {
                         ClientPacketDistributor.sendToServer(new QueenDialogueActionPayload(
                                 this.queenEntityId,
@@ -164,11 +194,11 @@ public class QueenDialogueScreen extends Screen {
                         this.onClose();
                     }
             ).bounds(contentLeft, row2Y, halfBtnWidth, 20)
-             .tooltip(Tooltip.create(Component.literal("Recolecta los tributos y recursos aportados por las trabajadoras")))
+             .tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.queen_dialogue.tributes.tooltip")))
              .build());
 
             this.addRenderableWidget(Button.builder(
-                    Component.literal("📋 Censo y Reporte").withStyle(ChatFormatting.WHITE),
+                    Component.translatable("screen.newcolleaguemod.queen_dialogue.report").withStyle(ChatFormatting.WHITE),
                     btn -> {
                         ClientPacketDistributor.sendToServer(new QueenDialogueActionPayload(
                                 this.queenEntityId,
@@ -177,13 +207,13 @@ public class QueenDialogueScreen extends Screen {
                         this.onClose();
                     }
             ).bounds(contentLeft + halfBtnWidth + 6, row2Y, halfBtnWidth, 20)
-             .tooltip(Tooltip.create(Component.literal("Ver el desglose de población, camas asignadas y estado de la aldea")))
+             .tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.queen_dialogue.report.tooltip")))
              .build());
 
             // Fila 3: Ascensión de Rango Tribal
             int row3Y = cardTop + 95;
             this.addRenderableWidget(Button.builder(
-                    Component.literal("👑 Ascensión de Rango Tribal").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
+                    Component.translatable("screen.newcolleaguemod.queen_dialogue.tier_ascension").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
                     btn -> {
                         ClientPacketDistributor.sendToServer(new QueenDialogueActionPayload(
                                 this.queenEntityId,
@@ -192,13 +222,13 @@ public class QueenDialogueScreen extends Screen {
                         this.onClose();
                     }
             ).bounds(contentLeft, row3Y, contentWidth, 20)
-             .tooltip(Tooltip.create(Component.literal("Consulta los requisitos de armería y población o proclama el siguiente rango de la aldea")))
+             .tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.queen_dialogue.tier_ascension.tooltip")))
              .build());
 
             // Fila 4: Obras y Expansión Tribal (Botón principal destacado ancho)
             int row4Y = cardTop + 119;
             this.addRenderableWidget(Button.builder(
-                    Component.literal("🏗 Proyectos y Expansión Tribal").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD),
+                    Component.translatable("screen.newcolleaguemod.queen_dialogue.projects").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD),
                     btn -> {
                         ClientPacketDistributor.sendToServer(new QueenDialogueActionPayload(
                                 this.queenEntityId,
@@ -207,37 +237,37 @@ public class QueenDialogueScreen extends Screen {
                         this.onClose();
                     }
             ).bounds(contentLeft, row4Y, contentWidth, 20)
-             .tooltip(Tooltip.create(Component.literal("Abre el menú de obras, canteras y construcciones tribales")))
+             .tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.queen_dialogue.projects.tooltip")))
              .build());
 
             // Fila 5: Personalización (Renombrar Tribu y Reina)
             int row5Y = cardTop + 143;
             this.addRenderableWidget(Button.builder(
-                    Component.literal("🏷 Renombrar Tribu").withStyle(ChatFormatting.GOLD),
+                    Component.translatable("screen.newcolleaguemod.queen_dialogue.rename_tribe").withStyle(ChatFormatting.GOLD),
                     btn -> {
                         if (this.minecraft != null) {
                             this.minecraft.setScreenAndShow(new RenameKoboldScreen(this.queenEntityId, this.tribeName, true));
                         }
                     }
             ).bounds(contentLeft, row5Y, halfBtnWidth, 20)
-             .tooltip(Tooltip.create(Component.literal("Personaliza el nombre oficial de la tribu")))
+             .tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.queen_dialogue.rename_tribe.tooltip")))
              .build());
 
             this.addRenderableWidget(Button.builder(
-                    Component.literal("👑 Renombrar " + queenRank).withStyle(ChatFormatting.YELLOW),
+                    Component.translatable("screen.newcolleaguemod.queen_dialogue.rename_queen", queenRankComp).withStyle(ChatFormatting.YELLOW),
                     btn -> {
                         if (this.minecraft != null) {
-                            this.minecraft.setScreenAndShow(new RenameKoboldScreen(this.queenEntityId, this.queenTitle, false));
+                            this.minecraft.setScreenAndShow(new RenameKoboldScreen(this.queenEntityId, this.getQueenTitleComponent().getString(), false));
                         }
                     }
             ).bounds(contentLeft + halfBtnWidth + 6, row5Y, halfBtnWidth, 20)
-             .tooltip(Tooltip.create(Component.literal("Personaliza el nombre de la " + queenRank + " gobernada")))
+             .tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.queen_dialogue.rename_queen.tooltip", queenRankLowerComp)))
              .build());
 
             // Fila 6: Directivas Militares (Creepers y Endermans)
             int row6Y = cardTop + 167;
             this.addRenderableWidget(Button.builder(
-                    Component.literal("💣 Directiva Creepers").withStyle(ChatFormatting.DARK_GREEN),
+                    Component.translatable("screen.newcolleaguemod.queen_dialogue.creeper_directive").withStyle(ChatFormatting.DARK_GREEN),
                     btn -> {
                         ClientPacketDistributor.sendToServer(new QueenDialogueActionPayload(
                                 this.queenEntityId,
@@ -246,11 +276,11 @@ public class QueenDialogueScreen extends Screen {
                         this.onClose();
                     }
             ).bounds(contentLeft, row6Y, halfBtnWidth, 20)
-             .tooltip(Tooltip.create(Component.literal("Alternar si las guardias atacan o ignoran a los Creepers")))
+             .tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.queen_dialogue.creeper_directive.tooltip")))
              .build());
 
             this.addRenderableWidget(Button.builder(
-                    Component.literal("👁 Directiva Endermans").withStyle(ChatFormatting.DARK_PURPLE),
+                    Component.translatable("screen.newcolleaguemod.queen_dialogue.enderman_directive").withStyle(ChatFormatting.DARK_PURPLE),
                     btn -> {
                         ClientPacketDistributor.sendToServer(new QueenDialogueActionPayload(
                                 this.queenEntityId,
@@ -259,13 +289,13 @@ public class QueenDialogueScreen extends Screen {
                         this.onClose();
                     }
             ).bounds(contentLeft + halfBtnWidth + 6, row6Y, halfBtnWidth, 20)
-             .tooltip(Tooltip.create(Component.literal("Alternar si las guardias atacan o ignoran a los Endermans")))
+             .tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.queen_dialogue.enderman_directive.tooltip")))
              .build());
 
             // Fila 7: Botón Cerrar centrado
             int row7Y = cardTop + 198;
             this.addRenderableWidget(Button.builder(
-                    Component.literal("Cerrar").withStyle(ChatFormatting.GRAY),
+                    Component.translatable("screen.newcolleaguemod.common.close").withStyle(ChatFormatting.GRAY),
                     btn -> this.onClose()
             ).bounds(centerX - 60, row7Y, 120, 20).build());
 
@@ -278,7 +308,7 @@ public class QueenDialogueScreen extends Screen {
             int row1Y = cardTop + 44;
 
             this.addRenderableWidget(Button.builder(
-                    Component.literal("📢 Toda la Tribu").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD),
+                    Component.translatable("screen.newcolleaguemod.queen_dialogue.follow_all").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD),
                     btn -> {
                         ClientPacketDistributor.sendToServer(new QueenDialogueActionPayload(
                                 this.queenEntityId,
@@ -288,11 +318,11 @@ public class QueenDialogueScreen extends Screen {
                         this.onClose();
                     }
             ).bounds(contentLeft, row1Y, halfBtnWidth, 20)
-             .tooltip(Tooltip.create(Component.literal("Ordena a toda la tribu (súbditas y " + queenRank + ") que te acompañen")))
+             .tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.queen_dialogue.follow_all.tooltip", queenRankLowerComp)))
              .build());
 
             this.addRenderableWidget(Button.builder(
-                    Component.literal("⚖ La Mitad de la Tribu").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD),
+                    Component.translatable("screen.newcolleaguemod.queen_dialogue.follow_half").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD),
                     btn -> {
                         ClientPacketDistributor.sendToServer(new QueenDialogueActionPayload(
                                 this.queenEntityId,
@@ -302,7 +332,7 @@ public class QueenDialogueScreen extends Screen {
                         this.onClose();
                     }
             ).bounds(contentLeft + halfBtnWidth + 6, row1Y, halfBtnWidth, 20)
-             .tooltip(Tooltip.create(Component.literal("La mitad de las súbditas te escoltará; el resto custodiará la aldea")))
+             .tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.queen_dialogue.follow_half.tooltip")))
              .build());
 
             // Fila 2+: Profesiones presentes en la aldea
@@ -316,7 +346,7 @@ public class QueenDialogueScreen extends Screen {
 
                 AbstractTribalEntity.KoboldProfession prof = AbstractTribalEntity.KoboldProfession.fromString(profKey);
                 String icon = getProfessionIcon(prof);
-                String plural = getProfessionPluralName(prof);
+                Component plural = prof.getPluralDisplayNameComponent();
 
                 int col = btnIdx % 2;
                 int row = btnIdx / 2;
@@ -324,7 +354,7 @@ public class QueenDialogueScreen extends Screen {
                 int by = profStartY + row * 24;
 
                 this.addRenderableWidget(Button.builder(
-                        Component.literal(icon + " " + plural + " (" + count + ")").withStyle(ChatFormatting.WHITE),
+                        Component.translatable("screen.newcolleaguemod.queen_dialogue.follow_profession", icon, plural, count).withStyle(ChatFormatting.WHITE),
                         btn -> {
                             ClientPacketDistributor.sendToServer(new QueenDialogueActionPayload(
                                     this.queenEntityId,
@@ -334,7 +364,7 @@ public class QueenDialogueScreen extends Screen {
                             this.onClose();
                         }
                 ).bounds(bx, by, halfBtnWidth, 20)
-                 .tooltip(Tooltip.create(Component.literal("Convoca a todas las " + plural + " (" + count + ") para que te sigan")))
+                 .tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.queen_dialogue.follow_profession.tooltip", plural, count)))
                  .build());
 
                 btnIdx++;
@@ -345,7 +375,7 @@ public class QueenDialogueScreen extends Screen {
             int backBtnY = profStartY + rowsCount * 24 + 4;
 
             this.addRenderableWidget(Button.builder(
-                    Component.literal("⬅ Volver al Menú").withStyle(ChatFormatting.GRAY),
+                    Component.translatable("screen.newcolleaguemod.common.back_menu").withStyle(ChatFormatting.GRAY),
                     btn -> {
                         this.stage = Stage.RULER_GOVERNANCE;
                         this.init();
@@ -358,7 +388,7 @@ public class QueenDialogueScreen extends Screen {
 
             // Opción 1: Matar / Ejecutar
             this.addRenderableWidget(Button.builder(
-                    Component.literal("🗡 Matar a la " + queenRank + " (Ejecutar)").withStyle(ChatFormatting.RED, ChatFormatting.BOLD),
+                    Component.translatable("screen.newcolleaguemod.queen_dialogue.execute", queenRankComp).withStyle(ChatFormatting.RED, ChatFormatting.BOLD),
                     btn -> {
                         ClientPacketDistributor.sendToServer(new QueenDialogueActionPayload(
                                 this.queenEntityId,
@@ -367,12 +397,12 @@ public class QueenDialogueScreen extends Screen {
                         this.onClose();
                     }
             ).bounds(centerX - btnWidth / 2, startY, btnWidth, 20)
-             .tooltip(Tooltip.create(Component.literal("Ejecuta a la monarca derrotada de forma implacable")))
+             .tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.queen_dialogue.execute.tooltip")))
              .build());
 
             // Opción 2: Perdonar / Nombrar Hechicera
             this.addRenderableWidget(Button.builder(
-                    Component.literal("🕊 Perdonar la vida (Nombrar Hechicera)").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD),
+                    Component.translatable("screen.newcolleaguemod.queen_dialogue.spare").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD),
                     btn -> {
                         ClientPacketDistributor.sendToServer(new QueenDialogueActionPayload(
                                 this.queenEntityId,
@@ -381,12 +411,12 @@ public class QueenDialogueScreen extends Screen {
                         this.onClose();
                     }
             ).bounds(centerX - btnWidth / 2, startY + 24, btnWidth, 20)
-             .tooltip(Tooltip.create(Component.literal("Perdona su vida y asígnala como Hechicera sabia de la aldea")))
+             .tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.queen_dialogue.spare.tooltip")))
              .build());
 
             // Opción 3: Cerrar
             this.addRenderableWidget(Button.builder(
-                    Component.literal("Cerrar (Decidir luego)").withStyle(ChatFormatting.GRAY),
+                    Component.translatable("screen.newcolleaguemod.queen_dialogue.decide_later").withStyle(ChatFormatting.GRAY),
                     btn -> this.onClose()
             ).bounds(centerX - 70, cardTop + 114, 140, 20).build());
 
@@ -397,7 +427,7 @@ public class QueenDialogueScreen extends Screen {
 
             // Opción 1: "Solo estoy de paso"
             this.addRenderableWidget(Button.builder(
-                    Component.literal("Solo estoy de paso").withStyle(ChatFormatting.WHITE),
+                    Component.translatable("screen.newcolleaguemod.queen_dialogue.just_passing").withStyle(ChatFormatting.WHITE),
                     btn -> {
                         ClientPacketDistributor.sendToServer(new QueenDialogueActionPayload(
                                 this.queenEntityId,
@@ -410,7 +440,7 @@ public class QueenDialogueScreen extends Screen {
             // Opción 2: Si ya eligió la ruta pacifista, ingresar directamente a los tradeos
             if (this.pacifistRouteChosen) {
                 this.addRenderableWidget(Button.builder(
-                        Component.literal("🌱 Desarrollo de la tribu (Entregar ofrendas)").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
+                        Component.translatable("screen.newcolleaguemod.queen_dialogue.passive_offerings").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
                         btn -> {
                             ClientPacketDistributor.sendToServer(new QueenDialogueActionPayload(
                                     this.queenEntityId,
@@ -419,11 +449,11 @@ public class QueenDialogueScreen extends Screen {
                             this.onClose();
                         }
                 ).bounds(centerX - btnWidth / 2, startY + 26, btnWidth, 20)
-                 .tooltip(Tooltip.create(Component.literal("Aporta materiales y ofrendas para impulsar a la tribu")))
+                 .tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.queen_dialogue.passive_offerings.tooltip")))
                  .build());
             } else {
                 this.addRenderableWidget(Button.builder(
-                        Component.literal("Esta tribu necesita un cambio").withStyle(ChatFormatting.GOLD),
+                        Component.translatable("screen.newcolleaguemod.queen_dialogue.needs_change").withStyle(ChatFormatting.GOLD),
                         btn -> {
                             this.stage = Stage.TRIBE_CHANGE_SUBMENU;
                             this.init();
@@ -433,7 +463,7 @@ public class QueenDialogueScreen extends Screen {
 
             // Botón Cerrar
             this.addRenderableWidget(Button.builder(
-                    Component.literal("Cerrar").withStyle(ChatFormatting.GRAY),
+                    Component.translatable("screen.newcolleaguemod.common.close").withStyle(ChatFormatting.GRAY),
                     btn -> this.onClose()
             ).bounds(centerX - 50, startY + 54, 100, 20).build());
 
@@ -444,7 +474,7 @@ public class QueenDialogueScreen extends Screen {
             if (!this.pacifistRouteChosen) {
                 // Opción A: "Te reto por el dominio" (Ruta Agresiva)
                 this.addRenderableWidget(Button.builder(
-                        Component.literal("⚔ Te reto por el dominio").withStyle(ChatFormatting.RED, ChatFormatting.BOLD),
+                        Component.translatable("screen.newcolleaguemod.queen_dialogue.challenge_duel").withStyle(ChatFormatting.RED, ChatFormatting.BOLD),
                         btn -> {
                             ClientPacketDistributor.sendToServer(new QueenDialogueActionPayload(
                                     this.queenEntityId,
@@ -453,13 +483,13 @@ public class QueenDialogueScreen extends Screen {
                             this.onClose();
                         }
                 ).bounds(centerX - btnWidth / 2, startY, btnWidth, 20)
-                 .tooltip(Tooltip.create(Component.literal("Desafía a la " + queenRank + " a un combate sagrado por el liderazgo")))
+                 .tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.queen_dialogue.challenge_duel.tooltip", queenRankLowerComp)))
                  .build());
 
                 // Opción B: Ruta Pacífica adaptada
                 Component pacifistOption = this.playerOwnsAnotherTribe
-                        ? Component.literal("🌱 Vengo a ayudarlas así como ayudé a mi pueblo").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD)
-                        : Component.literal("🌱 Ustedes necesitan más recursos para progresar").withStyle(ChatFormatting.GREEN);
+                        ? Component.translatable("screen.newcolleaguemod.queen_dialogue.pacifist_another_tribe").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD)
+                        : Component.translatable("screen.newcolleaguemod.queen_dialogue.pacifist_new_player").withStyle(ChatFormatting.GREEN);
 
                 this.addRenderableWidget(Button.builder(
                         pacifistOption,
@@ -471,12 +501,12 @@ public class QueenDialogueScreen extends Screen {
                             this.onClose();
                         }
                 ).bounds(centerX - btnWidth / 2, startY + 26, btnWidth, 20)
-                 .tooltip(Tooltip.create(Component.literal("Ofrece prosperidad y desarrollo pacífico a la aldea")))
+                 .tooltip(Tooltip.create(Component.translatable("screen.newcolleaguemod.queen_dialogue.pacifist.tooltip")))
                  .build());
 
                 // Botón Volver
                 this.addRenderableWidget(Button.builder(
-                        Component.literal("↩ Volver").withStyle(ChatFormatting.GRAY),
+                        Component.translatable("screen.newcolleaguemod.common.back").withStyle(ChatFormatting.GRAY),
                         btn -> {
                             this.stage = Stage.MAIN_MENU;
                             this.init();
@@ -484,7 +514,7 @@ public class QueenDialogueScreen extends Screen {
                 ).bounds(centerX - 50, startY + 54, 100, 20).build());
             } else {
                 this.addRenderableWidget(Button.builder(
-                        Component.literal("🌱 Entregar ofrendas de desarrollo (Tradeo)").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
+                        Component.translatable("screen.newcolleaguemod.queen_dialogue.trade_offerings").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
                         btn -> {
                             ClientPacketDistributor.sendToServer(new QueenDialogueActionPayload(
                                     this.queenEntityId,
@@ -496,7 +526,7 @@ public class QueenDialogueScreen extends Screen {
 
                 // Botón Volver
                 this.addRenderableWidget(Button.builder(
-                        Component.literal("↩ Volver").withStyle(ChatFormatting.GRAY),
+                        Component.translatable("screen.newcolleaguemod.common.back").withStyle(ChatFormatting.GRAY),
                         btn -> {
                             this.stage = Stage.MAIN_MENU;
                             this.init();
@@ -520,23 +550,6 @@ public class QueenDialogueScreen extends Screen {
             case VIGILANT -> "🔭";
             case SCOUT -> "🧭";
             case NONE -> "👗";
-        };
-    }
-
-    private static String getProfessionPluralName(AbstractTribalEntity.KoboldProfession prof) {
-        if (prof == null) return "Súbditas";
-        return switch (prof) {
-            case GUARD -> "Guardias";
-            case HUNTER -> "Cazadoras";
-            case MINER -> "Mineras";
-            case CARPENTER -> "Carpinteras";
-            case FARMER -> "Granjeras";
-            case ALCHEMIST -> "Alquimistas";
-            case SORCERESS -> "Hechiceras";
-            case BUILDER -> "Constructoras";
-            case VIGILANT -> "Vigilantes";
-            case SCOUT -> "Exploradoras";
-            case NONE -> "Súbditas";
         };
     }
 
@@ -579,47 +592,50 @@ public class QueenDialogueScreen extends Screen {
         guiGraphicsExtractor.fill(cardLeft + 16, cardTop + 36, cardRight - 16, cardTop + 37, 0x55D4AF37);
 
         // Título de la Reina
-        String queenRank = this.getQueenRankBase();
-        String header;
+        Component queenRankComp = this.getQueenRankComponent();
+        Component queenRankLowerComp = this.getQueenRankLowerComponent();
+        Component queenTitleComp = this.getQueenTitleComponent();
+        Component headerComp;
         if (this.stage == Stage.RULER_GOVERNANCE) {
-            header = "👑 " + this.queenTitle + " §7| §eTribu " + this.tribeName;
+            headerComp = Component.translatable("screen.newcolleaguemod.queen_dialogue.header.ruler", queenTitleComp, this.tribeName);
         } else if (this.stage == Stage.FOLLOW_SELECTION_SUBMENU) {
-            header = "📢 Órdenes de Escolta §7| §e" + this.queenTitle;
+            headerComp = Component.translatable("screen.newcolleaguemod.queen_dialogue.header.follow", queenTitleComp);
         } else if (this.stage == Stage.DOWNED_JUDGMENT) {
-            header = "👑 Juicio a la " + queenRank + " Vencida: " + this.queenTitle;
+            headerComp = Component.translatable("screen.newcolleaguemod.queen_dialogue.header.judgment", queenRankLowerComp, queenTitleComp);
         } else {
-            header = "👑 " + this.queenTitle;
+            headerComp = Component.translatable("screen.newcolleaguemod.queen_dialogue.header.default", queenTitleComp);
         }
-        int headerWidth = this.font.width(header);
-        guiGraphicsExtractor.text(this.font, Component.literal(header), centerX - headerWidth / 2, cardTop + 10, 0xFFFFD700, true);
+        int headerWidth = this.font.width(headerComp);
+        guiGraphicsExtractor.text(this.font, headerComp, centerX - headerWidth / 2, cardTop + 10, 0xFFFFD700, true);
 
         // Subtítulo / Pregunta de la Reina
-        String prompt;
+        Component promptComp;
         if (this.stage == Stage.DOWNED_JUDGMENT) {
-            prompt = "La " + queenRank + " yace a tu merced tras la batalla. ¿Cuál será su destino?";
+            promptComp = Component.translatable("screen.newcolleaguemod.queen_dialogue.prompt.judgment", queenRankLowerComp);
         } else if (this.stage == Stage.FOLLOW_SELECTION_SUBMENU) {
-            prompt = "¿Quiénes deben acompañarte en tu expedición?";
+            promptComp = Component.translatable("screen.newcolleaguemod.queen_dialogue.prompt.follow");
         } else if (this.stage == Stage.RULER_GOVERNANCE) {
-            prompt = "¡A sus órdenes, mi Gobernador! Selecciona una orden o directiva:";
+            promptComp = Component.translatable("screen.newcolleaguemod.queen_dialogue.prompt.ruler");
         } else if (this.stage == Stage.MAIN_MENU) {
             if (this.playerOwnsAnotherTribe) {
-                prompt = "Esa aura es inconfundible... pero me sorprende que sea un humano quien la porta. Dime ¿acaso vienes a someter a mi pueblo?";
+                promptComp = Component.translatable("screen.newcolleaguemod.queen_dialogue.prompt.main.aura");
             } else {
-                prompt = this.pacifistRouteChosen
-                        ? "Nuestra alianza avanza. ¿Qué asuntos te traen hoy?"
-                        : "¿Qué asuntos te traen ante mi presencia?";
+                promptComp = Component.translatable(this.pacifistRouteChosen
+                        ? "screen.newcolleaguemod.queen_dialogue.prompt.main.ally"
+                        : "screen.newcolleaguemod.queen_dialogue.prompt.main.stranger");
             }
         } else {
             if (this.playerOwnsAnotherTribe) {
-                prompt = "¿Qué pretendes entonces para mi pueblo, forastero?";
+                promptComp = Component.translatable("screen.newcolleaguemod.queen_dialogue.prompt.change.foreign");
             } else {
-                prompt = this.pacifistRouteChosen
-                        ? "¿Deseas entregar ofrendas para el progreso del pueblo?"
-                        : "¿Un cambio dices? ¿Qué pretendes para mi pueblo?";
+                promptComp = Component.translatable(this.pacifistRouteChosen
+                        ? "screen.newcolleaguemod.queen_dialogue.prompt.change.ally"
+                        : "screen.newcolleaguemod.queen_dialogue.prompt.change.stranger");
             }
         }
 
         // Renderizado multilínea protegido contra desbordamiento
+        String prompt = promptComp.getString();
         List<String> promptLines = new ArrayList<>();
         if (this.font.width(prompt) > cardWidth - 32) {
             String[] words = prompt.split(" ");
@@ -646,11 +662,11 @@ public class QueenDialogueScreen extends Screen {
 
         // Subtítulo de profesiones y separadores
         if (this.stage == Stage.FOLLOW_SELECTION_SUBMENU) {
-            String subHead = this.presentProfessions.isEmpty()
-                    ? "§7── No hay oficios en la aldea ──"
-                    : "§7── O convocar por oficio presente: ──";
+            Component subHead = Component.translatable(this.presentProfessions.isEmpty()
+                    ? "screen.newcolleaguemod.queen_dialogue.professions.empty"
+                    : "screen.newcolleaguemod.queen_dialogue.professions.header");
             int subHeadW = this.font.width(subHead);
-            guiGraphicsExtractor.text(this.font, Component.literal(subHead), centerX - subHeadW / 2, cardTop + 70, 0xFFAAAAAA, true);
+            guiGraphicsExtractor.text(this.font, subHead, centerX - subHeadW / 2, cardTop + 70, 0xFFAAAAAA, true);
             guiGraphicsExtractor.fill(cardLeft + 24, cardBottom - 30, cardRight - 24, cardBottom - 29, 0x33D4AF37);
         } else if (this.stage == Stage.RULER_GOVERNANCE) {
             guiGraphicsExtractor.fill(cardLeft + 24, cardTop + 192, cardRight - 24, cardTop + 193, 0x33D4AF37);

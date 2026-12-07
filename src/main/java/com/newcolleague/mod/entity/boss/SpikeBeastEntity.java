@@ -183,7 +183,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
     private int nonPlayerCombatAttackCount = 0;
 
     public static final Component INTIMIDATION_WARNING_TEXT =
-            Component.literal("⚠ ¡Rugido de Spike: Lentitud y Debilidad!")
+            Component.translatable("message.newcolleaguemod.spike.intimidation_warning")
                     .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
 
     // Comportamiento territorial, de hogar y consumo de bayas
@@ -584,7 +584,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
             sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, this.getX(), this.getY() + 0.8D, this.getZ(),
                     20, 0.6D, 0.4D, 0.6D, 0.05D);
             if (target instanceof Player player) {
-                this.sendOverlayMessage(player, Component.literal("⚠ ¡Spike se repliega herido en busca de 4 bayas para curarse!")
+                this.sendOverlayMessage(player, Component.translatable("message.newcolleaguemod.spike.retreat_berries")
                         .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
             }
         }
@@ -600,7 +600,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
             this.setTarget(this.storedCombatTarget);
             this.faceTargetDirectly(this.storedCombatTarget, 180.0F);
             if (ateBerries && this.storedCombatTarget instanceof Player player) {
-                this.sendOverlayMessage(player, Component.literal("☠ ¡Spike comió sus bayas y reanuda su ataque!")
+                this.sendOverlayMessage(player, Component.translatable("message.newcolleaguemod.spike.resume_attack")
                         .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
             }
         }
@@ -2563,7 +2563,7 @@ public class SpikeBeastEntity extends AbstractBossBeastEntity {
                 }
                 return InteractionResult.SUCCESS;
             } else if (!this.level().isClientSide()) {
-                this.sendOverlayMessage(player, Component.literal("✦ " + this.getDisplayName().getString() + " ya tiene la salud al máximo.")
+                this.sendOverlayMessage(player, Component.translatable("message.newcolleaguemod.spike.full_health", this.getDisplayName())
                         .withStyle(ChatFormatting.GREEN));
                 return InteractionResult.SUCCESS;
             }

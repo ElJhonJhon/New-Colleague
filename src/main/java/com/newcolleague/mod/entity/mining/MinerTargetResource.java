@@ -1,6 +1,8 @@
 package com.newcolleague.mod.entity.mining;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.Item;
@@ -30,6 +32,14 @@ public enum MinerTargetResource {
         this.displayName = displayName;
         this.colorCode = colorCode;
         this.defaultOptimalY = defaultOptimalY;
+    }
+
+    public String getTranslationKey() {
+        return "mining_resource.newcolleaguemod." + this.name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    public MutableComponent getDisplayNameComponent() {
+        return Component.translatable(this.getTranslationKey());
     }
 
     public String getDisplayName() {

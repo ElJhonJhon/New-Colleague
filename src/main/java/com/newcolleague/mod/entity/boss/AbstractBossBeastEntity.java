@@ -52,17 +52,19 @@ import java.util.UUID;
 public abstract class AbstractBossBeastEntity extends TamableAnimal implements GeoEntity {
 
     public enum BeastState {
-        COMBAT(0, "En Combate"),
-        STUNNED(1, "Aturdido"),
-        ENRAGED(2, "Enfurecido"),
-        TAMED(3, "Domesticado");
+        COMBAT(0, "En Combate", "beast_state.newcolleaguemod.combat"),
+        STUNNED(1, "Aturdido", "beast_state.newcolleaguemod.stunned"),
+        ENRAGED(2, "Enfurecido", "beast_state.newcolleaguemod.enraged"),
+        TAMED(3, "Domesticado", "beast_state.newcolleaguemod.tamed");
 
         private final int id;
         private final String displayName;
+        private final String translationKey;
 
-        BeastState(int id, String displayName) {
+        BeastState(int id, String displayName, String translationKey) {
             this.id = id;
             this.displayName = displayName;
+            this.translationKey = translationKey;
         }
 
         public int getId() {
@@ -71,6 +73,14 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
 
         public String getDisplayName() {
             return this.displayName;
+        }
+
+        public String getTranslationKey() {
+            return this.translationKey;
+        }
+
+        public Component getDisplayNameComponent() {
+            return Component.translatable(this.translationKey);
         }
 
         public static BeastState byId(int id) {
@@ -223,7 +233,7 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
             this.updateBossBarProgress();
 
             if (source.getEntity() instanceof Player player) {
-                this.sendOverlayMessage(player, Component.literal("⚠ ¡Golpear a la bestia aturdida acelera su recuperación!")
+                this.sendOverlayMessage(player, Component.translatable("message.newcolleaguemod.boss.hit_while_stunned")
                         .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
             }
 
@@ -258,17 +268,13 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
             int ko = this.getKnockoutCount();
             Component alert;
             if (ko == 1) {
-                alert = Component.literal("⚔ ¡")
-                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
-                        .append(this.getDisplayName().copy().withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD))
-                        .append(Component.literal(" colapsó aturdido! (1/2) - ¡Usa tu Báculo de Mando!")
-                                .withStyle(ChatFormatting.GOLD));
+                alert = Component.translatable("message.newcolleaguemod.boss.stunned_first",
+                                this.getDisplayName().copy().withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD))
+                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
             } else {
-                alert = Component.literal("⚠ ¡")
-                        .withStyle(ChatFormatting.RED, ChatFormatting.BOLD)
-                        .append(this.getDisplayName().copy().withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD))
-                        .append(Component.literal(" colapsó aturdido! (¡ÚLTIMA OPORTUNIDAD 2/2! - Somételo o morirá)")
-                                .withStyle(ChatFormatting.RED));
+                alert = Component.translatable("message.newcolleaguemod.boss.stunned_second",
+                                this.getDisplayName().copy().withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD))
+                        .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
             }
 
             this.broadcastOverlayMessage(sl, 2500.0D, alert);
@@ -287,11 +293,9 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
             sl.sendParticles(ParticleTypes.ANGRY_VILLAGER, this.getX(), this.getY() + 2.0D, this.getZ(),
                     25, 1.0D, 0.5D, 1.0D, 0.1D);
 
-            Component alert = Component.literal("☠ ¡")
-                    .withStyle(ChatFormatting.RED, ChatFormatting.BOLD)
-                    .append(this.getDisplayName().copy().withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD))
-                    .append(Component.literal(" se recuperó y entra en un frenesí de furia!")
-                            .withStyle(ChatFormatting.RED));
+            Component alert = Component.translatable("message.newcolleaguemod.boss.enraged",
+                            this.getDisplayName().copy().withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD))
+                    .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
 
             this.broadcastOverlayMessage(sl, 2500.0D, alert);
         }
@@ -327,11 +331,9 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
             sl.sendParticles(ParticleTypes.LARGE_SMOKE, this.getX(), this.getY() + 1.5D, this.getZ(),
                     45, 1.0D, 0.8D, 1.0D, 0.1D);
 
-            Component deathMsg = Component.literal("☠ ¡")
-                    .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD)
-                    .append(this.getDisplayName().copy().withStyle(ChatFormatting.RED, ChatFormatting.BOLD))
-                    .append(Component.literal(" sucumbió definitivamente tras agotarse su segunda oportunidad!")
-                            .withStyle(ChatFormatting.DARK_RED));
+            Component deathMsg = Component.translatable("message.newcolleaguemod.boss.fail_and_die",
+                            this.getDisplayName().copy().withStyle(ChatFormatting.RED, ChatFormatting.BOLD))
+                    .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD);
 
             this.broadcastOverlayMessage(sl, 2500.0D, deathMsg);
         }
@@ -419,19 +421,15 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
                         sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, this.getX(), this.getY() + 2.0D, this.getZ(),
                                 40, 1.2D, 1.0D, 1.2D, 0.15D);
 
-                        Component msg = Component.literal("✨ ¡Voluntad sometida! ")
-                                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
-                                .append(Component.literal("Domesticado con éxito usando tu Báculo de ")
-                                        .withStyle(ChatFormatting.YELLOW))
-                                .append(Component.literal(tier.getDisplayName()).withStyle(tier.getFormatting(), ChatFormatting.BOLD));
+                        Component msg = Component.translatable("message.newcolleaguemod.boss.tamed_success",
+                                        tier.getDisplayNameComponent().copy().withStyle(tier.getFormatting(), ChatFormatting.BOLD))
+                                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
                         this.sendOverlayMessage(player, msg);
 
                         // Ascenso legendario del Báculo de Mando al Nivel 6 (Diamante) por doblegar a un Boss titánico
                         BaculoItem.upgradePlayerStaff(player, 6);
-                        player.sendSystemMessage(Component.literal("👑 ¡Hazaña Legendaria! Has sometido a una bestia titánica. Tu Báculo de Mando ha absorbido su esencia primordial y asciende al rango de ")
-                                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
-                                .append(Component.literal("💎 Diamante (Nivel 6)").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD))
-                                .append(Component.literal(".").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)));
+                        player.sendSystemMessage(Component.translatable("message.newcolleaguemod.boss.legendary_upgrade")
+                                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
                     } else {
                         // Intento Fallido: Resistencia y retroceso
                         this.playTameResistSound(sl);
@@ -447,10 +445,10 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
                         player.setDeltaMovement(push.x, 0.35D, push.z);
                         player.syncVelocity = true;
 
-                        Component failMsg = Component.literal("✖ ¡Se resistió a la energía! ")
-                                .withStyle(ChatFormatting.RED, ChatFormatting.BOLD)
-                                .append(Component.literal("(" + (int)(chance * 100) + "% con " + tier.getDisplayName() + ") - ¡Tiempo reducido!")
-                                        .withStyle(ChatFormatting.YELLOW));
+                        Component failMsg = Component.translatable("message.newcolleaguemod.boss.tame_resisted",
+                                        (int) (chance * 100),
+                                        tier.getDisplayNameComponent())
+                                .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
                         this.sendOverlayMessage(player, failMsg);
 
                         // Si el tiempo llega a cero por los fallos consecutivos:
@@ -466,7 +464,7 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
                 return InteractionResult.SUCCESS;
             } else {
                 if (!this.level().isClientSide()) {
-                    this.sendOverlayMessage(player, Component.literal("✦ ¡La bestia está aturdida! Usa el Báculo de Mando para someterla.")
+                    this.sendOverlayMessage(player, Component.translatable("message.newcolleaguemod.boss.stunned_hint")
                             .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD));
                 }
                 return InteractionResult.SUCCESS;
@@ -480,7 +478,7 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
                 if (!this.level().isClientSide()) {
                     spike.wakeUp();
                     this.setOrderedToSit(false);
-                    this.sendOverlayMessage(player, Component.literal("✨ ¡Has despertado a " + this.getDisplayName().getString() + "! Ahora te seguirá lealmente.")
+                    this.sendOverlayMessage(player, Component.translatable("message.newcolleaguemod.boss.woken_up", this.getDisplayName())
                             .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
                 }
                 return InteractionResult.SUCCESS;
@@ -489,7 +487,7 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
             // Si se está desperezando en su animación de despertar
             if (this instanceof SpikeBeastEntity spike && spike.isWaking()) {
                 if (!this.level().isClientSide()) {
-                    this.sendOverlayMessage(player, Component.literal("✦ " + this.getDisplayName().getString() + " se está desperezando...")
+                    this.sendOverlayMessage(player, Component.translatable("message.newcolleaguemod.boss.waking_up", this.getDisplayName())
                             .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD));
                 }
                 return InteractionResult.SUCCESS;
@@ -500,8 +498,8 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
                     boolean nowSitting = !this.isOrderedToSit();
                     this.setOrderedToSit(nowSitting);
                     Component stanceMsg = nowSitting
-                            ? Component.literal("🛡 Modo Guardia: La bestia monta guardia aquí.").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
-                            : Component.literal("🐾 Siguiendo lealmente a su amo.").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD);
+                            ? Component.translatable("message.newcolleaguemod.boss.stance.guard").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
+                            : Component.translatable("message.newcolleaguemod.boss.stance.follow").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD);
                     this.sendOverlayMessage(player, stanceMsg);
                 }
                 return InteractionResult.SUCCESS;
@@ -530,18 +528,16 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
             case STUNNED -> {
                 int secLeft = Math.max(0, this.getStunTicks() / 20);
                 int ko = this.getKnockoutCount();
-                String chanceStr = ko <= 1 ? "Intento 1/2" : "¡ÚLTIMA OPORTUNIDAD 2/2!";
-                this.bossEvent.setName(Component.literal("✦ ")
-                        .append(this.getDisplayName())
-                        .append(Component.literal(" [¡ATURDIDO! - " + secLeft + "s (" + chanceStr + ")]"))
+                Component chanceComp = Component.translatable(ko <= 1
+                        ? "bossbar.newcolleaguemod.chance_1"
+                        : "bossbar.newcolleaguemod.chance_2");
+                this.bossEvent.setName(Component.translatable("bossbar.newcolleaguemod.stunned", this.getDisplayName(), secLeft, chanceComp)
                         .withStyle(ko <= 1 ? ChatFormatting.YELLOW : ChatFormatting.RED, ChatFormatting.BOLD));
                 this.bossEvent.setColor(ko <= 1 ? BossEvent.BossBarColor.YELLOW : BossEvent.BossBarColor.RED);
                 this.bossEvent.setVisible(true);
             }
             case ENRAGED -> {
-                this.bossEvent.setName(Component.literal("☠ ")
-                        .append(this.getDisplayName())
-                        .append(Component.literal(" [¡FRENESÍ DE FURIA!]"))
+                this.bossEvent.setName(Component.translatable("bossbar.newcolleaguemod.enraged", this.getDisplayName())
                         .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
                 this.bossEvent.setColor(BossEvent.BossBarColor.PURPLE);
                 this.bossEvent.setVisible(true);
@@ -562,10 +558,10 @@ public abstract class AbstractBossBeastEntity extends TamableAnimal implements G
             this.bossEvent.setProgress((float) this.getStunTicks() / 1200.0F);
             int secLeft = Math.max(0, this.getStunTicks() / 20);
             int ko = this.getKnockoutCount();
-            String chanceStr = ko <= 1 ? "Intento 1/2" : "¡ÚLTIMA OPORTUNIDAD 2/2!";
-            this.bossEvent.setName(Component.literal("✦ ")
-                    .append(this.getDisplayName())
-                    .append(Component.literal(" [¡ATURDIDO! - " + secLeft + "s (" + chanceStr + ")]"))
+            Component chanceComp = Component.translatable(ko <= 1
+                    ? "bossbar.newcolleaguemod.chance_1"
+                    : "bossbar.newcolleaguemod.chance_2");
+            this.bossEvent.setName(Component.translatable("bossbar.newcolleaguemod.stunned", this.getDisplayName(), secLeft, chanceComp)
                     .withStyle(ko <= 1 ? ChatFormatting.YELLOW : ChatFormatting.RED, ChatFormatting.BOLD));
         } else {
             this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());

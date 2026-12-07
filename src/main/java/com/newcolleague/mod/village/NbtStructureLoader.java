@@ -11,6 +11,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -72,6 +74,14 @@ public class NbtStructureLoader {
             this.width = width;
             this.length = length;
             this.height = height;
+        }
+
+        public String getTranslationKey() {
+            return "structure.newcolleaguemod." + this.name().toLowerCase(Locale.ROOT);
+        }
+
+        public MutableComponent getDisplayNameComponent() {
+            return Component.translatable(this.getTranslationKey());
         }
 
         public String getDisplayName() {

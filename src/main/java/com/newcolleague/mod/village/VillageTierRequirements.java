@@ -2,6 +2,7 @@ package com.newcolleague.mod.village;
 
 import com.newcolleague.mod.entity.AbstractTribalEntity;
 import com.newcolleague.mod.entity.KoboldGirlEntity;
+import com.newcolleague.mod.item.BaculoItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -23,11 +24,13 @@ import java.util.Objects;
  */
 public class VillageTierRequirements {
 
-    public record RequirementEntry(String description, int current, int required, boolean met) {
+    public record RequirementEntry(Component description, int current, int required, boolean met) {
         public Component toFormattedComponent() {
             String check = met ? "§a[✓] " : "§c[✗] ";
             String color = met ? "§e" : "§7";
-            return Component.literal(check + color + description + ": §f" + current + "§7/§e" + required);
+            return Component.literal(check + color)
+                    .append(description)
+                    .append(Component.literal(": §f" + current + "§7/§e" + required));
         }
     }
 
@@ -53,16 +56,19 @@ public class VillageTierRequirements {
         public List<Component> toReportLines() {
             List<Component> lines = new ArrayList<>();
             lines.add(Component.literal("§6========================================"));
-            lines.add(Component.literal("§e👑 REQUISITOS DE ASCENSIÓN TRIBAL"));
-            lines.add(Component.literal("§7Rango actual: §b" + currentTier.getIcon() + " " + currentTier.getDisplayName()));
+            lines.add(Component.translatable("tier_audit.newcolleaguemod.header").withStyle(ChatFormatting.YELLOW));
+            lines.add(Component.translatable("tier_audit.newcolleaguemod.current_tier",
+                    currentTier.getIcon(), currentTier.getDisplayNameComponent()));
 
             if (targetTier == null) {
-                lines.add(Component.literal("§a⭐ ¡Tu tribu ha alcanzado el rango máximo (" + currentTier.getDisplayName() + ")! No hay más ascensos disponibles."));
+                lines.add(Component.translatable("tier_audit.newcolleaguemod.max_tier",
+                        currentTier.getDisplayNameComponent()));
                 lines.add(Component.literal("§6========================================"));
                 return lines;
             }
 
-            lines.add(Component.literal("§7Siguiente rango: §d" + targetTier.getIcon() + " " + targetTier.getDisplayName()));
+            lines.add(Component.translatable("tier_audit.newcolleaguemod.next_tier",
+                    targetTier.getIcon(), targetTier.getDisplayNameComponent()));
             lines.add(Component.literal("§8----------------------------------------"));
 
             for (RequirementEntry entry : requirements) {
@@ -71,9 +77,10 @@ public class VillageTierRequirements {
 
             lines.add(Component.literal("§8----------------------------------------"));
             if (canAscend) {
-                lines.add(Component.literal("§a✨ ¡Todos los requisitos han sido cumplidos! La " + queenRank + " está lista para proclamar el ascenso."));
+                lines.add(Component.translatable("tier_audit.newcolleaguemod.ready",
+                        Component.translatable(BaculoItem.getQueenRankTranslationKey(this.queenRank))));
             } else {
-                lines.add(Component.literal("§c⚠ Aún no se cumplen todos los requisitos de población, almacén o armería."));
+                lines.add(Component.translatable("tier_audit.newcolleaguemod.not_ready"));
             }
             lines.add(Component.literal("§6========================================"));
             return lines;
@@ -94,7 +101,7 @@ public class VillageTierRequirements {
 
         // 1. Requisito de Conquista por el Jugador
         boolean isConquered = queen.isOwned();
-        entries.add(new RequirementEntry("Tribu Conquistada / Aliada", isConquered ? 1 : 0, 1, isConquered));
+        entries.add(new RequirementEntry(Component.translatable("tier_audit.newcolleaguemod.req.conquered"), isConquered ? 1 : 0, 1, isConquered));
         if (!isConquered) allMet = false;
 
         // 2. Población y Vivienda
@@ -106,12 +113,12 @@ public class VillageTierRequirements {
             default -> 18;
         };
         boolean popMet = population >= reqPop;
-        entries.add(new RequirementEntry("Población viva de la tribu", population, reqPop, popMet));
+        entries.add(new RequirementEntry(Component.translatable("tier_audit.newcolleaguemod.req.population"), population, reqPop, popMet));
         if (!popMet) allMet = false;
 
         int bedsAssigned = countTribeMembersWithBeds(queen);
         boolean bedsMet = bedsAssigned >= reqPop;
-        entries.add(new RequirementEntry("Miembros con vivienda/cama asignada", bedsAssigned, reqPop, bedsMet));
+        entries.add(new RequirementEntry(Component.translatable("tier_audit.newcolleaguemod.req.beds"), bedsAssigned, reqPop, bedsMet));
         if (!bedsMet) allMet = false;
 
         // 3. Recursos en Almacén (Cofres comunales de la aldea)
@@ -124,39 +131,39 @@ public class VillageTierRequirements {
             default -> 32;
         };
         boolean foodMet = snapshot.processedFood >= reqFood;
-        entries.add(new RequirementEntry("Comida en cofres comunales", snapshot.processedFood, reqFood, foodMet));
+        entries.add(new RequirementEntry(Component.translatable("tier_audit.newcolleaguemod.req.food"), snapshot.processedFood, reqFood, foodMet));
         if (!foodMet) allMet = false;
 
         // Minerales específicos según el tier objetivo
         if (next == VillageTier.PROSPEROUS_VILLAGE) {
             int reqCopper = 32;
             boolean copperMet = snapshot.copperCount >= reqCopper;
-            entries.add(new RequirementEntry("Cobre en cofres comunales", snapshot.copperCount, reqCopper, copperMet));
+            entries.add(new RequirementEntry(Component.translatable("tier_audit.newcolleaguemod.req.copper"), snapshot.copperCount, reqCopper, copperMet));
             if (!copperMet) allMet = false;
         } else if (next == VillageTier.ELITE_CITY) {
             int reqIron = 64;
             boolean ironMet = snapshot.ironCount >= reqIron;
-            entries.add(new RequirementEntry("Lingotes de Hierro en cofres", snapshot.ironCount, reqIron, ironMet));
+            entries.add(new RequirementEntry(Component.translatable("tier_audit.newcolleaguemod.req.iron"), snapshot.ironCount, reqIron, ironMet));
             if (!ironMet) allMet = false;
         } else if (next == VillageTier.NEW_EMPIRE) {
             int reqDiamond = 16;
             boolean diaMet = snapshot.diamondCount >= reqDiamond;
-            entries.add(new RequirementEntry("Diamantes en el tesoro comunal", snapshot.diamondCount, reqDiamond, diaMet));
+            entries.add(new RequirementEntry(Component.translatable("tier_audit.newcolleaguemod.req.diamond"), snapshot.diamondCount, reqDiamond, diaMet));
             if (!diaMet) allMet = false;
 
             int reqGold = 32;
             boolean goldMet = snapshot.goldCount >= reqGold;
-            entries.add(new RequirementEntry("Lingotes de Oro en cofres", snapshot.goldCount, reqGold, goldMet));
+            entries.add(new RequirementEntry(Component.translatable("tier_audit.newcolleaguemod.req.gold"), snapshot.goldCount, reqGold, goldMet));
             if (!goldMet) allMet = false;
 
             int reqEmerald = 32;
             boolean emMet = snapshot.emeraldCount >= reqEmerald;
-            entries.add(new RequirementEntry("Esmeraldas en cofres", snapshot.emeraldCount, reqEmerald, emMet));
+            entries.add(new RequirementEntry(Component.translatable("tier_audit.newcolleaguemod.req.emerald"), snapshot.emeraldCount, reqEmerald, emMet));
             if (!emMet) allMet = false;
 
             int rebels = countNearbyRebels(queen);
             boolean rebelsMet = rebels == 0;
-            entries.add(new RequirementEntry("Tribu pacificada (Rebeldes = 0)", rebels == 0 ? 1 : 0, 1, rebelsMet));
+            entries.add(new RequirementEntry(Component.translatable("tier_audit.newcolleaguemod.req.pacified"), rebels == 0 ? 1 : 0, 1, rebelsMet));
             if (!rebelsMet) allMet = false;
         }
 
@@ -170,8 +177,8 @@ public class VillageTierRequirements {
         };
         int currentArmor = snapshot.countArmorOfTier(targetEquipmentTier);
         boolean armorMet = currentArmor >= reqArmorPieces;
-        String armorName = getTierEquipmentMaterialName(targetEquipmentTier) + " (Armaduras)";
-        entries.add(new RequirementEntry("Armería en cofres: " + armorName, currentArmor, reqArmorPieces, armorMet));
+        Component armorName = Component.translatable("tier_audit.newcolleaguemod.req.armory_armor", getTierEquipmentMaterialComponent(targetEquipmentTier));
+        entries.add(new RequirementEntry(armorName, currentArmor, reqArmorPieces, armorMet));
         if (!armorMet) allMet = false;
 
         int reqToolsWeapons = switch (next) {
@@ -181,21 +188,21 @@ public class VillageTierRequirements {
             default -> 4;
         };
         int currentTools = snapshot.countToolsAndWeaponsOfTier(targetEquipmentTier);
-        String toolsName = getTierEquipmentMaterialName(targetEquipmentTier) + " (Armas/Herramientas)";
+        Component toolsName = Component.translatable("tier_audit.newcolleaguemod.req.armory_tools", getTierEquipmentMaterialComponent(targetEquipmentTier));
         boolean toolsMet = currentTools >= reqToolsWeapons;
-        entries.add(new RequirementEntry("Armería en cofres: " + toolsName, currentTools, reqToolsWeapons, toolsMet));
+        entries.add(new RequirementEntry(toolsName, currentTools, reqToolsWeapons, toolsMet));
         if (!toolsMet) allMet = false;
 
         return new TierAuditResult(current, next, allMet, entries, queenRank);
     }
 
-    private static String getTierEquipmentMaterialName(int tier) {
-        return switch (tier) {
-            case 2 -> "Cobre / Oro";
-            case 3 -> "Hierro";
-            case 4 -> "Diamante";
-            default -> "Piedra / Madera";
-        };
+    private static Component getTierEquipmentMaterialComponent(int tier) {
+        return Component.translatable(switch (tier) {
+            case 2 -> "tier_audit.newcolleaguemod.material.copper_gold";
+            case 3 -> "tier_audit.newcolleaguemod.material.iron";
+            case 4 -> "tier_audit.newcolleaguemod.material.diamond";
+            default -> "tier_audit.newcolleaguemod.material.stone_wood";
+        });
     }
 
     private static int countTribeMembersWithBeds(AbstractTribalEntity queen) {

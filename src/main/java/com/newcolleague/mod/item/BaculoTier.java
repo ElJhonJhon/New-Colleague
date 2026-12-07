@@ -2,6 +2,8 @@ package com.newcolleague.mod.item;
 
 import com.newcolleague.mod.NewColleagueMod;
 import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 
 public enum BaculoTier {
@@ -37,6 +39,14 @@ public enum BaculoTier {
 
     public String getId() {
         return this.id;
+    }
+
+    public String getTranslationKey() {
+        return "baculo_tier.newcolleaguemod." + this.id;
+    }
+
+    public MutableComponent getDisplayNameComponent() {
+        return Component.translatable(this.getTranslationKey());
     }
 
     public String getDisplayName() {

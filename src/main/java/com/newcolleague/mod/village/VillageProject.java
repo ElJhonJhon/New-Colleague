@@ -5,6 +5,8 @@ import com.newcolleague.mod.village.NbtStructureLoader.BlueprintEntry;
 import com.newcolleague.mod.village.NbtStructureLoader.StructureType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.Level;
@@ -123,6 +125,11 @@ public class VillageProject {
 
     public boolean isCustom() {
         return this.customTemplateId != null;
+    }
+
+    public MutableComponent getDisplayNameComponent() {
+        if (this.customDisplayName != null) return Component.literal(this.customDisplayName);
+        return this.structureType != null ? this.structureType.getDisplayNameComponent() : Component.translatable("structure.newcolleaguemod.generic");
     }
 
     public String getDisplayName() {

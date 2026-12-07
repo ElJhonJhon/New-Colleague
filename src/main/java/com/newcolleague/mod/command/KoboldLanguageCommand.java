@@ -115,7 +115,7 @@ public class KoboldLanguageCommand {
         Entity entity = source.getEntity();
         if (entity instanceof Player player) {
             if (!player.isCreative()) {
-                source.sendFailure(Component.literal("Este comando solo puede ser ejecutado por jugadores en Modo Creativo.")
+                source.sendFailure(Component.translatable("command.newcolleaguemod.creative_only")
                         .withStyle(ChatFormatting.RED));
                 return false;
             }
@@ -138,15 +138,15 @@ public class KoboldLanguageCommand {
                 SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.8F, 0.7F);
 
         if (previouslyUnderstood) {
-            source.sendSuccess(() -> Component.literal("✨ Se ha eliminado la comprensión del lenguaje Kobold de " + target.getName().getString() + ". Ahora podrá volver a vivir la experiencia del ritual con la soberana de la tribu.")
+            source.sendSuccess(() -> Component.translatable("command.newcolleaguemod.kobold.reset_language.success", target.getName())
                     .withStyle(ChatFormatting.GREEN), true);
 
             if (executorEntity != target) {
-                target.sendSystemMessage(Component.literal("Has olvidado la lengua de las Kobold Girls por intervención mágica.")
+                target.sendSystemMessage(Component.translatable("command.newcolleaguemod.kobold.reset_language.target_notify")
                         .withStyle(ChatFormatting.GOLD));
             }
         } else {
-            source.sendSuccess(() -> Component.literal(target.getName().getString() + " no poseía la habilidad de entender el lenguaje Kobold. Se han limpiado sus registros de todos modos.")
+            source.sendSuccess(() -> Component.translatable("command.newcolleaguemod.kobold.reset_language.not_known", target.getName())
                     .withStyle(ChatFormatting.YELLOW), true);
         }
 
@@ -159,7 +159,7 @@ public class KoboldLanguageCommand {
 
         ServerPlayer player = source.getPlayer();
         if (player == null) {
-            source.sendFailure(Component.literal("Este comando debe ser ejecutado por un jugador cerca de la tribu.")
+            source.sendFailure(Component.translatable("command.newcolleaguemod.player_required")
                     .withStyle(ChatFormatting.RED));
             return 0;
         }
@@ -168,10 +168,10 @@ public class KoboldLanguageCommand {
         if (count > 0) {
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.8F, 1.2F);
-            source.sendSuccess(() -> Component.literal("👑 Se ha restablecido la propiedad de la tribu (" + count + " kobold(s) reseteadas). La soberana ha recuperado su trono y salud al 100%, las súbditas rebeldes han vuelto a la calma y puedes volver a retarla a un duelo.")
+            source.sendSuccess(() -> Component.translatable("command.newcolleaguemod.kobold.reset_tribe.success", count)
                     .withStyle(ChatFormatting.GREEN), true);
         } else {
-            source.sendFailure(Component.literal("No se encontraron Kobold Girls en un radio de " + (int) radius + " bloques para resetear.")
+            source.sendFailure(Component.translatable("command.newcolleaguemod.kobold.reset_tribe.none_found", (int) radius)
                     .withStyle(ChatFormatting.YELLOW));
         }
         return count;
@@ -213,7 +213,7 @@ public class KoboldLanguageCommand {
     private static int executeSetVariantInput(CommandContext<CommandSourceStack> ctx, String input) {
         int id = parseVariant(input);
         if (id < 0) {
-            ctx.getSource().sendFailure(Component.literal("Variante '" + input + "' no reconocida. Opciones: sabana, abedul, cerezos, taiga, planicie (o 0 a 4).")
+            ctx.getSource().sendFailure(Component.translatable("command.newcolleaguemod.kobold.invalid_variant", input)
                     .withStyle(ChatFormatting.RED));
             return 0;
         }
@@ -223,7 +223,7 @@ public class KoboldLanguageCommand {
     private static int executeSetTribeVariantInput(CommandContext<CommandSourceStack> ctx, String input) {
         int id = parseVariant(input);
         if (id < 0) {
-            ctx.getSource().sendFailure(Component.literal("Variante '" + input + "' no reconocida. Opciones: sabana, abedul, cerezos, taiga, planicie (o 0 a 4).")
+            ctx.getSource().sendFailure(Component.translatable("command.newcolleaguemod.kobold.invalid_variant", input)
                     .withStyle(ChatFormatting.RED));
             return 0;
         }
@@ -254,11 +254,12 @@ public class KoboldLanguageCommand {
             closest.setTribeVariant(variantId);
             KoboldTribeVariant varEnum = KoboldTribeVariant.byId(variantId);
             KoboldGirlEntity targetKobold = closest;
-            source.sendSuccess(() -> Component.literal("🎨 Variante cambiada a ID " + variantId + " (" + varEnum.getDisplayName() + ") para: " + targetKobold.getDisplayNameWithTribe())
+            source.sendSuccess(() -> Component.translatable("command.newcolleaguemod.kobold.variant.success",
+                            variantId, varEnum.getDisplayNameComponent(), targetKobold.getDisplayNameWithTribeComponent())
                     .withStyle(ChatFormatting.GREEN), true);
             return 1;
         } else {
-            source.sendFailure(Component.literal("No hay ninguna Kobold Girl cerca (radio 12 bloques).")
+            source.sendFailure(Component.translatable("command.newcolleaguemod.kobold.none_nearby_12")
                     .withStyle(ChatFormatting.YELLOW));
             return 0;
         }
@@ -285,7 +286,7 @@ public class KoboldLanguageCommand {
         }
 
         if (closest == null) {
-            source.sendFailure(Component.literal("No se encontraron Kobold Girls cerca en un radio de 48 bloques.")
+            source.sendFailure(Component.translatable("command.newcolleaguemod.kobold.none_nearby_48")
                     .withStyle(ChatFormatting.YELLOW));
             return 0;
         }
@@ -301,8 +302,11 @@ public class KoboldLanguageCommand {
 
         KoboldTribeVariant varEnum = KoboldTribeVariant.byId(variantId);
         final int affected = count;
-        final String tribeNameDisplay = targetTribe.isEmpty() ? "Sin Tribu" : targetTribe;
-        source.sendSuccess(() -> Component.literal("🎨 Se cambió la variante a ID " + variantId + " (" + varEnum.getDisplayName() + ") para " + affected + " miembro(s) de la tribu [" + tribeNameDisplay + "].")
+        final Component tribeNameDisplay = targetTribe.isEmpty()
+                ? Component.translatable("ui.newcolleaguemod.no_tribe")
+                : Component.literal(targetTribe);
+        source.sendSuccess(() -> Component.translatable("command.newcolleaguemod.kobold.tribe_variant.success",
+                        variantId, varEnum.getDisplayNameComponent(), affected, tribeNameDisplay)
                 .withStyle(ChatFormatting.GREEN), true);
         return count;
     }
@@ -333,11 +337,12 @@ public class KoboldLanguageCommand {
                 closest.setQueen(false);
             }
             KoboldGirlEntity targetKobold = closest;
-            source.sendSuccess(() -> Component.literal("⚔️ Estado de " + targetKobold.getQueenRankBase() + " Sobreviviente establecido en [" + enabled + "] para: " + targetKobold.getDisplayNameWithTribe())
+            source.sendSuccess(() -> Component.translatable("command.newcolleaguemod.kobold.survivor.success",
+                            targetKobold.getQueenRankComponent(), enabled, targetKobold.getDisplayNameWithTribeComponent())
                     .withStyle(ChatFormatting.GOLD), true);
             return 1;
         } else {
-            source.sendFailure(Component.literal("No hay ninguna Kobold Girl cerca (radio 12 bloques).")
+            source.sendFailure(Component.translatable("command.newcolleaguemod.kobold.none_nearby_12")
                     .withStyle(ChatFormatting.YELLOW));
             return 0;
         }

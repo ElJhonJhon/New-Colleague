@@ -142,7 +142,7 @@ public class BaculoEventHandler {
                 sl.playSound(null, targetKobold.getX(), targetKobold.getY(), targetKobold.getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.5F, 1.7F);
             }
             if (player.tickCount % 10 == 0) {
-                player.sendSystemMessage(Component.literal("¡Las espectadoras del duelo son invulnerables bajo la protección de la tribu!").withStyle(ChatFormatting.GOLD));
+                player.sendSystemMessage(Component.translatable("message.newcolleaguemod.duel.spectators_invulnerable").withStyle(ChatFormatting.GOLD));
             }
             return;
         }
@@ -191,15 +191,16 @@ public class BaculoEventHandler {
 
                 // Si el jugador aún no comprende el idioma Kobold
                 if (!KoboldGirlEntity.understandsKoboldLanguage(serverPlayer)) {
-                    Component speaker = Component.literal("<" + queen.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-                    Component galacticText = Component.literal("¿Qué pretendes hacer, forastero?")
+                    Component speaker = queen.getQueenSpeakerComponent();
+                    Component galacticText = Component.translatable("dialogue.newcolleaguemod.stranger.galactic_prompt")
                             .withStyle(style -> style
                                     .withFont(new FontDescription.Resource(Identifier.withDefaultNamespace("alt")))
                                     .withColor(ChatFormatting.LIGHT_PURPLE)
-                                    .withHoverEvent(new HoverEvent.ShowText(Component.literal("??? (Lengua desconocida)").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC)))
+                                    .withHoverEvent(new HoverEvent.ShowText(Component.translatable("dialogue.newcolleaguemod.stranger.unknown_tongue_hover")
+                                            .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC)))
                             );
                     serverPlayer.sendSystemMessage(speaker.copy().append(galacticText));
-                    serverPlayer.sendSystemMessage(Component.literal("* Debes hacer clic derecho con el Báculo para comprender su lengua primero. *")
+                    serverPlayer.sendSystemMessage(Component.translatable("message.newcolleaguemod.language.right_click_baculo_hint")
                             .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
                     queen.playSound(ModSounds.KOBOLD_DENY.get(), 0.8F, 1.0F);
                     return;
@@ -254,21 +255,22 @@ public class BaculoEventHandler {
 
                 // 1. Debe pertenecer al jugador
                 if (!targetKobold.isOwnedBy(serverPlayer)) {
-                    serverPlayer.sendSystemMessage(Component.literal("§cEsta Kobold Girl no pertenece a tu tribu."));
+                    serverPlayer.sendSystemMessage(Component.translatable("message.newcolleaguemod.reincarnation.not_your_tribe").withStyle(ChatFormatting.RED));
                     targetKobold.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 0.9F);
                     return;
                 }
 
                 // 2. Debe coincidir con la tribu del alma
                 if (!soulTribe.isEmpty() && !soulTribe.equals(targetKobold.getTribeName())) {
-                    serverPlayer.sendSystemMessage(Component.literal("§cEl alma pertenece a la tribu " + soulTribe + ", pero esta Kobold es de " + targetKobold.getTribeName() + "."));
+                    serverPlayer.sendSystemMessage(Component.translatable("message.newcolleaguemod.reincarnation.wrong_tribe",
+                            soulTribe, targetKobold.getTribeName()).withStyle(ChatFormatting.RED));
                     targetKobold.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 0.9F);
                     return;
                 }
 
                 // 3. Si ya está en proceso de reencarnación
                 if (targetKobold.isReincarnating()) {
-                    serverPlayer.sendSystemMessage(Component.literal("§eEsta Kobold Girl ya se encuentra en proceso de reencarnación."));
+                    serverPlayer.sendSystemMessage(Component.translatable("message.newcolleaguemod.reincarnation.already_in_progress").withStyle(ChatFormatting.YELLOW));
                     return;
                 }
 
@@ -281,7 +283,7 @@ public class BaculoEventHandler {
                             k -> k.isAlive() && k.isReincarnating() && checkTribe.equals(k.getTribeName())
                     );
                     if (!activeReincarnations.isEmpty()) {
-                        serverPlayer.sendSystemMessage(Component.literal("§c¡Ya hay una Kobold Girl en proceso de reencarnación en esta tribu! Espera a que complete su transformación.")
+                        serverPlayer.sendSystemMessage(Component.translatable("message.newcolleaguemod.reincarnation.another_active")
                                 .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
                         targetKobold.playSound(ModSounds.KOBOLD_DENY.get(), 1.0F, 0.9F);
                         return;
@@ -296,8 +298,8 @@ public class BaculoEventHandler {
 
                 targetKobold.startQueenReincarnation(soulRank, soulName, targetKobold.getTribeName(), serverPlayer);
 
-                String soulDisplay = BaculoItem.formatQueenSoulTitle(soulRank, soulName);
-                serverPlayer.sendSystemMessage(Component.literal("✨ Has iniciado la reencarnación del alma de la " + soulDisplay + " en esta Kobold Girl.")
+                Component soulDisplay = BaculoItem.formatQueenSoulTitleComponent(soulRank, soulName);
+                serverPlayer.sendSystemMessage(Component.translatable("message.newcolleaguemod.reincarnation.started", soulDisplay)
                         .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
             }
         }
@@ -434,8 +436,8 @@ public class BaculoEventHandler {
                         QueenSoulTracker.removeSoul(player.getUUID());
 
                         // Mensaje ajustado al rango de la soberana y su nombre (si posee)
-                        String soulDisplay = BaculoItem.formatQueenSoulTitle(soul.queenRank, soul.queenName);
-                        player.sendSystemMessage(Component.literal("El alma de la " + soulDisplay + " de la tribu " + soul.tribeName + " permanece en tu Báculo a la espera de ser reencarnada")
+                        Component soulDisplay = BaculoItem.formatQueenSoulTitleComponent(soul.queenRank, soul.queenName);
+                        player.sendSystemMessage(Component.translatable("message.newcolleaguemod.queen_soul.captured", soulDisplay, soul.tribeName)
                                 .withStyle(ChatFormatting.AQUA, ChatFormatting.ITALIC));
 
                         if (player.level() instanceof ServerLevel sl) {
@@ -486,8 +488,10 @@ public class BaculoEventHandler {
                 // Mostrar mensaje flotante sobre la barra de acción cada 40 ticks (~2s) mientras sostiene el báculo
                 if (player.tickCount % 40 == 0) {
                     String kName = BaculoItem.getCorruptedKoboldName(heldStaff);
-                    sendFloatingMessage(player, Component.literal("☠ Esencia de Rencor contenida" + (kName.isEmpty() ? "" : ": " + kName))
-                            .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+                    Component heldMsg = kName.isEmpty()
+                            ? Component.translatable("message.newcolleaguemod.baculo.corrupted_held")
+                            : Component.translatable("message.newcolleaguemod.baculo.corrupted_held.named", kName);
+                    sendFloatingMessage(player, heldMsg.copy().withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
                 }
             }
         }
@@ -523,7 +527,7 @@ public class BaculoEventHandler {
                     }
                     if (player.tickCount % 20 == 0) {
                         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.6F, 1.5F);
-                        player.sendSystemMessage(Component.literal("¡No puedes salir del círculo del duelo!").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+                        player.sendSystemMessage(Component.translatable("message.newcolleaguemod.duel.cannot_leave_circle").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
                     }
                 }
             }
@@ -551,6 +555,7 @@ public class BaculoEventHandler {
                 // Otorgar comprensión permanente de la lengua Kobold registrando la tribu tutora
                 KoboldGirlEntity.grantKoboldLanguage(player, session.getTribeKey(), session.getQueenUUID());
 
+                Component speaker = Component.literal("<" + session.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
                 // Efectos audiovisuales de despertar y comprensión
                 if (player.level() instanceof ServerLevel serverLevel) {
                     serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(), player.getY() + 1.2D, player.getZ(), 25, 0.5D, 0.5D, 0.5D, 0.1D);
@@ -560,6 +565,7 @@ public class BaculoEventHandler {
                     // Si la Reina sigue presente en el mundo, hacerla asentir y festejar
                     Entity queenEntity = serverLevel.getEntity(session.getQueenUUID());
                     if (queenEntity instanceof KoboldGirlEntity queen && queen.isAlive()) {
+                        speaker = queen.getQueenSpeakerComponent();
                         queen.triggerMagicIdiomaAnimation();
                         queen.playSound(ModSounds.KOBOLD_ACCEPT.get(), 0.9F, 1.1F);
                         serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, queen.getX(), queen.getY() + 1.2D, queen.getZ(), 12, 0.4D, 0.4D, 0.4D, 0.05D);
@@ -567,8 +573,7 @@ public class BaculoEventHandler {
                 }
 
                 // Mensaje en el chat de la Reina revelando el idioma
-                Component speaker = Component.literal("<" + session.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
-                Component translation = Component.literal("Con este hechizo ahora serás capaz de entender nuestra lengua, consideralo un honor, forastero. ¿Cuales son tus intenciones ahora?. Presiento que el báculo me mostrará tu verdadera naturaleza.")
+                Component translation = Component.translatable("dialogue.newcolleaguemod.language.unlocked")
                         .withStyle(ChatFormatting.YELLOW);
 
                 player.sendSystemMessage(speaker.copy().append(translation));
@@ -689,7 +694,7 @@ public class BaculoEventHandler {
                             serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.6F, 0.5F);
                         }
 
-                        player.sendSystemMessage(Component.literal("¡La barrera mágica del círculo impide escapar del duelo!").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+                        player.sendSystemMessage(Component.translatable("message.newcolleaguemod.duel.barrier_teleport_blocked").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
                         return;
                     }
                 }
@@ -763,12 +768,13 @@ public class BaculoEventHandler {
             return false;
         }
         if (BaculoItem.hasCorruptedEssence(staff)) {
-            sendFloatingMessage(player, Component.literal("§cEl Báculo ya contiene una Esencia de Rencor"));
+            sendFloatingMessage(player, Component.translatable("message.newcolleaguemod.baculo.corrupted_already").withStyle(ChatFormatting.RED));
             return false;
         }
         if (BaculoItem.hasQueenSoul(staff)) {
             String soulRank = BaculoItem.getQueenSoulRank(staff);
-            sendFloatingMessage(player, Component.literal("§cEl Báculo contiene el alma de una " + soulRank));
+            sendFloatingMessage(player, Component.translatable("message.newcolleaguemod.baculo.has_queen_soul",
+                    Component.translatable(BaculoItem.getQueenRankTranslationKey(soulRank))).withStyle(ChatFormatting.RED));
             return false;
         }
 
@@ -790,7 +796,10 @@ public class BaculoEventHandler {
             sl.playSound(null, kobold.getX(), kobold.getY(), kobold.getZ(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.4F, 1.6F);
         }
 
-        sendFloatingMessage(player, Component.literal("☠ Esencia de Rencor contenida: " + koboldName)
+        Component displayKoboldName = kobold.getCustomGivenName().isEmpty()
+                ? kobold.getProfession().getDisplayNameComponent()
+                : Component.literal(kobold.getCustomGivenName());
+        sendFloatingMessage(player, Component.translatable("message.newcolleaguemod.baculo.corrupted_held.named", displayKoboldName)
                 .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
 
         return true;
@@ -800,17 +809,17 @@ public class BaculoEventHandler {
         if (!BaculoItem.hasCorruptedEssence(staff)) return false;
 
         if (target instanceof Player) {
-            sendFloatingMessage(player, Component.literal("§cNo puedes transferir la corrupción a otro jugador"));
+            sendFloatingMessage(player, Component.translatable("message.newcolleaguemod.baculo.transfer_no_player").withStyle(ChatFormatting.RED));
             return false;
         }
 
         if (target instanceof AbstractTribalEntity tribal && (tribal.isOwnedBy(player) || tribal.isPurging())) {
-            sendFloatingMessage(player, Component.literal("§cNo puedes transferir la corrupción a miembros de tu tribu"));
+            sendFloatingMessage(player, Component.translatable("message.newcolleaguemod.baculo.transfer_no_tribe").withStyle(ChatFormatting.RED));
             return false;
         }
 
         if (!target.getPersistentData().getStringOr("CorruptedKoboldUUID", "").isEmpty()) {
-            sendFloatingMessage(player, Component.literal("§cEsta criatura ya se encuentra poseída por el rencor"));
+            sendFloatingMessage(player, Component.translatable("message.newcolleaguemod.baculo.transfer_already_possessed").withStyle(ChatFormatting.RED));
             return false;
         }
 
@@ -850,12 +859,12 @@ public class BaculoEventHandler {
                 team = scoreboard.addPlayerTeam("CorruptedHost");
             }
             team.setColor(Optional.of(TeamColor.RED));
-            team.setDisplayName(Component.literal("Poseído por el Rencor"));
+            team.setDisplayName(Component.translatable("entity.newcolleaguemod.corrupted_host.team"));
             scoreboard.addPlayerToTeam(target.getScoreboardName(), team);
         } catch (Exception ignored) {}
 
         // Renombrar a la criatura
-        target.setCustomName(Component.literal("«Poseído por el Rencor»").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+        target.setCustomName(Component.translatable("entity.newcolleaguemod.corrupted_host.name").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
         target.setCustomNameVisible(true);
 
         // Volver hostil a la criatura (incluso mobs pacíficos como vacas, ovejas, cerdos, aldeanos)
@@ -877,7 +886,7 @@ public class BaculoEventHandler {
         sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.ZOMBIE_VILLAGER_CONVERTED, SoundSource.HOSTILE, 1.0F, 0.7F);
         sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.WITHER_SHOOT, SoundSource.HOSTILE, 0.8F, 0.6F);
 
-        sendFloatingMessage(player, Component.literal("☠ ¡Rencor transferido a " + target.getType().getDescription().getString() + "! Derrótalo para purificar")
+        sendFloatingMessage(player, Component.translatable("message.newcolleaguemod.baculo.transfer_success", target.getType().getDescription())
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
 
         return true;
@@ -1017,7 +1026,8 @@ public class BaculoEventHandler {
                 if (corruptorUUID != null) {
                     Player player = sl.getServer().getPlayerList().getPlayer(corruptorUUID);
                     if (player != null) {
-                        sendFloatingMessage(player, Component.literal("✨ ¡Rencor purificado! " + koboldName + " ahora es leal a tu causa")
+                        sendFloatingMessage(player, Component.translatable("message.newcolleaguemod.baculo.purified",
+                                        koboldName.isEmpty() ? Component.translatable("entity.newcolleaguemod.kobold_girl") : Component.literal(koboldName))
                                 .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
                         player.playSound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.9F, 1.2F);
                     }
@@ -1108,8 +1118,10 @@ public class BaculoEventHandler {
 
         // Mensaje flotante al jugador sobre la barra de acción (evita saturar el chat)
         if (attackerEntity instanceof Player player) {
-            sendFloatingMessage(player, Component.literal("💎 ¡Botín Purificado x" + multiplier + "!" + (lootingLevel > 0 ? " [Botín " + lootingLevel + "]" : ""))
-                    .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
+            Component msg = lootingLevel > 0
+                    ? Component.translatable("message.newcolleaguemod.baculo.purified_loot_looting", multiplier, lootingLevel)
+                    : Component.translatable("message.newcolleaguemod.baculo.purified_loot", multiplier);
+            sendFloatingMessage(player, msg.copy().withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
             if (host.level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, host.getX(), host.getY() + 0.8D, host.getZ(), 16, 0.4D, 0.4D, 0.4D, 0.05D);
             }

@@ -3,6 +3,8 @@ package com.newcolleague.mod.entity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -59,6 +61,14 @@ public enum KoboldTribeVariant {
 
     public String getSerializedName() {
         return this.serializedName;
+    }
+
+    public String getTranslationKey() {
+        return "tribe_variant.newcolleaguemod." + this.name().toLowerCase(Locale.ROOT);
+    }
+
+    public MutableComponent getDisplayNameComponent() {
+        return Component.translatable(this.getTranslationKey());
     }
 
     public String getDisplayName() {
