@@ -228,6 +228,7 @@ public class BaculoEventHandler {
             if (player instanceof ServerPlayer serverPlayer) {
                 ItemStack staff = player.getMainHandItem();
                 boolean hasSoul = BaculoItem.hasQueenSoul(staff);
+                String soulRank = BaculoItem.getQueenSoulRank(staff);
                 String soulName = BaculoItem.getQueenSoulName(staff);
                 String soulTribe = BaculoItem.getQueenSoulTribe(staff);
 
@@ -235,10 +236,12 @@ public class BaculoEventHandler {
                 if (!hasSoul) {
                     String pTribe = player.getPersistentData().getString("PendingQueenSoulTribe").orElse("");
                     String pName = player.getPersistentData().getString("PendingQueenSoulName").orElse("");
+                    String pRank = player.getPersistentData().getString("PendingQueenSoulRank").orElse("Reina");
                     if (!pTribe.isEmpty()) {
                         hasSoul = true;
                         soulTribe = pTribe;
                         soulName = pName;
+                        soulRank = pRank.isEmpty() ? "Reina" : pRank;
                     }
                 }
 
@@ -287,12 +290,14 @@ public class BaculoEventHandler {
 
                 // 5. Iniciar la reencarnación
                 BaculoItem.clearStaffQueenSoul(staff);
+                player.getPersistentData().remove("PendingQueenSoulRank");
                 player.getPersistentData().remove("PendingQueenSoulName");
                 player.getPersistentData().remove("PendingQueenSoulTribe");
 
-                targetKobold.startQueenReincarnation(soulName, targetKobold.getTribeName(), serverPlayer);
+                targetKobold.startQueenReincarnation(soulRank, soulName, targetKobold.getTribeName(), serverPlayer);
 
-                serverPlayer.sendSystemMessage(Component.literal("✨ Has iniciado la reencarnación del alma de la reina " + soulName + " en esta Kobold Girl.")
+                String soulDisplay = BaculoItem.formatQueenSoulTitle(soulRank, soulName);
+                serverPlayer.sendSystemMessage(Component.literal("✨ Has iniciado la reencarnación del alma de la " + soulDisplay + " en esta Kobold Girl.")
                         .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
             }
         }
@@ -420,15 +425,17 @@ public class BaculoEventHandler {
 
                     if (holdingBaculo) {
                         ItemStack staff = main.is(ModItems.BACULO.get()) ? main : off;
-                        BaculoItem.setStaffQueenSoul(staff, soul.queenName, soul.tribeName);
+                        BaculoItem.setStaffQueenSoul(staff, soul.queenRank, soul.queenName, soul.tribeName);
 
+                        player.getPersistentData().putString("PendingQueenSoulRank", soul.queenRank);
                         player.getPersistentData().putString("PendingQueenSoulName", soul.queenName);
                         player.getPersistentData().putString("PendingQueenSoulTribe", soul.tribeName);
 
                         QueenSoulTracker.removeSoul(player.getUUID());
 
-                        // Mensaje requerido textualmente por el usuario
-                        player.sendSystemMessage(Component.literal("El alma de la reina " + soul.queenName + " de la tribu " + soul.tribeName + " permanece en tu Báculo a la espera de ser reencarnada")
+                        // Mensaje ajustado al rango de la soberana y su nombre (si posee)
+                        String soulDisplay = BaculoItem.formatQueenSoulTitle(soul.queenRank, soul.queenName);
+                        player.sendSystemMessage(Component.literal("El alma de la " + soulDisplay + " de la tribu " + soul.tribeName + " permanece en tu Báculo a la espera de ser reencarnada")
                                 .withStyle(ChatFormatting.AQUA, ChatFormatting.ITALIC));
 
                         if (player.level() instanceof ServerLevel sl) {
@@ -760,7 +767,8 @@ public class BaculoEventHandler {
             return false;
         }
         if (BaculoItem.hasQueenSoul(staff)) {
-            sendFloatingMessage(player, Component.literal("§cEl Báculo contiene el alma de una Reina"));
+            String soulRank = BaculoItem.getQueenSoulRank(staff);
+            sendFloatingMessage(player, Component.literal("§cEl Báculo contiene el alma de una " + soulRank));
             return false;
         }
 

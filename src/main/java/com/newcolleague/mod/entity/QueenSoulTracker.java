@@ -12,24 +12,34 @@ public class QueenSoulTracker {
 
     public static class ActiveSoul {
         public final UUID playerUUID;
+        public final String queenRank;
         public final String queenName;
         public final String tribeName;
         public Vec3 currentPos;
         public int ticksAlive = 0;
 
-        public ActiveSoul(UUID playerUUID, String queenName, String tribeName, Vec3 currentPos) {
+        public ActiveSoul(UUID playerUUID, String queenRank, String queenName, String tribeName, Vec3 currentPos) {
             this.playerUUID = playerUUID;
-            this.queenName = queenName;
-            this.tribeName = tribeName;
+            this.queenRank = (queenRank != null && !queenRank.isEmpty()) ? queenRank : "Reina";
+            this.queenName = queenName != null ? queenName : "";
+            this.tribeName = tribeName != null ? tribeName : "";
             this.currentPos = currentPos;
+        }
+
+        public ActiveSoul(UUID playerUUID, String queenName, String tribeName, Vec3 currentPos) {
+            this(playerUUID, "Reina", queenName, tribeName, currentPos);
         }
     }
 
     private static final Map<UUID, ActiveSoul> ACTIVE_SOULS = new ConcurrentHashMap<>();
 
-    public static void spawnSoul(Player player, String queenName, String tribeName, Vec3 startPos) {
+    public static void spawnSoul(Player player, String queenRank, String queenName, String tribeName, Vec3 startPos) {
         if (player == null) return;
-        ACTIVE_SOULS.put(player.getUUID(), new ActiveSoul(player.getUUID(), queenName, tribeName, startPos));
+        ACTIVE_SOULS.put(player.getUUID(), new ActiveSoul(player.getUUID(), queenRank, queenName, tribeName, startPos));
+    }
+
+    public static void spawnSoul(Player player, String queenName, String tribeName, Vec3 startPos) {
+        spawnSoul(player, "Reina", queenName, tribeName, startPos);
     }
 
     public static boolean hasSoul(UUID playerUUID) {

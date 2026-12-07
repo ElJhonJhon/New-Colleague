@@ -8,6 +8,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.ArrayList;
@@ -61,6 +62,21 @@ public class QueenDialogueScreen extends Screen {
         this(queenEntityId, queenTitle, tribeName, pacifistRouteChosen, isRuler, false, false, List.of());
     }
 
+    private String getQueenRankBase() {
+        if (this.minecraft != null && this.minecraft.level != null) {
+            Entity entity = this.minecraft.level.getEntity(this.queenEntityId);
+            if (entity instanceof AbstractTribalEntity queen) {
+                return queen.getQueenRankBase();
+            }
+        }
+        if (this.queenTitle != null) {
+            if (this.queenTitle.startsWith("Emperatriz")) return "Emperatriz";
+            if (this.queenTitle.startsWith("Gran Reina")) return "Gran Reina";
+            if (this.queenTitle.startsWith("Princesa")) return "Princesa";
+        }
+        return "Reina";
+    }
+
     private int getCardWidth() {
         return (this.stage == Stage.RULER_GOVERNANCE || this.stage == Stage.FOLLOW_SELECTION_SUBMENU) ? 380 : 340;
     }
@@ -88,6 +104,7 @@ public class QueenDialogueScreen extends Screen {
         int cardHeight = this.getCardHeight();
         int cardLeft = centerX - (cardWidth / 2);
         int cardTop = centerY - (cardHeight / 2);
+        String queenRank = this.getQueenRankBase();
 
         if (this.stage == Stage.RULER_GOVERNANCE) {
             int contentLeft = cardLeft + 16;
@@ -207,14 +224,14 @@ public class QueenDialogueScreen extends Screen {
              .build());
 
             this.addRenderableWidget(Button.builder(
-                    Component.literal("👑 Renombrar Reina").withStyle(ChatFormatting.YELLOW),
+                    Component.literal("👑 Renombrar " + queenRank).withStyle(ChatFormatting.YELLOW),
                     btn -> {
                         if (this.minecraft != null) {
                             this.minecraft.setScreenAndShow(new RenameKoboldScreen(this.queenEntityId, this.queenTitle, false));
                         }
                     }
             ).bounds(contentLeft + halfBtnWidth + 6, row5Y, halfBtnWidth, 20)
-             .tooltip(Tooltip.create(Component.literal("Personaliza el nombre de la Reina gobernada")))
+             .tooltip(Tooltip.create(Component.literal("Personaliza el nombre de la " + queenRank + " gobernada")))
              .build());
 
             // Fila 6: Directivas Militares (Creepers y Endermans)
@@ -271,7 +288,7 @@ public class QueenDialogueScreen extends Screen {
                         this.onClose();
                     }
             ).bounds(contentLeft, row1Y, halfBtnWidth, 20)
-             .tooltip(Tooltip.create(Component.literal("Ordena a toda la tribu (súbditas y Reina) que te acompañen")))
+             .tooltip(Tooltip.create(Component.literal("Ordena a toda la tribu (súbditas y " + queenRank + ") que te acompañen")))
              .build());
 
             this.addRenderableWidget(Button.builder(
@@ -341,7 +358,7 @@ public class QueenDialogueScreen extends Screen {
 
             // Opción 1: Matar / Ejecutar
             this.addRenderableWidget(Button.builder(
-                    Component.literal("🗡 Matar a la Reina (Ejecutar)").withStyle(ChatFormatting.RED, ChatFormatting.BOLD),
+                    Component.literal("🗡 Matar a la " + queenRank + " (Ejecutar)").withStyle(ChatFormatting.RED, ChatFormatting.BOLD),
                     btn -> {
                         ClientPacketDistributor.sendToServer(new QueenDialogueActionPayload(
                                 this.queenEntityId,
@@ -436,7 +453,7 @@ public class QueenDialogueScreen extends Screen {
                             this.onClose();
                         }
                 ).bounds(centerX - btnWidth / 2, startY, btnWidth, 20)
-                 .tooltip(Tooltip.create(Component.literal("Desafía a la Reina a un combate sagrado por el liderazgo")))
+                 .tooltip(Tooltip.create(Component.literal("Desafía a la " + queenRank + " a un combate sagrado por el liderazgo")))
                  .build());
 
                 // Opción B: Ruta Pacífica adaptada
@@ -562,13 +579,14 @@ public class QueenDialogueScreen extends Screen {
         guiGraphicsExtractor.fill(cardLeft + 16, cardTop + 36, cardRight - 16, cardTop + 37, 0x55D4AF37);
 
         // Título de la Reina
+        String queenRank = this.getQueenRankBase();
         String header;
         if (this.stage == Stage.RULER_GOVERNANCE) {
             header = "👑 " + this.queenTitle + " §7| §eTribu " + this.tribeName;
         } else if (this.stage == Stage.FOLLOW_SELECTION_SUBMENU) {
             header = "📢 Órdenes de Escolta §7| §e" + this.queenTitle;
         } else if (this.stage == Stage.DOWNED_JUDGMENT) {
-            header = "👑 Juicio a la Reina Vencida: " + this.queenTitle;
+            header = "👑 Juicio a la " + queenRank + " Vencida: " + this.queenTitle;
         } else {
             header = "👑 " + this.queenTitle;
         }
@@ -578,7 +596,7 @@ public class QueenDialogueScreen extends Screen {
         // Subtítulo / Pregunta de la Reina
         String prompt;
         if (this.stage == Stage.DOWNED_JUDGMENT) {
-            prompt = "La Reina yace a tu merced tras la batalla. ¿Cuál será su destino?";
+            prompt = "La " + queenRank + " yace a tu merced tras la batalla. ¿Cuál será su destino?";
         } else if (this.stage == Stage.FOLLOW_SELECTION_SUBMENU) {
             prompt = "¿Quiénes deben acompañarte en tu expedición?";
         } else if (this.stage == Stage.RULER_GOVERNANCE) {

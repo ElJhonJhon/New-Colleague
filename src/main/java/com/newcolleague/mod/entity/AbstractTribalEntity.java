@@ -25,6 +25,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
@@ -254,6 +255,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
    protected @Nullable String pendingPowerStruggleTribe = null;
    protected @Nullable Vec3 pendingPowerStruggleCenter = null;
    private int reincarnationTicksRemaining = 0;
+   private @Nullable String pendingReincarnatedQueenRank = null;
    private @Nullable String pendingReincarnatedQueenName = null;
    private @Nullable UUID reincarnationInitiatorPlayerUUID = null;
    private @Nullable AbstractTribalEntity forcedReprimandTarget = null;
@@ -2634,7 +2636,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                sp.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 0));
                sp.addEffect(new MobEffectInstance(MobEffects.SPEED, 400, 0));
                sp.sendSystemMessage(
-                  speaker.copy().append(Component.literal("§d¡La Reina te otorga la Bendición del Soberano de la Aldea por liderar esta gran obra!"))
+                  speaker.copy().append(Component.literal("§d¡La " + this.getQueenRankBase() + " te otorga la Bendición del Soberano de la Aldea por liderar esta gran obra!"))
                );
             }
          } else {
@@ -3610,7 +3612,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
       }
 
       player.sendSystemMessage(
-         Component.literal("⚔ ¡La Reina ha caído derrotada! Usa tu Báculo de Mando con ella para decidir su destino.")
+         Component.literal("⚔ ¡La " + this.getQueenRankBase() + " ha caído derrotada! Usa tu Báculo de Mando con ella para decidir su destino.")
             .withStyle(new ChatFormatting[]{ChatFormatting.GOLD, ChatFormatting.BOLD})
       );
    }
@@ -3659,7 +3661,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                .withStyle(new ChatFormatting[]{ChatFormatting.DARK_RED, ChatFormatting.ITALIC});
             player.sendSystemMessage(speaker.copy().append(msg));
             player.sendSystemMessage(
-               Component.literal("\ud83d\udde1 La Reina ha sido sentenciada a muerte. Un último golpe sellará su destino.")
+               Component.literal("\ud83d\udde1 La " + this.getQueenRankBase() + " ha sido sentenciada a muerte. Un último golpe sellará su destino.")
                   .withStyle(new ChatFormatting[]{ChatFormatting.RED, ChatFormatting.BOLD})
             );
             sl.sendParticles(ParticleTypes.SMOKE, this.getX(), this.getY() + 0.8, this.getZ(), 15, 0.3, 0.4, 0.3, 0.05);
@@ -4013,12 +4015,17 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
    }
 
    public void startQueenReincarnation(String soulName, String soulTribe, ServerPlayer player) {
+      this.startQueenReincarnation("Reina", soulName, soulTribe, player);
+   }
+
+   public void startQueenReincarnation(String soulRank, String soulName, String soulTribe, ServerPlayer player) {
       if (this.isSleeping()) {
          this.stopSleeping();
       }
 
       this.setReincarnating(true);
       this.reincarnationTicksRemaining = 200;
+      this.pendingReincarnatedQueenRank = (soulRank != null && !soulRank.isEmpty()) ? soulRank : "Reina";
       this.pendingReincarnatedQueenName = soulName;
       this.reincarnationInitiatorPlayerUUID = player.getUUID();
       this.setTribeName(soulTribe);
@@ -4039,6 +4046,24 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
       }
    }
 
+   private static int getTierLevelFromQueenRank(@Nullable String rank) {
+      if (rank == null) return 1;
+      return switch (rank) {
+         case "Emperatriz" -> 4;
+         case "Gran Reina" -> 3;
+         case "Reina" -> 2;
+         default -> 1;
+      };
+   }
+
+   private static boolean isDefaultQueenRankTitle(@Nullable String name) {
+      if (name == null || name.isEmpty()) return false;
+      return name.startsWith("Princesa")
+         || name.startsWith("Reina")
+         || name.startsWith("Gran Reina")
+         || name.startsWith("Emperatriz");
+   }
+
    public void finishQueenReincarnation() {
       this.setReincarnating(false);
       this.reincarnationTicksRemaining = 0;
@@ -4048,7 +4073,12 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
       this.setInPowerStruggle(false);
       this.setProfession(AbstractTribalEntity.KoboldProfession.NONE);
       this.setPersistenceRequired();
-      if (this.pendingReincarnatedQueenName != null && !this.pendingReincarnatedQueenName.isEmpty() && !this.pendingReincarnatedQueenName.startsWith("Reina")) {
+      int soulTier = getTierLevelFromQueenRank(this.pendingReincarnatedQueenRank);
+      int currentTier = (Integer)this.entityData.get(DATA_VILLAGE_TIER);
+      if (soulTier > currentTier) {
+         this.entityData.set(DATA_VILLAGE_TIER, soulTier);
+      }
+      if (this.pendingReincarnatedQueenName != null && !this.pendingReincarnatedQueenName.isEmpty() && !isDefaultQueenRankTitle(this.pendingReincarnatedQueenName)) {
          this.setCustomGivenName(this.pendingReincarnatedQueenName);
       }
 
@@ -4068,11 +4098,13 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
       if (this.reincarnationInitiatorPlayerUUID != null) {
          Player player = this.level().getPlayerByUUID(this.reincarnationInitiatorPlayerUUID);
          if (player != null) {
+            String givenName = this.getCustomGivenName();
+            String rebornLabel = this.getQueenRankBase() + (givenName.isEmpty() ? "" : " " + givenName);
             player.sendSystemMessage(
                Component.literal("\ud83d\udc51 ¡La reencarnación ha concluido! ")
                   .withStyle(new ChatFormatting[]{ChatFormatting.GOLD, ChatFormatting.BOLD})
                   .append(
-                     Component.literal("La reina " + this.getQueenTitle() + " ha renacido para gobernar la tribu " + this.getTribeName() + ".")
+                     Component.literal("La " + rebornLabel + " ha renacido para gobernar la tribu " + this.getTribeName() + ".")
                         .withStyle(ChatFormatting.YELLOW)
                   )
             );
@@ -4608,6 +4640,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             boolean isSecondaryTribe = !primaryTribe.isEmpty() && !primaryTribe.equals(this.getTribeName());
             if (isSecondaryTribe) {
                String oldTribe = this.getTribeName();
+               String oldQueenRankLower = this.getQueenRankBase().toLowerCase(Locale.ROOT);
                this.setQueen(false);
                this.setSurvivorQueen(false);
                this.setProfession(AbstractTribalEntity.KoboldProfession.SORCERESS);
@@ -4639,7 +4672,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                            + oldTribe
                            + " ha sido anexada a tu tribu "
                            + primaryTribe
-                           + ". La antigua reina ahora te sirve como Hechicera."
+                           + ". La antigua " + oldQueenRankLower + " ahora te sirve como Hechicera."
                      )
                      .withStyle(new ChatFormatting[]{ChatFormatting.GREEN, ChatFormatting.BOLD})
                );
@@ -4707,6 +4740,15 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          case 4 -> "Emperatriz";
          default -> "Princesa";
       };
+   }
+
+   public String getTribeQueenRankBase() {
+      AbstractTribalEntity queen = this.isAnyQueen() ? this : this.getTribeQueen();
+      return queen != null ? queen.getQueenRankBase() : this.getQueenRankBase();
+   }
+
+   public String getTribeQueenRankLower() {
+      return this.getTribeQueenRankBase().toLowerCase(Locale.ROOT);
    }
 
    public String getQueenTitle() {
@@ -5818,11 +5860,12 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          if (killerPlayer != null) {
             String primaryTribe = getPlayerPrimaryTribe(killerPlayer);
             String oldTribe = this.getTribeName();
-            String queenName = this.getCustomGivenName().isEmpty() ? this.getQueenTitle() : this.getCustomGivenName();
-            QueenSoulTracker.spawnSoul(killerPlayer, queenName, oldTribe, this.position().add(0.0, 1.0, 0.0));
+            String queenRank = this.getQueenRankBase();
+            String queenName = this.getCustomGivenName();
+            QueenSoulTracker.spawnSoul(killerPlayer, queenRank, queenName, oldTribe, this.position().add(0.0, 1.0, 0.0));
             annexTribeToPlayer(level, killerPlayer, oldTribe, primaryTribe, this);
             killerPlayer.sendSystemMessage(
-               Component.literal("⚔ Has ejecutado a la Reina de " + oldTribe + ". Toda su tribu ha sido anexada a tu tribu " + primaryTribe + ".")
+               Component.literal("⚔ Has ejecutado a la " + queenRank + " de " + oldTribe + ". Toda su tribu ha sido anexada a tu tribu " + primaryTribe + ".")
                   .withStyle(new ChatFormatting[]{ChatFormatting.GOLD, ChatFormatting.BOLD})
             );
          }
@@ -5864,10 +5907,11 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             if (this.isOwned()) {
                UUID ownerUUID = this.getOwnerUUID();
                Player ownerPlayer = ownerUUID != null ? level.getPlayerByUUID(ownerUUID) : null;
-               String queenName = this.getCustomGivenName().isEmpty() ? this.getQueenTitle() : this.getCustomGivenName();
+               String queenRank = this.getQueenRankBase();
+               String queenName = this.getCustomGivenName();
                String tribeName = this.getTribeName();
                if (ownerPlayer != null && ownerPlayer.isAlive()) {
-                  QueenSoulTracker.spawnSoul(ownerPlayer, queenName, tribeName, this.position().add(0.0, 1.0, 0.0));
+                  QueenSoulTracker.spawnSoul(ownerPlayer, queenRank, queenName, tribeName, this.position().add(0.0, 1.0, 0.0));
                }
 
                LivingEntity killer;
@@ -10407,7 +10451,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             if (!this.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {
                if (this.isMarkedForExecution()) {
                   serverPlayer.sendSystemMessage(
-                     Component.literal("§cLa Reina ya ha sido sentenciada a muerte. Asesta el golpe de gracia para concluir.").withStyle(ChatFormatting.RED)
+                     Component.literal("§cLa " + this.getQueenRankBase() + " ya ha sido sentenciada a muerte. Asesta el golpe de gracia para concluir.").withStyle(ChatFormatting.RED)
                   );
                } else {
                   PacketDistributor.sendToPlayer(
@@ -10422,7 +10466,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          } else {
             if (!this.level().isClientSide()) {
                player.sendSystemMessage(
-                  Component.literal("§eLa Reina está inmóvil e indefensa. Usa el Báculo de Mando con ella para decidir su destino.")
+                  Component.literal("§eLa " + this.getQueenRankBase() + " está inmóvil e indefensa. Usa el Báculo de Mando con ella para decidir su destino.")
                      .withStyle(ChatFormatting.YELLOW)
                );
             }
@@ -11025,7 +11069,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
 
                               String name = this.getCustomGivenName().isEmpty() ? "Esta súbdita" : this.getCustomGivenName();
                               serverPlayer.sendSystemMessage(
-                                 Component.literal("§a" + name + " ahora es §eExploradora§a de la tribu. Rastreará territorio y reportará a la Reina.")
+                                 Component.literal("§a" + name + " ahora es §eExploradora§a de la tribu. Rastreará territorio y reportará a la " + this.getTribeQueenRankBase() + ".")
                               );
                            }
 
@@ -11253,7 +11297,8 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                return InteractionResult.SUCCESS;
             } else if (BaculoItem.hasQueenSoul(staff)) {
                if (!this.level().isClientSide()) {
-                  BaculoEventHandler.sendFloatingMessage(player, Component.literal("§cEl Báculo contiene el alma de una Reina"));
+                  String soulRank = BaculoItem.getQueenSoulRank(staff);
+                  BaculoEventHandler.sendFloatingMessage(player, Component.literal("§cEl Báculo contiene el alma de una " + soulRank));
                }
 
                return InteractionResult.SUCCESS;
@@ -11831,7 +11876,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
 
          player.sendSystemMessage(Component.literal("§6========================================"));
          player.sendSystemMessage(Component.literal("§e\ud83d\udcdc CENSO Y ESTADO DE LA TRIBU: §f" + this.getTribeName()));
-         player.sendSystemMessage(Component.literal("§7Reina regente: §6" + this.getQueenTitle()));
+         player.sendSystemMessage(Component.literal("§7" + this.getQueenRankBase() + " regente: §6" + this.getQueenTitle()));
          player.sendSystemMessage(Component.literal("§7Rango de la aldea: §b" + this.getVillageTier().getIcon() + " " + this.getVillageTier().getDisplayName()));
          player.sendSystemMessage(
             Component.literal(
@@ -11946,7 +11991,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          this.setTarget(player);
          MutableComponent speaker = Component.literal("<" + this.getQueenTitle() + "> ").withStyle(ChatFormatting.GOLD);
          MutableComponent challengeMsg = Component.literal(
-               "¡¿Te atreves a desafiar a la Reina en su propio territorio?! ¡Que los ancestros juzguen quién es digno de gobernar!"
+               "¡¿Te atreves a desafiar a la " + this.getQueenRankBase() + " en su propio territorio?! ¡Que los ancestros juzguen quién es digno de gobernar!"
             )
             .withStyle(new ChatFormatting[]{ChatFormatting.RED, ChatFormatting.BOLD});
          player.sendSystemMessage(speaker.copy().append(challengeMsg));
@@ -13099,6 +13144,9 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
 
       output.putBoolean("IsReincarnating", this.isReincarnating());
       output.putInt("ReincarnationTicks", this.reincarnationTicksRemaining);
+      if (this.pendingReincarnatedQueenRank != null) {
+         output.putString("PendingReincarnatedQueenRank", this.pendingReincarnatedQueenRank);
+      }
       if (this.pendingReincarnatedQueenName != null) {
          output.putString("PendingReincarnatedQueenName", this.pendingReincarnatedQueenName);
       }
@@ -13401,6 +13449,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
 
       this.setReincarnating(input.getBooleanOr("IsReincarnating", false));
       this.reincarnationTicksRemaining = input.getIntOr("ReincarnationTicks", 0);
+      this.pendingReincarnatedQueenRank = input.getStringOr("PendingReincarnatedQueenRank", "");
       this.pendingReincarnatedQueenName = input.getStringOr("PendingReincarnatedQueenName", "");
       String initStr = input.getStringOr("ReincarnationInitiatorUUID", "");
       if (!initStr.isEmpty()) {

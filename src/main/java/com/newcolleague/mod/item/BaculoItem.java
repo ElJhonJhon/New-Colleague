@@ -85,6 +85,35 @@ public class BaculoItem extends Item implements GeoItem {
         return false;
     }
 
+    public static String getQueenSoulRank(ItemStack stack) {
+        if (stack.isEmpty()) return "Reina";
+        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+        if (customData != null) {
+            CompoundTag tag = customData.copyTag();
+            String rank = tag.getString("QueenSoulRank").orElse("");
+            if (!rank.isEmpty()) {
+                return rank;
+            }
+            String legacyName = tag.getString("QueenSoulName").orElse("");
+            if (legacyName.startsWith("Gran Reina")) return "Gran Reina";
+            if (legacyName.startsWith("Emperatriz")) return "Emperatriz";
+            if (legacyName.startsWith("Princesa")) return "Princesa";
+        }
+        return "Reina";
+    }
+
+    public static String formatQueenSoulTitle(String queenRank, String queenName) {
+        String rank = (queenRank != null && !queenRank.isEmpty()) ? queenRank : "Reina";
+        String name = queenName != null ? queenName.trim() : "";
+        if (name.isEmpty()) {
+            return rank;
+        }
+        if (name.equals(rank) || name.startsWith(rank + " (") || name.startsWith(rank + " ")) {
+            return name;
+        }
+        return rank + " " + name;
+    }
+
     public static String getQueenSoulName(ItemStack stack) {
         if (stack.isEmpty()) return "";
         CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
@@ -105,19 +134,25 @@ public class BaculoItem extends Item implements GeoItem {
         return "";
     }
 
-    public static void setStaffQueenSoul(ItemStack stack, String queenName, String tribeName) {
+    public static void setStaffQueenSoul(ItemStack stack, String queenRank, String queenName, String tribeName) {
         if (stack.isEmpty()) return;
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
             tag.putBoolean("HasQueenSoul", true);
+            tag.putString("QueenSoulRank", (queenRank != null && !queenRank.isEmpty()) ? queenRank : "Reina");
             tag.putString("QueenSoulName", queenName != null ? queenName : "");
             tag.putString("QueenSoulTribe", tribeName != null ? tribeName : "");
         });
+    }
+
+    public static void setStaffQueenSoul(ItemStack stack, String queenName, String tribeName) {
+        setStaffQueenSoul(stack, "Reina", queenName, tribeName);
     }
 
     public static void clearStaffQueenSoul(ItemStack stack) {
         if (stack.isEmpty()) return;
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
             tag.putBoolean("HasQueenSoul", false);
+            tag.putString("QueenSoulRank", "");
             tag.putString("QueenSoulName", "");
             tag.putString("QueenSoulTribe", "");
         });
@@ -299,9 +334,11 @@ public class BaculoItem extends Item implements GeoItem {
         }
 
         if (hasQueenSoul(stack)) {
+            String qRank = getQueenSoulRank(stack);
             String qName = getQueenSoulName(stack);
             String tName = getQueenSoulTribe(stack);
-            tooltipOutput.accept(Component.literal("👻 Alma contenida: Reina " + qName + " (" + tName + ")")
+            String soulDisplay = formatQueenSoulTitle(qRank, qName);
+            tooltipOutput.accept(Component.literal("👻 Alma contenida: " + soulDisplay + " (" + tName + ")")
                     .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
             tooltipOutput.accept(Component.literal("  [Clic izquierdo en una Kobold de la tribu para reencarnar]")
                     .withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.ITALIC));
