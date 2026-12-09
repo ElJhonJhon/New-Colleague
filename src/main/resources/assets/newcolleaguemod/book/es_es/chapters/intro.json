@@ -77,9 +77,9 @@
           "x": 16,
           "y": 64,
           "ingredients": [
+            "minecraft:gold_ingot",
             "minecraft:book",
-            "minecraft:feather",
-            "",
+            "minecraft:ender_pearl",
             "",
             "",
             "",
