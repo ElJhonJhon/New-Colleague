@@ -1,0 +1,46 @@
+{
+  "id": "prof_princesa",
+  "title": "Princess",
+  "subtitle": "Hierarchy & governance",
+  "category": "profesiones",
+  "unlockId": "queen_diplomacy",
+  "lockedHint": "Find and speak with a tribe's Princess or Queen.",
+  "accentColor": "#D4AF37",
+  "pages": [
+    {
+      "heading": "Princess / Queen",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_queen_duel.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Born leader of the settlement. Coordinates projects, assigns professions, keeps order, and negotiates with the player."
+        }
+      ]
+    },
+    {
+      "heading": "Ranks & Benefits",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Role change: never takes tools or lesser trades.\n\nVillage Ranks:\nPrincess → Queen → Great Queen → Empress by prosperity.\n\nBenefits: unlocks duels, pacifist treaties, 3D building, and tributes."
+        }
+      ]
+    }
+  ]
+}

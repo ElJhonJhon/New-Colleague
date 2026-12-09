@@ -1,0 +1,42 @@
+{
+  "id": "prof_granjera",
+  "title": "Farmer",
+  "subtitle": "Crops & prosperity",
+  "category": "profesiones",
+  "unlockId": "professions",
+  "lockedHint": "Approach or interact with a Kobold.",
+  "accentColor": "#72C44B",
+  "pages": [
+    {
+      "heading": "Farmer",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Peaceful agricultural backbone of the clan.\n\nBehavior:\nTills soil, plants wheat and carrots, harvests crops, and stores surpluses in communal chests."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:iron_hoe",
+          "x": 4,
+          "y": 132,
+          "label": "Tillage"
+        }
+      ]
+    },
+    {
+      "heading": "Tiers & Changes",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Role change: the Queen balances farmer count when food reserves dip (<12).\n\nTiers & Benefits:\nHigher tiers boost survivability and steadily raise village prosperity."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "id": "baculo_utilidades",
+  "title": "Utilidades",
+  "subtitle": "Combate, defensa y mando",
+  "category": "baculo",
+  "unlockId": "baculo",
+  "lockedHint": "Fabrica u obtén un Báculo para descubrir todas sus utilidades.",
+  "accentColor": "#4AA8D8",
+  "pages": [
+    {
+      "heading": "Ataque y Defensa",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "• Canalización: mantén el clic derecho para invocar auras de regeneración y defensa sobre ti, tus súbditas y bestias aliadas.\n\n• Magia ofensiva: lanza bolas de fuego tácticas.\n\n• Escudo: si llevas escudo en la otra mano, este tiene prioridad."
+        }
+      ]
+    },
+    {
+      "heading": "Gobierno Tribal",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "• Reclamar y dirigir: asigna posturas (WORK, FOLLOW, GUARD) y fija posiciones de defensa.\n\n• Gestión de aldea: interactúa con la Reina o súbditas leales.\n\n• Bestias: úsalo sobre jefes aturdidos para someterlos."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "prof_alquimista",
+  "title": "Alquimista",
+  "subtitle": "Raciones y medicina",
+  "category": "profesiones",
+  "unlockId": "professions",
+  "lockedHint": "Acércate o interactúa con una Kobold.",
+  "accentColor": "#C46CE0",
+  "pages": [
+    {
+      "heading": "Alquimista",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Especialista en cocina de élite y suministros médicos.\n\nFuncionamiento:\nTransforma oro y cultivos en Zanahorias y Manzanas Doradas para guardarlas en el cofre médico."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:golden_apple",
+          "x": 4,
+          "y": 132,
+          "label": "Ración médica"
+        }
+      ]
+    },
+    {
+      "heading": "Tiers y Cambios",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Cambio: asignada por la Reina cuando la tribu cuenta con oro y cultivos.\n\nTiers y Beneficios:\nSube de Tier 1 a 4 ganando resistencia y acelerando el abastecimiento médico en duelos e invasiones."
+        }
+      ]
+    }
+  ]
+}

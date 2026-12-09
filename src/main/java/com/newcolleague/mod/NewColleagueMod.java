@@ -31,6 +31,7 @@ public class NewColleagueMod {
         ModSounds.SOUND_EVENTS.register(modEventBus);
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
         com.newcolleague.mod.menu.ModMenus.MENUS.register(modEventBus);
+        com.newcolleague.mod.book.ModAttachments.ATTACHMENT_TYPES.register(modEventBus);
 
         // Registro de paquetes de red
         modEventBus.addListener(com.newcolleague.mod.network.ModPayloads::register);

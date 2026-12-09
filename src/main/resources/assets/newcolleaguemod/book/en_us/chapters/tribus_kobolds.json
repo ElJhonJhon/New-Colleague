@@ -1,0 +1,162 @@
+{
+  "id": "tribus_kobolds",
+  "title": "Kobolds",
+  "subtitle": "Race, variants & biomes",
+  "category": "tribus",
+  "unlockId": "tribus_kobolds",
+  "lockedHint": "Approach or interact with a Kobold in any biome.",
+  "coverImage": "newcolleaguemod:textures/gui/book/covers/cover_tribes.png",
+  "accentColor": "#6FA843",
+  "pages": [
+    {
+      "heading": "The Kobold Clans",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_welcome.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Resourceful and loyal, they form living villages under a Queen, building block by block with real materials."
+        }
+      ]
+    },
+    {
+      "heading": "Behavior",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "• Real economy: they log, replant, farm, and mine with escorts.\n\n• Diplomacy: earn trust with offerings or defeat the Queen in a duel.\n\nSee [[Tribal Professions|profesiones_hub:0]]."
+        }
+      ]
+    },
+    {
+      "heading": "Variant: Plains",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_tribe_plains.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Color: emerald green.\nBiomes: Plains and meadows.\nKnown for steady farming and balanced camps."
+        }
+      ]
+    },
+    {
+      "heading": "Variant: Savanna",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_tribe_savanna.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Color: warm ochre orange.\nBiomes: Savannas and acacias.\nSkilled open-field hunters and perimeter watch."
+        }
+      ]
+    },
+    {
+      "heading": "Variant: Birch",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_tribe_birch.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Color: silver gray.\nBiomes: Birch forests.\nCareful with sustainable forestry and bright settlements."
+        }
+      ]
+    },
+    {
+      "heading": "Variant: Cherry",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_tribe_cherry.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Color: blossom pink.\nBiomes: Cherry groves.\nTerrace high slopes and favor alchemists and sorceresses."
+        }
+      ]
+    },
+    {
+      "heading": "Variant: Taiga",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_tribe_taiga.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Color: warm brown.\nBiomes: Spruce taigas.\nHardened against cold with resilient guards and miners."
+        }
+      ]
+    }
+  ]
+}

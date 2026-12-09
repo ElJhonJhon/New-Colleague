@@ -1,0 +1,42 @@
+{
+  "id": "prof_cazadora",
+  "title": "Hunter",
+  "subtitle": "Food & herding",
+  "category": "profesiones",
+  "unlockId": "professions",
+  "lockedHint": "Approach or interact with a Kobold.",
+  "accentColor": "#D98A3A",
+  "pages": [
+    {
+      "heading": "Hunter",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Responsible for meat supplies.\n\nBehavior:\nHunts surplus adult wildlife; if 2 or fewer animals remain nearby, protects and breeds them with crops."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:cooked_beef",
+          "x": 4,
+          "y": 132,
+          "label": "Tribal supply"
+        }
+      ]
+    },
+    {
+      "heading": "Tiers & Changes",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Role change: can be promoted to Guard or Vigilant during raids.\n\nTiers & Benefits:\nTiers 2–4 grant higher resilience, stronger weapons, and greater prosperity."
+        }
+      ]
+    }
+  ]
+}

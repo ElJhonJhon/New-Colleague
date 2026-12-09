@@ -1,0 +1,42 @@
+{
+  "id": "prof_exploradora",
+  "title": "Scout",
+  "subtitle": "Stealth & mapping",
+  "category": "profesiones",
+  "unlockId": "professions",
+  "lockedHint": "Approach or interact with a Kobold.",
+  "accentColor": "#58B884",
+  "pages": [
+    {
+      "heading": "Scout",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Eyes and ears beyond camp.\n\nBehavior:\nSpirals outward up to 256 blocks, sneaks past threats, and reports POIs to the Queen at dusk."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:filled_map",
+          "x": 4,
+          "y": 132,
+          "label": "Points of interest"
+        }
+      ]
+    },
+    {
+      "heading": "Tiers & Changes",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Role change: reassigned depending on the clan's expansion needs.\n\nTiers & Benefits:\nHigher tiers survive long expeditions better while charting forests, quarries, and rival clans."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "id": "baculo",
+  "title": "Command Staff",
+  "subtitle": "Crafting, uses & tiers",
+  "category": "main_index",
+  "unlockId": "intro",
+  "lockedHint": "",
+  "coverImage": "newcolleaguemod:textures/gui/book/covers/cover_society.png",
+  "accentColor": "#4AA8D8",
+  "pages": [
+    {
+      "heading": "The Command Staff",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_baculo.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "An ancient scepter channeling authority and magic. Every tribe immediately recognizes the power radiating from it."
+        }
+      ]
+    },
+    {
+      "heading": "Staff Index",
+      "elements": [
+        {
+          "type": "index",
+          "category": "baculo",
+          "showSubtitles": true,
+          "x": 2,
+          "y": 22,
+          "width": 124
+        }
+      ]
+    }
+  ]
+}

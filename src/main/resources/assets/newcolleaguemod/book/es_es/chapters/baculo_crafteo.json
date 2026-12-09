@@ -1,0 +1,60 @@
+{
+  "id": "baculo_crafteo",
+  "title": "Crafteo",
+  "subtitle": "Forja del cetro antiguo",
+  "category": "baculo",
+  "unlockId": "intro",
+  "lockedHint": "",
+  "accentColor": "#4AA8D8",
+  "pages": [
+    {
+      "heading": "Esencia del Báculo",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "El báculo combina piedra humilde, oro ceremonial, lapislázuli y una perla de ender.\n\nSu resonancia arcana es reconocida por todas las tribus como símbolo legítimo de mando."
+        },
+        {
+          "type": "item",
+          "item": "newcolleaguemod:baculo",
+          "x": 4,
+          "y": 132,
+          "label": "Báculo de Mando"
+        }
+      ]
+    },
+    {
+      "heading": "Receta de Crafteo",
+      "elements": [
+        {
+          "type": "recipe",
+          "x": 16,
+          "y": 28,
+          "ingredients": [
+            "",
+            "minecraft:gold_ingot",
+            "minecraft:cobblestone",
+            "minecraft:ender_pearl",
+            "minecraft:stick",
+            "minecraft:gold_ingot",
+            "minecraft:gold_ingot",
+            "minecraft:lapis_lazuli",
+            ""
+          ],
+          "result": "newcolleaguemod:baculo",
+          "caption": "Nivel 1 (Adoquín)"
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 106,
+          "width": 128,
+          "text": "Una vez forjado, se desbloquearán sus [[Utilidades|baculo_utilidades:0]] y secretos de [[Poder|baculo_poder:0]]."
+        }
+      ]
+    }
+  ]
+}

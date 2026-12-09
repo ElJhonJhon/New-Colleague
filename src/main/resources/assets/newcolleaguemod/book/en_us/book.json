@@ -1,0 +1,29 @@
+{
+  "title": "Codex of Tribes",
+  "subtitle": "Staff, Beasts & Tribes",
+  "chapters": [
+    "intro",
+    "baculo",
+    "baculo_crafteo",
+    "baculo_utilidades",
+    "baculo_poder",
+    "bestias",
+    "beast_spike",
+    "beast_unknown",
+    "tribus",
+    "tribus_kobolds",
+    "race_unknown",
+    "profesiones_hub",
+    "prof_princesa",
+    "prof_alquimista",
+    "prof_carpintera",
+    "prof_cazadora",
+    "prof_constructora",
+    "prof_exploradora",
+    "prof_granjera",
+    "prof_guardiana",
+    "prof_hechicera",
+    "prof_minera",
+    "prof_vigilante"
+  ]
+}

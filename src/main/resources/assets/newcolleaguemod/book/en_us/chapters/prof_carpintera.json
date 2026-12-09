@@ -1,0 +1,42 @@
+{
+  "id": "prof_carpintera",
+  "title": "Carpenter",
+  "subtitle": "Timber & tools",
+  "category": "profesiones",
+  "unlockId": "professions",
+  "lockedHint": "Approach or interact with a Kobold.",
+  "accentColor": "#A8743E",
+  "pages": [
+    {
+      "heading": "Carpenter",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Master of timber and forestry.\n\nBehavior:\nFells logs, crafts planks, sticks, and wooden parts, and replants saplings to keep forests thriving."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:oak_planks",
+          "x": 4,
+          "y": 132,
+          "label": "Processed timber"
+        }
+      ]
+    },
+    {
+      "heading": "Tiers & Changes",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Role change: reassigned by the Queen when communal lumber runs low.\n\nTiers & Benefits:\nHigher tiers grant extra toughness and keep building and tool crafting flowing."
+        }
+      ]
+    }
+  ]
+}

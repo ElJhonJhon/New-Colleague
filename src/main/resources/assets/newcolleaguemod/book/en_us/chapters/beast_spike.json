@@ -1,0 +1,78 @@
+{
+  "id": "beast_spike",
+  "title": "Spike",
+  "subtitle": "Colossus of Thorns",
+  "category": "bestias",
+  "unlockId": "beast_spike",
+  "lockedHint": "Discover a surface Spike cave or spot the beast nearby.",
+  "coverImage": "newcolleaguemod:textures/gui/book/covers/cover_bestiary.png",
+  "accentColor": "#B83B3B",
+  "pages": [
+    {
+      "heading": "Legend of Spike",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_spike_beast.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Kobold tales speak in hushed tones of a towering beast clad in living spines, feared and deeply respected by every tribe."
+        }
+      ]
+    },
+    {
+      "heading": "Habitat & Lair",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Spike dwells in surface caves near Kobold settlements.\n\nLore tells that Spike itself carved out its own cavern, hunting nearby by day and retreating inside to sleep at night."
+        }
+      ]
+    },
+    {
+      "heading": "Behavior",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Abilities:\n• Dorsal spines reflect melee damage.\n• Double lunge combo.\n• High-speed charge (stuns if it crashes into solid walls).\n• Telluric slam summoning earth spike rings."
+        }
+      ]
+    },
+    {
+      "heading": "Taming & Bond",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Wear it down until stunned, then channel a high-tier [[Staff|baculo_poder:0]].\n\nOnce tamed, you can ride it, heal it with sweet or glow berries, and ascend your Staff to Diamond."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:sweet_berries",
+          "x": 4,
+          "y": 134,
+          "label": "Healing treat"
+        }
+      ]
+    }
+  ]
+}

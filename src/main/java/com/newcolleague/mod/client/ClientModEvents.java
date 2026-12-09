@@ -3,8 +3,11 @@ package com.newcolleague.mod.client;
 import com.geckolib.animatable.client.GeoRenderProvider;
 import com.geckolib.renderer.GeoItemRenderer;
 import com.newcolleague.mod.NewColleagueMod;
+import com.newcolleague.mod.client.book.LoreBookScreen;
 import com.newcolleague.mod.entity.ModEntities;
 import com.newcolleague.mod.item.BaculoItem;
+import com.newcolleague.mod.item.GuideBookItem;
+import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -17,6 +20,12 @@ public class ClientModEvents {
 
     static {
         ClientPayloadHandlers.registerClientHandlers();
+        GuideBookItem.clientOpenBookAction = () -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level != null) {
+                mc.setScreenAndShow(new LoreBookScreen());
+            }
+        };
         BaculoItem.clientSpeedSupplier = BaculoClientHandler::getStaffAnimationSpeed;
         BaculoItem.geoRendererRegistration = consumer -> consumer.accept(new GeoRenderProvider() {
             private BaculoRenderer renderer;

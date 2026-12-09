@@ -1,0 +1,42 @@
+{
+  "id": "prof_constructora",
+  "title": "Builder",
+  "subtitle": "Projects & architecture",
+  "category": "profesiones",
+  "unlockId": "professions",
+  "lockedHint": "Approach or interact with a Kobold.",
+  "accentColor": "#D4AF37",
+  "pages": [
+    {
+      "heading": "Builder",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Physical architect of the tribe.\n\nBehavior:\nLevels terrain, gathers materials from chests or nature, crafts pieces, and builds layer by layer."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:iron_pickaxe",
+          "x": 4,
+          "y": 132,
+          "label": "Public works"
+        }
+      ]
+    },
+    {
+      "heading": "Tiers & Changes",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Role change: civilian builders stay loyal and focused on construction.\n\nTiers & Benefits:\nHigher tiers resist damage better and erect watchtowers and storehouses reliably."
+        }
+      ]
+    }
+  ]
+}

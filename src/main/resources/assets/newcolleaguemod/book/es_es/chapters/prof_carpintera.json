@@ -1,0 +1,42 @@
+{
+  "id": "prof_carpintera",
+  "title": "Carpintera",
+  "subtitle": "Madera y herramientas",
+  "category": "profesiones",
+  "unlockId": "professions",
+  "lockedHint": "Acércate o interactúa con una Kobold.",
+  "accentColor": "#A8743E",
+  "pages": [
+    {
+      "heading": "Carpintera",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Maestra de la madera y silvicultura.\n\nFuncionamiento:\nTala troncos, procesa tablones, palos y piezas de madera, y replanta brotes para mantener el bosque vivo."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:oak_planks",
+          "x": 4,
+          "y": 132,
+          "label": "Madera tratada"
+        }
+      ]
+    },
+    {
+      "heading": "Tiers y Cambios",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Cambio: reasignable por la Reina o cuando escasea madera comunal.\n\nTiers y Beneficios:\nAl subir de Tier mejora su durabilidad y sostiene la economía de construcción y herramientas de todo el clan."
+        }
+      ]
+    }
+  ]
+}

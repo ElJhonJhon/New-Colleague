@@ -1,0 +1,11 @@
+{
+  "id": "beast_unknown",
+  "title": "Undiscovered Beast",
+  "subtitle": "Rumors of future eras",
+  "category": "bestias",
+  "unlockId": "beast_unknown",
+  "lockedHint": "More colossal beasts will arrive in future updates.",
+  "futurePlaceholder": true,
+  "accentColor": "#5C4D4D",
+  "pages": []
+}

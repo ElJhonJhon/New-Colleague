@@ -1,0 +1,96 @@
+{
+  "id": "intro",
+  "title": "Introducción",
+  "subtitle": "El Mundo de las Tribus",
+  "category": "general",
+  "unlockId": "intro",
+  "lockedHint": "",
+  "accentColor": "#C89B3C",
+  "pages": [
+    {
+      "heading": "Códice de Tribus",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_welcome.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Más allá de las aldeas comunes habitan tribus organizadas y bestias colosales que respetan el poder antiguo."
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 128,
+          "width": 128,
+          "text": "Explora el índice para estudiar el Báculo, las Bestias y las Tribus."
+        }
+      ]
+    },
+    {
+      "heading": "Índice",
+      "elements": [
+        {
+          "type": "index",
+          "category": "main_index",
+          "showSubtitles": true,
+          "x": 2,
+          "y": 20,
+          "width": 124
+        }
+      ]
+    },
+    {
+      "heading": "Cómo Investigar",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Modo Progresivo:\nLas entradas ocultas se revelan al acercarte a criaturas, tribus o forjar reliquias.\n\n• Forja el [[Báculo|baculo_crafteo:0]] para despertar su guía.\n• Explora el mundo para descubrir [[Tribus|tribus:0]] y [[Bestias|bestias:0]]."
+        }
+      ]
+    },
+    {
+      "heading": "Fabricar otro Códice",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Si extravías tu ejemplar inicial, puedes encuadernar uno nuevo en cualquier mesa:"
+        },
+        {
+          "type": "recipe",
+          "x": 16,
+          "y": 64,
+          "ingredients": [
+            "minecraft:book",
+            "minecraft:feather",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "result": "newcolleaguemod:las_otras_razas_libro",
+          "caption": "Códice de Tribus"
+        }
+      ]
+    }
+  ]
+}

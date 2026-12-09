@@ -1,0 +1,11 @@
+{
+  "id": "beast_unknown",
+  "title": "Bestia aún no encontrada",
+  "subtitle": "Rumores de futuras eras",
+  "category": "bestias",
+  "unlockId": "beast_unknown",
+  "lockedHint": "Otras bestias colosales llegarán en futuras actualizaciones.",
+  "futurePlaceholder": true,
+  "accentColor": "#5C4D4D",
+  "pages": []
+}

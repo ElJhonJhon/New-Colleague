@@ -1,0 +1,48 @@
+{
+  "id": "profesiones_hub",
+  "title": "Profesiones tribales",
+  "subtitle": "Oficios, cambios y tiers",
+  "category": "tribus",
+  "unlockId": "professions",
+  "lockedHint": "Acércate o interactúa con cualquier Kobold para estudiar los oficios.",
+  "coverImage": "newcolleaguemod:textures/gui/book/covers/cover_society.png",
+  "accentColor": "#C48A32",
+  "pages": [
+    {
+      "heading": "Oficios y Tiers",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_professions.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Cambios: la Reina reasigna oficios según las necesidades de la aldea.\n\nTiers: progresan de Tier 1 a Tier 4 (250 / 1500 / 4000 XP) ganando resistencia y mejor equipo."
+        }
+      ]
+    },
+    {
+      "heading": "Lista de Profesiones",
+      "elements": [
+        {
+          "type": "index",
+          "category": "profesiones",
+          "showSubtitles": false,
+          "x": 2,
+          "y": 18,
+          "width": 124
+        }
+      ]
+    }
+  ]
+}

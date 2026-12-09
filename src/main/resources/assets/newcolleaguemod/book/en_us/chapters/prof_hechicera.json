@@ -1,0 +1,42 @@
+{
+  "id": "prof_hechicera",
+  "title": "Sorceress",
+  "subtitle": "Arcane arts",
+  "category": "profesiones",
+  "unlockId": "professions",
+  "lockedHint": "Approach or interact with a Kobold.",
+  "accentColor": "#D65AE8",
+  "pages": [
+    {
+      "heading": "Sorceress",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Channeler of tribal magic.\n\nBehavior:\nProvides ranged arcane support, shielding allies during raids and night defenses."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:amethyst_shard",
+          "x": 4,
+          "y": 132,
+          "label": "Arcane focus"
+        }
+      ]
+    },
+    {
+      "heading": "Tiers & Changes",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Role change: specialized role emerging in thriving clans.\n\nTiers & Benefits:\nReaching Tiers 2–4 increases survivability and bolsters the settlement's magical defense."
+        }
+      ]
+    }
+  ]
+}

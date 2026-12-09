@@ -1,0 +1,42 @@
+{
+  "id": "prof_constructora",
+  "title": "Constructora",
+  "subtitle": "Obras y arquitectura",
+  "category": "profesiones",
+  "unlockId": "professions",
+  "lockedHint": "Acércate o interactúa con una Kobold.",
+  "accentColor": "#D4AF37",
+  "pages": [
+    {
+      "heading": "Constructora",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Arquitecta física de la tribu.\n\nFuncionamiento:\nNivela terrenos, busca materiales en cofres o la naturaleza, craftea piezas y edifica capa por capa."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:iron_pickaxe",
+          "x": 4,
+          "y": 132,
+          "label": "Obra pública"
+        }
+      ]
+    },
+    {
+      "heading": "Tiers y Cambios",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Cambio: las constructoras civiles son leales y permanecen enfocadas en su obra.\n\nTiers y Beneficios:\nAl subir de Tier resisten mejor el daño y pueden liderar obras complejas como torres y almacenes."
+        }
+      ]
+    }
+  ]
+}
