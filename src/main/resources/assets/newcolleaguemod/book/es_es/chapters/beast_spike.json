@@ -1,0 +1,78 @@
+{
+  "id": "beast_spike",
+  "title": "Spike",
+  "subtitle": "Coloso de las Espinas",
+  "category": "bestias",
+  "unlockId": "beast_spike",
+  "lockedHint": "Encuentra una cueva de Spike en la superficie o avista a la bestia.",
+  "coverImage": "newcolleaguemod:textures/gui/book/covers/cover_bestiary.png",
+  "accentColor": "#B83B3B",
+  "pages": [
+    {
+      "heading": "Leyenda de Spike",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_spike_beast.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Las crónicas kobold hablan en susurros de una bestia titánica cubierta de púas vivas cuya sola presencia infunde respeto y terror en las tribus."
+        }
+      ]
+    },
+    {
+      "heading": "Hábitat y Guarida",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Spike habita en cuevas en la superficie cercanas a asentamientos Kobold.\n\nSegún la leyenda, la propia Spike excavó y dio forma a su cueva. Sale de día a cazar presas próximas y regresa de noche a dormir."
+        }
+      ]
+    },
+    {
+      "heading": "Comportamiento",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Habilidades:\n• Espinas dorsales: reflejan daño cuerpo a cuerpo.\n• Combo doble con avance frontal.\n• Embestida: carrera veloz que la aturde si choca contra muros.\n• Ataque telúrico: anillos de espinas terrenales."
+        }
+      ]
+    },
+    {
+      "heading": "Cómo Domarla",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Para someterla debes derrotarla hasta dejarla aturdida y usar un [[Báculo|baculo_poder:0]] poderoso.\n\nAl domarla podrás montarla, curarla con bayas dulces o luminosas y ascender tu Báculo a Diamante."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:sweet_berries",
+          "x": 4,
+          "y": 134,
+          "label": "Alimento curativo"
+        }
+      ]
+    }
+  ]
+}

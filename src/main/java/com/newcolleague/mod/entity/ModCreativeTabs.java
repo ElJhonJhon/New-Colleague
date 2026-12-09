@@ -19,6 +19,7 @@ public class ModCreativeTabs {
                         output.accept(ModItems.KOBOLD_GIRL_SPAWN_EGG.get());
                         output.accept(ModItems.SPIKE_BEAST_SPAWN_EGG.get());
                         output.accept(ModItems.BACULO.get());
+                        output.accept(ModItems.LAS_OTRAS_RAZAS_LIBRO.get());
                     })
                     .build());
 }

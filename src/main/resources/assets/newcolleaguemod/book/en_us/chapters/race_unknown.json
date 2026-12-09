@@ -1,0 +1,11 @@
+{
+  "id": "race_unknown",
+  "title": "Undiscovered Race",
+  "subtitle": "New clans to come",
+  "category": "tribus",
+  "unlockId": "race_unknown",
+  "lockedHint": "New races and cultures will arrive in future updates.",
+  "futurePlaceholder": true,
+  "accentColor": "#5C4D4D",
+  "pages": []
+}

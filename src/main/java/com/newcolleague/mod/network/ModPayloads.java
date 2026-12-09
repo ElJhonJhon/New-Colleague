@@ -9,6 +9,7 @@ public class ModPayloads {
     // Handlers para paquetes que se procesan en el cliente (inicializados como no-op para servidores dedicados)
     public static IPayloadHandler<OpenQueenDialoguePayload> openQueenDialogueHandler = (payload, context) -> {};
     public static IPayloadHandler<OpenTribalBuildingPayload> openTribalBuildingHandler = (payload, context) -> {};
+    public static IPayloadHandler<SyncBookProgressionPayload> syncBookProgressionHandler = (payload, context) -> {};
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
@@ -51,6 +52,11 @@ public class ModPayloads {
                 SpikeAbilityPayload.TYPE,
                 SpikeAbilityPayload.STREAM_CODEC,
                 SpikeAbilityPayload::handle
+        );
+        registrar.playToClient(
+                SyncBookProgressionPayload.TYPE,
+                SyncBookProgressionPayload.STREAM_CODEC,
+                (payload, context) -> syncBookProgressionHandler.handle(payload, context)
         );
     }
 }

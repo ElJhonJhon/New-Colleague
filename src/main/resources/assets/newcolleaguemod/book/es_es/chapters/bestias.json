@@ -1,0 +1,48 @@
+{
+  "id": "bestias",
+  "title": "Bestias",
+  "subtitle": "Titanes y su dominio",
+  "category": "main_index",
+  "unlockId": "intro",
+  "lockedHint": "",
+  "coverImage": "newcolleaguemod:textures/gui/book/covers/cover_bestiary.png",
+  "accentColor": "#B83B3B",
+  "pages": [
+    {
+      "heading": "Bestias Salvajes",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_spike_beast.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Existen colosos indómitos que ningún lazo común puede someter. Se requiere un enorme poder del [[Báculo|baculo_poder:0]] y aturdirlos primero para domarlos."
+        }
+      ]
+    },
+    {
+      "heading": "Índice de Bestias",
+      "elements": [
+        {
+          "type": "index",
+          "category": "bestias",
+          "showSubtitles": true,
+          "x": 2,
+          "y": 22,
+          "width": 124
+        }
+      ]
+    }
+  ]
+}

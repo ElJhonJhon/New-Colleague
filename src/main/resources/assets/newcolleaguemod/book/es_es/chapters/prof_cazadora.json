@@ -1,0 +1,42 @@
+{
+  "id": "prof_cazadora",
+  "title": "Cazadora",
+  "subtitle": "Sustento y ganadería",
+  "category": "profesiones",
+  "unlockId": "professions",
+  "lockedHint": "Acércate o interactúa con una Kobold.",
+  "accentColor": "#D98A3A",
+  "pages": [
+    {
+      "heading": "Cazadora",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Encargada del suministro cárnico.\n\nFuncionamiento:\nCaza fauna adulta excedente; si quedan 2 o menos animales cercanos, los protege y reproduce con cultivos."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:cooked_beef",
+          "x": 4,
+          "y": 132,
+          "label": "Abasto tribal"
+        }
+      ]
+    },
+    {
+      "heading": "Tiers y Cambios",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Cambio: puede pasar a Guardia o Vigilante si la aldea sufre ataques.\n\nTiers y Beneficios:\nEn Tiers altos (2–4) obtiene mayor aguante, mejor armamento y aporta gran prosperidad."
+        }
+      ]
+    }
+  ]
+}

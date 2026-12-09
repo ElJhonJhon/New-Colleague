@@ -1,0 +1,48 @@
+{
+  "id": "profesiones_hub",
+  "title": "Tribal Professions",
+  "subtitle": "Roles, changes & tiers",
+  "category": "tribus",
+  "unlockId": "professions",
+  "lockedHint": "Approach or interact with any Kobold to study professions.",
+  "coverImage": "newcolleaguemod:textures/gui/book/covers/cover_society.png",
+  "accentColor": "#C48A32",
+  "pages": [
+    {
+      "heading": "Roles & Tiers",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_professions.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Changes: the Queen reassigns roles dynamically based on village needs.\n\nTiers: scale from Tier 1 to Tier 4 (250 / 1500 / 4000 XP), gaining resistance and better gear."
+        }
+      ]
+    },
+    {
+      "heading": "Profession List",
+      "elements": [
+        {
+          "type": "index",
+          "category": "profesiones",
+          "showSubtitles": false,
+          "x": 2,
+          "y": 18,
+          "width": 124
+        }
+      ]
+    }
+  ]
+}

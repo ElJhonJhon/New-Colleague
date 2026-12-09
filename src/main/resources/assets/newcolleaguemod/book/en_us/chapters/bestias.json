@@ -1,0 +1,48 @@
+{
+  "id": "bestias",
+  "title": "Beasts",
+  "subtitle": "Titans & taming",
+  "category": "main_index",
+  "unlockId": "intro",
+  "lockedHint": "",
+  "coverImage": "newcolleaguemod:textures/gui/book/covers/cover_bestiary.png",
+  "accentColor": "#B83B3B",
+  "pages": [
+    {
+      "heading": "Wild Beasts",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_spike_beast.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Untamed colossi cannot be bound by ordinary means. Immense [[Staff|baculo_poder:0]] power and stunning them in combat are required to tame them."
+        }
+      ]
+    },
+    {
+      "heading": "Beasts Index",
+      "elements": [
+        {
+          "type": "index",
+          "category": "bestias",
+          "showSubtitles": true,
+          "x": 2,
+          "y": 22,
+          "width": 124
+        }
+      ]
+    }
+  ]
+}

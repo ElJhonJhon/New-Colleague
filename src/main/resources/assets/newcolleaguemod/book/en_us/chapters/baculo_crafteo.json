@@ -1,0 +1,60 @@
+{
+  "id": "baculo_crafteo",
+  "title": "Crafting",
+  "subtitle": "Forging the ancient scepter",
+  "category": "baculo",
+  "unlockId": "intro",
+  "lockedHint": "",
+  "accentColor": "#4AA8D8",
+  "pages": [
+    {
+      "heading": "Essence of the Staff",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "The staff binds humble stone, ceremonial gold, lapis lazuli, and an ender pearl.\n\nIts arcane resonance is recognized by all tribes as a legitimate symbol of command."
+        },
+        {
+          "type": "item",
+          "item": "newcolleaguemod:baculo",
+          "x": 4,
+          "y": 132,
+          "label": "Command Staff"
+        }
+      ]
+    },
+    {
+      "heading": "Crafting Recipe",
+      "elements": [
+        {
+          "type": "recipe",
+          "x": 16,
+          "y": 28,
+          "ingredients": [
+            "",
+            "minecraft:gold_ingot",
+            "minecraft:cobblestone",
+            "minecraft:ender_pearl",
+            "minecraft:stick",
+            "minecraft:gold_ingot",
+            "minecraft:gold_ingot",
+            "minecraft:lapis_lazuli",
+            ""
+          ],
+          "result": "newcolleaguemod:baculo",
+          "caption": "Tier 1 (Cobblestone)"
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 106,
+          "width": 128,
+          "text": "Once forged, its [[Utilities|baculo_utilidades:0]] and [[Power Tiers|baculo_poder:0]] unlock."
+        }
+      ]
+    }
+  ]
+}

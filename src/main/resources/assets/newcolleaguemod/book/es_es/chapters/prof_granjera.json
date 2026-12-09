@@ -1,0 +1,42 @@
+{
+  "id": "prof_granjera",
+  "title": "Granjera",
+  "subtitle": "Cultivos y prosperidad",
+  "category": "profesiones",
+  "unlockId": "professions",
+  "lockedHint": "Acércate o interactúa con una Kobold.",
+  "accentColor": "#72C44B",
+  "pages": [
+    {
+      "heading": "Granjera",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Pilar agrícola y pacífico del clan.\n\nFuncionamiento:\nPrepara tierra arada, siembra trigo y zanahorias, cosecha y deposita excedentes en cofres comunales."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:iron_hoe",
+          "x": 4,
+          "y": 132,
+          "label": "Labranza"
+        }
+      ]
+    },
+    {
+      "heading": "Tiers y Cambios",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Cambio: la Reina ajusta cuántas granjeras trabajan según las reservas de comida (<12).\n\nTiers y Beneficios:\nTiers altos incrementan su supervivencia y aportan prosperidad continua para subir el rango de la aldea."
+        }
+      ]
+    }
+  ]
+}

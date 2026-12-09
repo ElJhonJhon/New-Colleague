@@ -1,0 +1,46 @@
+{
+  "id": "prof_princesa",
+  "title": "Princesa",
+  "subtitle": "Jerarquía y gobierno",
+  "category": "profesiones",
+  "unlockId": "queen_diplomacy",
+  "lockedHint": "Encuentra y habla con la Princesa o Reina de una tribu.",
+  "accentColor": "#D4AF37",
+  "pages": [
+    {
+      "heading": "La Princesa / Reina",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_queen_duel.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Líder nata del asentamiento. Coordina obras, asigna oficios a las súbditas, mantiene el orden y negocia con el jugador."
+        }
+      ]
+    },
+    {
+      "heading": "Rangos y Beneficios",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Cambios: no toma herramientas ni oficios menores.\n\nRangos de Aldea:\nPrincesa → Reina → Gran Reina → Emperatriz según la prosperidad.\n\nBeneficios: permite duelo, pacto pacifista, obras 3D y tributos."
+        }
+      ]
+    }
+  ]
+}

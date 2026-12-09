@@ -1,0 +1,96 @@
+{
+  "id": "intro",
+  "title": "Introduction",
+  "subtitle": "World of the Tribes",
+  "category": "general",
+  "unlockId": "intro",
+  "lockedHint": "",
+  "accentColor": "#C89B3C",
+  "pages": [
+    {
+      "heading": "Codex of Tribes",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_welcome.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Beyond ordinary villages dwell organized tribes and colossal beasts that recognize ancient power."
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 128,
+          "width": 128,
+          "text": "Browse the index to study the Staff, Beasts, and Tribes."
+        }
+      ]
+    },
+    {
+      "heading": "Index",
+      "elements": [
+        {
+          "type": "index",
+          "category": "main_index",
+          "showSubtitles": true,
+          "x": 2,
+          "y": 20,
+          "width": 124
+        }
+      ]
+    },
+    {
+      "heading": "How to Research",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Progressive Mode:\nHidden entries unlock as you encounter creatures, tribes, or craft relics.\n\n• Forge the [[Staff|baculo_crafteo:0]] to awaken its guide.\n• Explore to uncover [[Tribes|tribus:0]] and [[Beasts|bestias:0]]."
+        }
+      ]
+    },
+    {
+      "heading": "Crafting Another Codex",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "If you misplace your starting copy, bind a new one at any crafting grid:"
+        },
+        {
+          "type": "recipe",
+          "x": 16,
+          "y": 64,
+          "ingredients": [
+            "minecraft:book",
+            "minecraft:feather",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "result": "newcolleaguemod:las_otras_razas_libro",
+          "caption": "Codex of Tribes"
+        }
+      ]
+    }
+  ]
+}

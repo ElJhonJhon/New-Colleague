@@ -1,0 +1,42 @@
+{
+  "id": "prof_hechicera",
+  "title": "Hechicera",
+  "subtitle": "Artes arcanas",
+  "category": "profesiones",
+  "unlockId": "professions",
+  "lockedHint": "Acércate o interactúa con una Kobold.",
+  "accentColor": "#D65AE8",
+  "pages": [
+    {
+      "heading": "Hechicera",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Canalizadora de magia tribal.\n\nFuncionamiento:\nBrinda apoyo a distancia mediante conjuros mágicos, protegiendo al grupo durante asaltos y defensas nocturnas."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:amethyst_shard",
+          "x": 4,
+          "y": 132,
+          "label": "Foco arcano"
+        }
+      ]
+    },
+    {
+      "heading": "Tiers y Cambios",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Cambio: oficio especializado disponible en clanes prósperos.\n\nTiers y Beneficios:\nAl alcanzar Tiers 2–4 gana mayor supervivencia y potencia el respaldo mágico del asentamiento."
+        }
+      ]
+    }
+  ]
+}

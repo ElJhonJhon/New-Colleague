@@ -1,0 +1,162 @@
+{
+  "id": "tribus_kobolds",
+  "title": "Kobolds",
+  "subtitle": "Raza, variantes y biomas",
+  "category": "tribus",
+  "unlockId": "tribus_kobolds",
+  "lockedHint": "Acércate o interactúa con una Kobold en cualquier bioma.",
+  "coverImage": "newcolleaguemod:textures/gui/book/covers/cover_tribes.png",
+  "accentColor": "#6FA843",
+  "pages": [
+    {
+      "heading": "Los Clanes Kobold",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_welcome.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Creativas y tenaces, forman aldeas vivas bajo una Reina. Construyen bloque a bloque usando materiales reales."
+        }
+      ]
+    },
+    {
+      "heading": "Comportamiento",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "• Economía real: talan, replantan, cultivan y minan con escolta.\n\n• Diplomacia: puedes ganar su respeto con ofrendas o vencer a la Reina en duelo.\n\nConsulta [[Profesiones tribales|profesiones_hub:0]]."
+        }
+      ]
+    },
+    {
+      "heading": "Variante: Planicie",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_tribe_plains.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Color: verde esmeralda.\nBiomas: Llanuras y prados.\nDestacan por su agricultura ordenada y campamentos equilibrados."
+        }
+      ]
+    },
+    {
+      "heading": "Variante: Sabana",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_tribe_savanna.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Color: naranja ocre.\nBiomas: Sabanas y acacias.\nExpertas en caza en campo abierto y vigilancia perimetral."
+        }
+      ]
+    },
+    {
+      "heading": "Variante: Abedul",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_tribe_birch.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Color: gris plateado.\nBiomas: Bosques de abedules.\nCuidan la silvicultura sostenible y levantan campamentos luminosos."
+        }
+      ]
+    },
+    {
+      "heading": "Variante: Cerezos",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_tribe_cherry.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Color: rosado floral.\nBiomas: Arboledas de cerezos.\nNivelan laderas altas y suelen contar con alquimistas y hechiceras."
+        }
+      ]
+    },
+    {
+      "heading": "Variante: Taiga",
+      "elements": [
+        {
+          "type": "image",
+          "texture": "newcolleaguemod:textures/gui/book/illustrations/ill_tribe_taiga.png",
+          "x": 8,
+          "y": 18,
+          "width": 112,
+          "height": 60,
+          "textureWidth": 112,
+          "textureHeight": 60,
+          "framed": true
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 84,
+          "width": 128,
+          "text": "Color: marrón cálido.\nBiomas: Taigas y bosques de abetos.\nCurtidas contra el frío, con guardias y mineras muy resistentes."
+        }
+      ]
+    }
+  ]
+}

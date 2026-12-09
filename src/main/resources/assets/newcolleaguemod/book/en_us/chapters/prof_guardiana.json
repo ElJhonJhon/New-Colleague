@@ -1,0 +1,42 @@
+{
+  "id": "prof_guardiana",
+  "title": "Guard",
+  "subtitle": "Melee defense",
+  "category": "profesiones",
+  "unlockId": "professions",
+  "lockedHint": "Approach or interact with a Kobold.",
+  "accentColor": "#4A90E2",
+  "pages": [
+    {
+      "heading": "Guard",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Frontline defender of the tribe.\n\nBehavior:\nFights in melee with swords, shield-breaking axes, or maces. Escorts miners and defends borders."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:iron_sword",
+          "x": 4,
+          "y": 132,
+          "label": "Vanguard"
+        }
+      ]
+    },
+    {
+      "heading": "Tiers & Changes",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Role change: the Queen promotes subjects at night or during raids; at Tier 3+ you can pick her weapon specialty.\n\nBenefits: damage reduction from Tier 2 and advanced gear."
+        }
+      ]
+    }
+  ]
+}

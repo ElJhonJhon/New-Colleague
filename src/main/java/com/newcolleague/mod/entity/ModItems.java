@@ -2,6 +2,7 @@ package com.newcolleague.mod.entity;
 
 import com.newcolleague.mod.NewColleagueMod;
 import com.newcolleague.mod.item.BaculoItem;
+import com.newcolleague.mod.item.GuideBookItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -22,4 +23,8 @@ public class ModItems {
             ITEMS.registerItem("baculo", BaculoItem::new, properties -> properties
                     .durability(250)
                     .enchantable(15));
+
+    public static final DeferredItem<GuideBookItem> LAS_OTRAS_RAZAS_LIBRO =
+            ITEMS.registerItem("las_otras_razas_libro", GuideBookItem::new, properties -> properties
+                    .stacksTo(1));
 }

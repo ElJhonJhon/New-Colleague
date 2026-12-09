@@ -1,0 +1,42 @@
+{
+  "id": "prof_vigilante",
+  "title": "Vigilante",
+  "subtitle": "Defensa a distancia",
+  "category": "profesiones",
+  "unlockId": "professions",
+  "lockedHint": "Acércate o interactúa con una Kobold.",
+  "accentColor": "#45D1D1",
+  "pages": [
+    {
+      "heading": "Vigilante",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Tiradora de precisión de la tribu.\n\nFuncionamiento:\nEquipada con arcos o ballestas, vigila desde torres de guardia y abate amenazas a distancia manteniendo munición."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:bow",
+          "x": 4,
+          "y": 132,
+          "label": "Tiro certero"
+        }
+      ]
+    },
+    {
+      "heading": "Tiers y Cambios",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Cambio: la Reina puede ascender civiles a Vigilante para reforzar torres de guardia.\n\nTiers y Beneficios:\nDesde Tier 2 obtiene reducción permanente de daño y mayor eficacia defensiva."
+        }
+      ]
+    }
+  ]
+}

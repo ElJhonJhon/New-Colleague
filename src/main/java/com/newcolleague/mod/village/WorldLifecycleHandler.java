@@ -69,5 +69,6 @@ public class WorldLifecycleHandler {
         QueenSoulTracker.reset();
         KoboldMiningSquadGoal.resetMiningTargets();
         BaculoEventHandler.resetSpellData();
+        com.newcolleague.mod.book.BookProgressionEvents.resetServerCache();
     }
 }

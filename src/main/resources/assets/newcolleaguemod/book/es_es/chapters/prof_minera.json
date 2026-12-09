@@ -1,0 +1,42 @@
+{
+  "id": "prof_minera",
+  "title": "Minera",
+  "subtitle": "Minería en escuadrón",
+  "category": "profesiones",
+  "unlockId": "professions",
+  "lockedHint": "Acércate o interactúa con una Kobold.",
+  "accentColor": "#8A9BA8",
+  "pages": [
+    {
+      "heading": "Minera",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Excavadora subterránea del clan.\n\nFuncionamiento:\nPica vetas reales gastando picos, coloca antorchas en zonas oscuras (<7 luz), funde menas y recluta 1–2 Guardias de escolta."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:iron_ore",
+          "x": 4,
+          "y": 132,
+          "label": "Extracción"
+        }
+      ]
+    },
+    {
+      "heading": "Tiers y Cambios",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Cambio: puedes configurar su modo de minado y recurso objetivo; la Reina ajusta el número de mineras.\n\nTiers y Beneficios:\nMayor resistencia subterránea y autocrafteo de picos de repuesto."
+        }
+      ]
+    }
+  ]
+}

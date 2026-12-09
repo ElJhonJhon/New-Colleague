@@ -1,0 +1,59 @@
+{
+  "id": "baculo_poder",
+  "title": "Limitantes y Poder",
+  "subtitle": "Niveles 1 al 7",
+  "category": "baculo",
+  "unlockId": "baculo",
+  "lockedHint": "Fabrica u obtén un Báculo para conocer sus limitantes y mejoras.",
+  "accentColor": "#D4AF37",
+  "pages": [
+    {
+      "heading": "Limitantes",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "• Un Báculo Nivel 1 apenas brinda regeneración personal y mando básico.\n\n• Los hechizos consumen durabilidad y tienen enfriamiento.\n\n• Las bestias colosales resistirán si el nivel del báculo es demasiado bajo."
+        }
+      ]
+    },
+    {
+      "heading": "Aumentar el Poder",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Cómo ascender:\n1. Vence a una Reina en duelo ceremonial o gana su lealtad (sube a Nivel 2 y escala tras conquistar tribus).\n\n2. Doma una bestia colosal como [[Spike|beast_spike:0]] para alcanzar el rango Diamante (Nivel 6)."
+        }
+      ]
+    },
+    {
+      "heading": "Niveles 1 al 4",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "1. Adoquín: Regeneración II personal.\n2. Pizarra Profunda: Aura de Regeneración III (14 bl).\n3. Cobre: añade Resistencia I grupal.\n4. Hierro: radio de 18 bl y Fuerza I."
+        }
+      ]
+    },
+    {
+      "heading": "Niveles 5 al 7",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "5. Oro: otorga Absorción II al grupo.\n6. Diamante: Dominio Titánico (cura 25% HP y potencia a bestias domadas).\n7. Netherite: Absorción III e Inmunidad al Fuego grupal."
+        }
+      ]
+    }
+  ]
+}

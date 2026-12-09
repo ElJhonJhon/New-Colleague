@@ -1,0 +1,35 @@
+{
+  "id": "baculo_utilidades",
+  "title": "Utilities",
+  "subtitle": "Combat, defense & command",
+  "category": "baculo",
+  "unlockId": "baculo",
+  "lockedHint": "Craft or obtain a Command Staff to unlock its utilities.",
+  "accentColor": "#4AA8D8",
+  "pages": [
+    {
+      "heading": "Attack & Defense",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "• Channeling: hold right-click to radiate regeneration and defense auras to you, subjects, and tamed beasts.\n\n• Offense: cast tactical fireballs.\n\n• Shield: offhand shields take priority."
+        }
+      ]
+    },
+    {
+      "heading": "Tribal Governance",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "• Command: assign stances (WORK, FOLLOW, GUARD) and guard posts.\n\n• Village UI: interact with Queens or loyal subjects.\n\n• Beasts: use on stunned bosses to tame them."
+        }
+      ]
+    }
+  ]
+}

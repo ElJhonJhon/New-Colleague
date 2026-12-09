@@ -1,0 +1,59 @@
+{
+  "id": "baculo_poder",
+  "title": "Limits & Power",
+  "subtitle": "Tiers 1 through 7",
+  "category": "baculo",
+  "unlockId": "baculo",
+  "lockedHint": "Craft or obtain a Command Staff to learn its limits and upgrades.",
+  "accentColor": "#D4AF37",
+  "pages": [
+    {
+      "heading": "Limitations",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "• A Tier 1 Staff only grants personal regeneration and basic commands.\n\n• Spells consume durability and have cooldowns.\n\n• Colossal beasts resist taming if Staff power is too low."
+        }
+      ]
+    },
+    {
+      "heading": "Increasing Power",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "How to ascend:\n1. Win a ceremonial duel or earn a Queen's loyalty (upgrades to Tier 2 and scales across tribes).\n\n2. Tame a colossal beast like [[Spike|beast_spike:0]] to reach Diamond Tier (6)."
+        }
+      ]
+    },
+    {
+      "heading": "Tiers 1 to 4",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "1. Cobblestone: Personal Regen II.\n2. Deepslate Tiles: Regen III aura (14 blks).\n3. Copper: adds Resistance I.\n4. Iron: 18-blk radius and Strength I."
+        }
+      ]
+    },
+    {
+      "heading": "Tiers 5 to 7",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "5. Gold: grants Absorption II.\n6. Diamond: Titanic Dominion (heals 25% HP and buffs tamed beasts).\n7. Netherite: Absorption III and Fire Resistance."
+        }
+      ]
+    }
+  ]
+}

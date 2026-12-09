@@ -1,0 +1,42 @@
+{
+  "id": "prof_minera",
+  "title": "Miner",
+  "subtitle": "Squad mining",
+  "category": "profesiones",
+  "unlockId": "professions",
+  "lockedHint": "Approach or interact with a Kobold.",
+  "accentColor": "#8A9BA8",
+  "pages": [
+    {
+      "heading": "Miner",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Subterranean excavator of the clan.\n\nBehavior:\nMines real veins using pickaxes, places torches below light 7, smelts ores, and recruits 1–2 Guard escorts."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:iron_ore",
+          "x": 4,
+          "y": 132,
+          "label": "Ore extraction"
+        }
+      ]
+    },
+    {
+      "heading": "Tiers & Changes",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Role change: you can configure her mining mode and target ore; the Queen adjusts miner count.\n\nTiers & Benefits:\nHigher underground toughness and automatic spare pickaxe crafting."
+        }
+      ]
+    }
+  ]
+}

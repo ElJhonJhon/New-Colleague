@@ -1,0 +1,11 @@
+{
+  "id": "race_unknown",
+  "title": "Raza aún no descubierta",
+  "subtitle": "Nuevos clanes por venir",
+  "category": "tribus",
+  "unlockId": "race_unknown",
+  "lockedHint": "Nuevas razas y culturas llegarán en futuras actualizaciones.",
+  "futurePlaceholder": true,
+  "accentColor": "#5C4D4D",
+  "pages": []
+}

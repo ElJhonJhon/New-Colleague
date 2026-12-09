@@ -1,0 +1,42 @@
+{
+  "id": "prof_alquimista",
+  "title": "Alchemist",
+  "subtitle": "Rations & medicine",
+  "category": "profesiones",
+  "unlockId": "professions",
+  "lockedHint": "Approach or interact with a Kobold.",
+  "accentColor": "#C46CE0",
+  "pages": [
+    {
+      "heading": "Alchemist",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Elite provisioner and medical specialist.\n\nBehavior:\nRefines gold and crops into Golden Carrots and Golden Apples for the medical supply chest."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:golden_apple",
+          "x": 4,
+          "y": 132,
+          "label": "Medical ration"
+        }
+      ]
+    },
+    {
+      "heading": "Tiers & Changes",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Role change: assigned by the Queen when gold and crops are available.\n\nTiers & Benefits:\nScales from Tier 1 to 4, gaining durability and sustaining the clan during duels and raids."
+        }
+      ]
+    }
+  ]
+}
