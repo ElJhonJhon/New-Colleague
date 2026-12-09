@@ -2,8 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
+    "minecraft:gold_ingot",
     "minecraft:book",
-    "minecraft:feather"
+    "minecraft:ender_pearl"
   ],
   "result": {
     "count": 1,
