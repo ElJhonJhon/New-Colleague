@@ -5,6 +5,7 @@ import com.newcolleague.mod.entity.AbstractTribalEntity;
 import com.newcolleague.mod.entity.KoboldGirlEntity;
 import com.newcolleague.mod.entity.QueenSoulTracker;
 import com.newcolleague.mod.entity.ai.KoboldMiningSquadGoal;
+import com.newcolleague.mod.entity.scout.ScoutExpeditionTracker;
 import com.newcolleague.mod.item.BaculoEventHandler;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -26,6 +27,7 @@ public class WorldLifecycleHandler {
         if (event.getLevel() instanceof ServerLevel sl && sl.dimension() == Level.OVERWORLD) {
             KoboldVillageDataTracker.get().ensureLoaded(sl);
             SpikeCaveDataTracker.get().ensureLoaded(sl);
+            ScoutExpeditionTracker.get().ensureLoaded(sl);
             NewColleagueMod.LOGGER.info("Datos de mundo NewColleague cargados correctamente (Overworld Load).");
         }
     }
@@ -56,6 +58,7 @@ public class WorldLifecycleHandler {
         try {
             KoboldVillageDataTracker.get().save(sl);
             SpikeCaveDataTracker.get().save(sl);
+            ScoutExpeditionTracker.get().save(sl);
         } catch (Exception e) {
             NewColleagueMod.LOGGER.error("Error al persistir datos de mundo de NewColleague", e);
         }
@@ -64,6 +67,7 @@ public class WorldLifecycleHandler {
     public static void resetAllServerData() {
         KoboldVillageDataTracker.get().reset();
         SpikeCaveDataTracker.get().reset();
+        ScoutExpeditionTracker.get().reset();
         AbstractTribalEntity.resetGlobalData();
         KoboldGirlEntity.resetDialogData();
         QueenSoulTracker.reset();

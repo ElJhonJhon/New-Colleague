@@ -32,9 +32,10 @@ import java.util.List;
  */
 public class HarvestCropGoal extends MoveToBlockGoal {
     private final KoboldGirlEntity kobold;
+    private boolean actionCompleted = false;
 
     public HarvestCropGoal(KoboldGirlEntity mob, double speed) {
-        super(mob, speed, 16);
+        super(mob, speed, 16, 4);
         this.kobold = mob;
     }
 
@@ -60,6 +61,9 @@ public class HarvestCropGoal extends MoveToBlockGoal {
 
     @Override
     public boolean canContinueToUse() {
+        if (this.actionCompleted) {
+            return false;
+        }
         if (this.kobold.isSleeping() || this.kobold.isThreatened() || this.kobold.isHunting()) {
             return false;
         }
@@ -80,6 +84,7 @@ public class HarvestCropGoal extends MoveToBlockGoal {
 
     @Override
     public void start() {
+        this.actionCompleted = false;
         super.start();
         this.kobold.setHarvesting(true);
         if (this.kobold.getProfession() == KoboldProfession.FARMER) {
@@ -91,6 +96,7 @@ public class HarvestCropGoal extends MoveToBlockGoal {
 
     @Override
     public void stop() {
+        this.actionCompleted = false;
         super.stop();
         this.kobold.setHarvesting(false);
         if (!this.kobold.isWorkScheduleTime()) {
@@ -270,6 +276,7 @@ public class HarvestCropGoal extends MoveToBlockGoal {
                     // PROCESAR: Hornear pan inmediatamente al cosechar trigo para transformar la cosecha en alimento
                     this.kobold.tryCraftBread();
 
+                    this.actionCompleted = true;
                     this.stop();
                 } else if (cropState.getBlock() instanceof SweetBerryBushBlock) {
                     this.kobold.triggerActionAnimation();
@@ -287,6 +294,7 @@ public class HarvestCropGoal extends MoveToBlockGoal {
                     this.kobold.damageHoe(1);
                     this.kobold.addProfessionXP(2); // +2 XP por bayas
                     this.kobold.addTribeProsperity(1);
+                    this.actionCompleted = true;
                     this.stop();
                 } else if (serverLevel.getBlockState(this.blockPos).is(Blocks.FARMLAND)
                         || serverLevel.getBlockState(this.blockPos.below()).is(Blocks.FARMLAND)) {
@@ -322,6 +330,7 @@ public class HarvestCropGoal extends MoveToBlockGoal {
                             }
                         }
                     }
+                    this.actionCompleted = true;
                     this.stop();
                 } else {
                     BlockPos targetPos = this.blockPos;
@@ -353,6 +362,7 @@ public class HarvestCropGoal extends MoveToBlockGoal {
                             }
                         }
                     }
+                    this.actionCompleted = true;
                     this.stop();
                 }
             }

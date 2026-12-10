@@ -380,8 +380,22 @@ public class KoboldVillageBuildGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (this.kobold.isSleeping() || this.kobold.isThreatened()) return false;
-        if (this.kobold.isOwned() && this.kobold.getCommandStance() != CommandStance.WORK) return false;
+        if (this.kobold.isSleeping() || this.kobold.isThreatened()
+                || this.kobold.isInQueenDuel() || this.kobold.isInPlayerDuel() || this.kobold.isSpectatingDuel()) {
+            return false;
+        }
+        if (this.kobold.isAnyQueen() || this.kobold.getProfession() != KoboldProfession.BUILDER) {
+            return false;
+        }
+        if (!this.kobold.isWorkScheduleTime() || this.kobold.isSleepTime()) {
+            return false;
+        }
+        if (this.kobold.isOwned() && this.kobold.getCommandStance() != CommandStance.WORK) {
+            return false;
+        }
+        if (this.currentPhase == BuildPhase.WAITING_FOR_MATERIALS && this.waitingTicks >= 200) {
+            return false;
+        }
         VillageProject project = this.getProject();
         return project != null && !project.isCompleted() && this.targetPos != null;
     }
@@ -403,7 +417,10 @@ public class KoboldVillageBuildGoal extends Goal {
         this.workTicks = 0;
         this.waitingTicks = 0;
         this.stuckTicks = 0;
-        this.searchCooldown = this.kobold.isWorkScheduleTime() ? 2 : 20;
+        this.searchCooldown = (this.currentPhase == BuildPhase.WAITING_FOR_MATERIALS)
+                ? 100
+                : (this.kobold.isWorkScheduleTime() ? 2 : 20);
+        this.currentPhase = BuildPhase.BUILDING;
         this.kobold.getNavigation().stop();
     }
 
@@ -457,6 +474,14 @@ public class KoboldVillageBuildGoal extends Goal {
 
         if (!withinReach) {
             this.stuckTicks++;
+            if ((this.currentPhase == BuildPhase.FETCHING_FROM_CHEST || this.currentPhase == BuildPhase.DEPOSITING_TO_CHEST)
+                    && this.stuckTicks > 120) {
+                this.targetPos = null;
+                this.chestTarget = null;
+                this.searchCooldown = 60;
+                this.kobold.getNavigation().stop();
+                return;
+            }
             if (this.kobold.getNavigation().isDone() || this.kobold.tickCount % 20 == 0) {
                 this.navigateTowardsTarget(this.targetPos);
             }
@@ -496,13 +521,20 @@ public class KoboldVillageBuildGoal extends Goal {
             case FETCHING_FROM_CHEST -> {
                 if (this.workTicks >= this.getRequiredFetchTicks()) {
                     this.workTicks = 0;
+                    boolean retrieved = false;
                     if (this.chestTarget != null && this.itemToFetch != null) {
                         sl.playSound(null, this.chestTarget, SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.8F, 1.0F);
-                        boolean retrieved = this.extractMaterialFromChest(this.chestTarget, this.itemToFetch);
+                        retrieved = this.extractMaterialFromChest(this.chestTarget, this.itemToFetch);
                         sl.playSound(null, this.chestTarget, SoundEvents.CHEST_CLOSE, SoundSource.BLOCKS, 0.8F, 1.0F);
                         if (retrieved) {
                             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.kobold.getX(), this.kobold.getY() + 1.5D, this.kobold.getZ(), 5, 0.3D, 0.3D, 0.3D, 0.05D);
                         }
+                    }
+                    if (!retrieved && !this.kobold.hasFreeInventorySlot()) {
+                        this.targetPos = null;
+                        this.chestTarget = null;
+                        this.searchCooldown = 60;
+                        return;
                     }
                     this.findTarget(project);
                     if (this.targetPos != null) {
@@ -520,7 +552,9 @@ public class KoboldVillageBuildGoal extends Goal {
                         sl.destroyBlock(this.gatherTarget, false);
                         if (state.is(BlockTags.LOGS)) {
                             this.kobold.equipAxe();
-                            this.kobold.getInventory().addItem(new ItemStack(Items.OAK_LOG));
+                            Item logItem = state.getBlock().asItem() != Items.AIR ? state.getBlock().asItem() : Items.OAK_LOG;
+                            ItemStack left = this.kobold.getInventory().addItem(new ItemStack(logItem));
+                            if (!left.isEmpty()) this.kobold.spawnAtLocation(sl, left);
                             this.kobold.playSound(SoundEvents.WOOD_BREAK, 1.0F, 1.0F);
                             this.kobold.damageAxe(1);
 
@@ -533,16 +567,19 @@ public class KoboldVillageBuildGoal extends Goal {
                             }
                         } else if (state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(Blocks.COBBLESTONE) || state.is(Blocks.GRAVEL)) {
                             this.kobold.equipPickaxe();
-                            this.kobold.getInventory().addItem(new ItemStack(Items.COBBLESTONE));
+                            ItemStack left = this.kobold.getInventory().addItem(new ItemStack(Items.COBBLESTONE));
+                            if (!left.isEmpty()) this.kobold.spawnAtLocation(sl, left);
                             this.kobold.playSound(SoundEvents.STONE_BREAK, 1.0F, 1.0F);
                             this.kobold.damagePickaxe(1);
                         } else if (state.is(BlockTags.DIRT)) {
                             this.kobold.equipShovel();
-                            this.kobold.getInventory().addItem(new ItemStack(Items.DIRT));
+                            ItemStack left = this.kobold.getInventory().addItem(new ItemStack(Items.DIRT));
+                            if (!left.isEmpty()) this.kobold.spawnAtLocation(sl, left);
                             this.kobold.playSound(SoundEvents.GRASS_BREAK, 1.0F, 1.0F);
                             this.kobold.damageShovel(1);
                         } else if (state.is(Blocks.SHORT_GRASS) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.FERN)) {
-                            this.kobold.getInventory().addItem(new ItemStack(Items.WHEAT_SEEDS));
+                            ItemStack left = this.kobold.getInventory().addItem(new ItemStack(Items.WHEAT_SEEDS));
+                            if (!left.isEmpty()) this.kobold.spawnAtLocation(sl, left);
                             this.kobold.playSound(SoundEvents.GRASS_BREAK, 1.0F, 1.0F);
                         }
                         this.kobold.addProfessionXP(1);
@@ -885,6 +922,9 @@ public class KoboldVillageBuildGoal extends Goal {
     }
 
     private boolean consumeItem(Item item, int amount) {
+        if (this.countItem(item) < amount) {
+            return false;
+        }
         int needed = amount;
         for (int i = 0; i < this.kobold.getInventory().getContainerSize(); i++) {
             ItemStack s = this.kobold.getInventory().getItem(i);
@@ -901,15 +941,23 @@ public class KoboldVillageBuildGoal extends Goal {
         return needed <= 0;
     }
 
-    private boolean hasAnyWool() {
+    private int countAnyWool() {
+        int count = 0;
         for (int i = 0; i < this.kobold.getInventory().getContainerSize(); i++) {
             ItemStack s = this.kobold.getInventory().getItem(i);
-            if (!s.isEmpty() && s.is(ItemTags.WOOL) && s.getCount() > 0) return true;
+            if (!s.isEmpty() && s.is(ItemTags.WOOL)) count += s.getCount();
         }
-        return false;
+        return count;
+    }
+
+    private boolean hasAnyWool() {
+        return this.countAnyWool() > 0;
     }
 
     private boolean consumeAnyWool(int amount) {
+        if (this.countAnyWool() < amount) {
+            return false;
+        }
         int needed = amount;
         for (int i = 0; i < this.kobold.getInventory().getContainerSize(); i++) {
             ItemStack s = this.kobold.getInventory().getItem(i);
@@ -947,16 +995,29 @@ public class KoboldVillageBuildGoal extends Goal {
 
     private boolean hasOrCanCraft(Item item) {
         if (this.hasItem(item)) return true;
-        if (item == Items.OAK_PLANKS) return this.hasItem(Items.OAK_LOG);
-        if (item == Items.OAK_SLAB) return this.hasItem(Items.OAK_PLANKS) || this.hasItem(Items.OAK_LOG);
-        if (item == Items.OAK_FENCE || item == Items.OAK_FENCE_GATE) return this.hasItem(Items.OAK_PLANKS) || this.hasItem(Items.OAK_LOG);
-        if (item == Items.CRAFTING_TABLE) return this.countItem(Items.OAK_PLANKS) >= 4 || this.hasItem(Items.OAK_LOG);
-        if (item == Items.CHEST || item == Items.BARREL) return this.countItem(Items.OAK_PLANKS) >= 8 || this.countItem(Items.OAK_LOG) >= 2;
-        if (item == Items.CAMPFIRE) return this.hasItem(Items.OAK_LOG);
-        if (item == Items.TORCH) return this.hasItem(Items.TORCH) || this.hasItem(Items.COAL) || this.hasItem(Items.CHARCOAL) || this.hasItem(Items.OAK_LOG) || this.hasItem(Items.OAK_PLANKS) || this.hasItem(Items.STICK);
-        if (item == Items.LADDER) return this.hasItem(Items.LADDER) || this.hasItem(Items.OAK_PLANKS) || this.hasItem(Items.OAK_LOG) || this.hasItem(Items.STICK);
-        if (isWoolProduct(item)) return this.hasAnyWool() || this.hasItem(Items.STRING) || this.countItem(Items.WHEAT_SEEDS) >= 2 || this.hasItem(Items.OAK_LOG);
-        if (isBedProduct(item)) return this.hasAnyBed() || ((this.hasAnyWool() || this.hasItem(Items.STRING) || this.countItem(Items.WHEAT_SEEDS) >= 2) && (this.hasItem(Items.OAK_PLANKS) || this.hasItem(Items.OAK_LOG))) || this.countItem(Items.OAK_LOG) >= 2;
+        int planks = this.kobold.countPlanksInInventory();
+        int logs = this.kobold.countLogsInInventory();
+        ItemStack stack = new ItemStack(item);
+
+        if (stack.is(ItemTags.LOGS)) return logs >= 1;
+        if (stack.is(ItemTags.PLANKS)) return planks >= 1 || logs >= 1;
+        if (stack.is(ItemTags.WOODEN_SLABS) || stack.is(ItemTags.WOODEN_FENCES)
+                || stack.is(ItemTags.FENCE_GATES) || stack.is(ItemTags.WOODEN_STAIRS)
+                || stack.is(ItemTags.WOODEN_DOORS) || stack.is(ItemTags.WOODEN_TRAPDOORS)) {
+            return planks >= 2 || logs >= 1;
+        }
+        if (item == Items.CRAFTING_TABLE) return planks >= 4 || logs >= 1;
+        if (item == Items.CHEST || item == Items.BARREL) return planks >= 8 || logs >= 2;
+        if (item == Items.CAMPFIRE) return logs >= 1;
+        if (item == Items.TORCH) return this.hasItem(Items.TORCH) || this.hasItem(Items.COAL) || this.hasItem(Items.CHARCOAL)
+                || logs >= 1 || planks >= 1 || this.hasItem(Items.STICK);
+        if (item == Items.LADDER) return this.hasItem(Items.LADDER) || this.countItem(Items.STICK) >= 7 || planks >= 1 || logs >= 1;
+        if (isWoolProduct(item)) return this.hasAnyWool() || this.countItem(Items.STRING) >= 4 || this.countItem(Items.WHEAT_SEEDS) >= 2 || logs >= 1;
+        if (isBedProduct(item)) {
+            boolean hasCloth = this.countAnyWool() >= 3 || this.countItem(Items.STRING) >= 4 || this.countItem(Items.WHEAT_SEEDS) >= 4;
+            boolean hasWood = planks >= 3 || logs >= 1;
+            return this.hasAnyBed() || (hasCloth && hasWood) || logs >= 2;
+        }
         return false;
     }
 
@@ -964,49 +1025,58 @@ public class KoboldVillageBuildGoal extends Goal {
         if (this.hasItem(item)) {
             return this.consumeItem(item, 1);
         }
-        if (item == Items.OAK_PLANKS && this.consumeItem(Items.OAK_LOG, 1)) {
-            this.kobold.getInventory().addItem(new ItemStack(Items.OAK_PLANKS, 3));
+        ItemStack stack = new ItemStack(item);
+        if (stack.is(ItemTags.LOGS) && this.kobold.consumeLog(1)) {
             return true;
         }
-        if (item == Items.OAK_SLAB) {
-            if (this.consumeItem(Items.OAK_PLANKS, 1)) {
-                this.kobold.getInventory().addItem(new ItemStack(Items.OAK_SLAB, 1));
-                return true;
-            } else if (this.consumeItem(Items.OAK_LOG, 1)) {
-                this.kobold.getInventory().addItem(new ItemStack(Items.OAK_SLAB, 5));
+        if (stack.is(ItemTags.PLANKS)) {
+            if (this.kobold.consumePlank(1)) return true;
+            if (this.kobold.consumeLog(1)) {
+                this.kobold.getInventory().addItem(new ItemStack(Items.OAK_PLANKS, 3));
                 return true;
             }
         }
-        if (item == Items.OAK_FENCE || item == Items.OAK_FENCE_GATE) {
-            if (this.consumeItem(Items.OAK_PLANKS, 2)) {
+        if (stack.is(ItemTags.WOODEN_SLABS)) {
+            if (this.kobold.consumePlank(2)) {
+                this.kobold.getInventory().addItem(new ItemStack(item, 3));
                 return true;
-            } else if (this.consumeItem(Items.OAK_LOG, 1)) {
+            } else if (this.kobold.consumeLog(1)) {
+                this.kobold.getInventory().addItem(new ItemStack(Items.OAK_PLANKS, 2));
+                this.kobold.getInventory().addItem(new ItemStack(item, 3));
+                return true;
+            }
+        }
+        if (stack.is(ItemTags.WOODEN_FENCES) || stack.is(ItemTags.FENCE_GATES)
+                || stack.is(ItemTags.WOODEN_STAIRS) || stack.is(ItemTags.WOODEN_DOORS) || stack.is(ItemTags.WOODEN_TRAPDOORS)) {
+            if (this.kobold.consumePlank(2)) {
+                return true;
+            } else if (this.kobold.consumeLog(1)) {
                 this.kobold.getInventory().addItem(new ItemStack(Items.OAK_PLANKS, 2));
                 return true;
             }
         }
         if (item == Items.CRAFTING_TABLE) {
-            if (this.consumeItem(Items.OAK_PLANKS, 4)) return true;
-            if (this.consumeItem(Items.OAK_LOG, 1)) return true;
+            if (this.kobold.countPlanksInInventory() >= 4 && this.kobold.consumePlank(4)) return true;
+            if (this.kobold.consumeLog(1)) return true;
         }
         if (item == Items.CHEST || item == Items.BARREL) {
-            if (this.consumeItem(Items.OAK_PLANKS, 8)) return true;
-            if (this.consumeItem(Items.OAK_LOG, 2)) return true;
+            if (this.kobold.countPlanksInInventory() >= 8 && this.kobold.consumePlank(8)) return true;
+            if (this.kobold.countLogsInInventory() >= 2 && this.kobold.consumeLog(2)) return true;
         }
-        if (item == Items.CAMPFIRE && this.consumeItem(Items.OAK_LOG, 1)) {
+        if (item == Items.CAMPFIRE && this.kobold.consumeLog(1)) {
             return true;
         }
         if (item == Items.TORCH) {
             if (this.consumeItem(Items.COAL, 1) || this.consumeItem(Items.CHARCOAL, 1)) {
                 this.kobold.getInventory().addItem(new ItemStack(Items.TORCH, 3));
                 return true;
-            } else if (this.consumeItem(Items.STICK, 1) || this.consumeItem(Items.OAK_PLANKS, 1) || this.consumeItem(Items.OAK_LOG, 1)) {
+            } else if (this.consumeItem(Items.STICK, 1) || this.kobold.consumePlank(1) || this.kobold.consumeLog(1)) {
                 this.kobold.getInventory().addItem(new ItemStack(Items.TORCH, 3));
                 return true;
             }
         }
         if (item == Items.LADDER) {
-            if (this.consumeItem(Items.STICK, 7) || this.consumeItem(Items.OAK_PLANKS, 1) || this.consumeItem(Items.OAK_LOG, 1)) {
+            if (this.consumeItem(Items.STICK, 7) || this.kobold.consumePlank(1) || this.kobold.consumeLog(1)) {
                 this.kobold.getInventory().addItem(new ItemStack(Items.LADDER, 2));
                 return true;
             }
@@ -1014,30 +1084,46 @@ public class KoboldVillageBuildGoal extends Goal {
         if (isWoolProduct(item)) {
             if (this.consumeAnyWool(1)) return true;
             if (this.consumeItem(Items.STRING, 4)) return true;
-            if (this.consumeItem(Items.WHEAT_SEEDS, 2) || this.consumeItem(Items.OAK_LOG, 1)) return true;
+            if (this.consumeItem(Items.WHEAT_SEEDS, 2) || this.kobold.consumeLog(1)) return true;
         }
         if (isBedProduct(item)) {
             if (this.consumeAnyBed()) return true;
-            if ((this.consumeAnyWool(3) || this.consumeItem(Items.STRING, 4) || this.consumeItem(Items.WHEAT_SEEDS, 4)) && (this.consumeItem(Items.OAK_PLANKS, 3) || this.consumeItem(Items.OAK_LOG, 1))) {
-                return true;
+            boolean hasCloth = this.countAnyWool() >= 3 || this.countItem(Items.STRING) >= 4 || this.countItem(Items.WHEAT_SEEDS) >= 4;
+            boolean hasWood = this.kobold.countPlanksInInventory() >= 3 || this.kobold.countLogsInInventory() >= 1;
+            if (hasCloth && hasWood) {
+                if ((this.consumeAnyWool(3) || this.consumeItem(Items.STRING, 4) || this.consumeItem(Items.WHEAT_SEEDS, 4))
+                        && (this.kobold.consumePlank(3) || this.kobold.consumeLog(1))) {
+                    return true;
+                }
             }
-            if (this.consumeItem(Items.OAK_LOG, 2)) return true;
+            if (this.kobold.countLogsInInventory() >= 2 && this.kobold.consumeLog(2)) return true;
         }
         return false;
     }
 
     private static boolean isWoodProduct(Item item) {
-        return item == Items.OAK_PLANKS || item == Items.OAK_SLAB || item == Items.OAK_FENCE
-                || item == Items.OAK_FENCE_GATE || item == Items.CRAFTING_TABLE || item == Items.CHEST
-                || item == Items.BARREL || item == Items.CAMPFIRE || item == Items.OAK_LOG || item == Items.LADDER;
+        ItemStack stack = new ItemStack(item);
+        return stack.is(ItemTags.PLANKS)
+                || stack.is(ItemTags.LOGS)
+                || stack.is(ItemTags.WOODEN_SLABS)
+                || stack.is(ItemTags.WOODEN_FENCES)
+                || stack.is(ItemTags.FENCE_GATES)
+                || stack.is(ItemTags.WOODEN_STAIRS)
+                || stack.is(ItemTags.WOODEN_DOORS)
+                || stack.is(ItemTags.WOODEN_TRAPDOORS)
+                || item == Items.CRAFTING_TABLE
+                || item == Items.CHEST
+                || item == Items.BARREL
+                || item == Items.CAMPFIRE
+                || item == Items.LADDER;
     }
 
     private static boolean isWoolProduct(Item item) {
-        return item == Blocks.WOOL.white().asItem() || item == Blocks.WOOL.red().asItem() || item == Blocks.WOOL.yellow().asItem();
+        return new ItemStack(item).is(ItemTags.WOOL);
     }
 
     private static boolean isBedProduct(Item item) {
-        return item == Blocks.BED.white().asItem() || item == Blocks.BED.red().asItem();
+        return new ItemStack(item).is(ItemTags.BEDS);
     }
 
     private @Nullable BlockPos findNearbyChestWithItem(Level level, Item item) {

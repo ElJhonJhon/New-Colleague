@@ -21,7 +21,7 @@ public class KoboldCookMeatAtCampfireGoal extends MoveToBlockGoal {
     private int cookingTicks = 0;
 
     public KoboldCookMeatAtCampfireGoal(KoboldGirlEntity mob, double speed) {
-        super(mob, speed, 24);
+        super(mob, speed, 24, 5);
         this.kobold = mob;
     }
 
@@ -48,13 +48,19 @@ public class KoboldCookMeatAtCampfireGoal extends MoveToBlockGoal {
 
     @Override
     public boolean canContinueToUse() {
-        if (this.kobold.isSleeping() || this.kobold.isThreatened() || this.kobold.isInPowerStruggle()) {
+        if (this.kobold.isSleeping() || this.kobold.isThreatened() || this.kobold.isInPowerStruggle() || this.kobold.isSleepTime()) {
+            return false;
+        }
+        if (this.kobold.getProfession() != KoboldProfession.HUNTER) {
             return false;
         }
         if (this.kobold.isOwned() && this.kobold.getCommandStance() != CommandStance.WORK) {
             return false;
         }
         if (!this.kobold.hasRawMeatInInventory()) {
+            return false;
+        }
+        if (!this.kobold.isCookingAndCraftingTime() && !this.kobold.isInventoryFullOfMeat()) {
             return false;
         }
         return super.canContinueToUse();

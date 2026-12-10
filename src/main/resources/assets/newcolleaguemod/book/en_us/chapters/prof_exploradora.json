@@ -1,7 +1,7 @@
 {
   "id": "prof_exploradora",
   "title": "Scout",
-  "subtitle": "Stealth & mapping",
+  "subtitle": "Expeditions & mapping",
   "category": "profesiones",
   "unlockId": "professions",
   "lockedHint": "Approach or interact with a Kobold.",
@@ -15,26 +15,57 @@
           "x": 0,
           "y": 20,
           "width": 128,
-          "text": "Eyes and ears beyond camp.\n\nBehavior:\nSpirals outward up to 256 blocks, sneaks past threats, and reports POIs to the Queen at dusk."
+          "text": "Expert tracker able to undertake multi-day journeys.\n\nBehavior:\nIn camp she patrols stealthily and reports to the Queen. From her inventory you can send her on expeditions to chart structures."
         },
         {
           "type": "item",
           "item": "minecraft:filled_map",
           "x": 4,
-          "y": 132,
-          "label": "Points of interest"
+          "y": 134,
+          "label": "Expedition Maps"
         }
       ]
     },
     {
-      "heading": "Tiers & Changes",
+      "heading": "Travel & Supplies",
       "elements": [
         {
           "type": "text",
           "x": 0,
           "y": 20,
           "width": 128,
-          "text": "Role change: reassigned depending on the clan's expansion needs.\n\nTiers & Benefits:\nHigher tiers survive long expeditions better while charting forests, quarries, and rival clans."
+          "text": "Requirements:\nEvery expedition needs 1 Empty Map, food rations (bread or meat), plus a compass or valuables for distant sites.\n\nGear Bonus:\nCarrying a Spyglass reduces travel duration by 15%."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:spyglass",
+          "x": 4,
+          "y": 134,
+          "label": "Faster travel (-15%)"
+        }
+      ]
+    },
+    {
+      "heading": "Tiers (1 & 2)",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Tier 1 (Novice):\nVanilla Villages, Kobold Villages (nearest or by biome), Ruined Portals, Igloos, Swamp Huts, Trail Ruins.\n\nTier 2 (Apprentice):\nSpike Cave, Shipwrecks, Ocean Ruins, Mineshafts, Temples, and Pillager Outposts."
+        }
+      ]
+    },
+    {
+      "heading": "Tiers (3 & 4)",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Tier 3 (Veteran):\nOcean Monuments, Trial Chambers, Strongholds, and Nether routes (Fortress, Bastion, Portal, Fossils).\n\nTier 4 (Master):\nWoodland Mansions, Ancient Cities, and End Cities.\n(Bring her to the Nether or End to search there)."
         }
       ]
     }

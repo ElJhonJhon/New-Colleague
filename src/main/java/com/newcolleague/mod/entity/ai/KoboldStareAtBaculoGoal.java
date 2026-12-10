@@ -51,9 +51,8 @@ public class KoboldStareAtBaculoGoal extends Goal {
         if (this.mob.distanceToSqr(this.targetPlayer) > 24.0D * 24.0D || !this.mob.hasLineOfSight(this.targetPlayer)) {
             return false;
         }
-        // Si después de la primera vez ya la tribu presenció el báculo:
-        // Solo mirar al jugador por unos segundos (70 ticks = 3.5s) y regresar a actividades normales
-        if (!this.isFirstTimeForTribe && this.stareTimer >= 70) {
+        // Primera vez: mirar máximo 15s (300 ticks); veces posteriores: 3.5s (70 ticks) y regresar a sus tareas
+        if (this.isFirstTimeForTribe ? this.stareTimer >= 300 : this.stareTimer >= 70) {
             return false;
         }
         return true;

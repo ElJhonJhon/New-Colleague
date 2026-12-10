@@ -54,6 +54,24 @@ public class KoboldGirlScreen extends AbstractContainerScreen<KoboldGirlMenu> {
                             this.minecraft.setScreenAndShow(new GuardSpecialtyScreen(kobold.getId(), kobold.getWeaponSpecialty(), kobold.getCustomGivenName()));
                         }
                 ).bounds(x + 132, y + 66, 36, 13).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("newcolleaguemod.gui.weapon_tooltip"))).build());
+            } else if (kobold.getProfession() == com.newcolleague.mod.entity.AbstractTribalEntity.KoboldProfession.SCOUT) {
+                this.addRenderableWidget(Button.builder(
+                        Component.literal("✎").withStyle(ChatFormatting.YELLOW),
+                        btn -> {
+                            String currentName = kobold.getCustomGivenName();
+                            if (currentName.isEmpty()) {
+                                currentName = kobold.isAnyQueen() ? kobold.getQueenTitle() : kobold.getProfession().getDisplayName();
+                            }
+                            this.minecraft.setScreenAndShow(new RenameKoboldScreen(kobold.getId(), currentName, false));
+                        }
+                ).bounds(x + 102, y + 66, 22, 13).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("newcolleaguemod.gui.rename_subject"))).build());
+
+                this.addRenderableWidget(Button.builder(
+                        Component.translatable("screen.newcolleaguemod.kobold.expedition_btn").withStyle(ChatFormatting.AQUA),
+                        btn -> {
+                            this.minecraft.setScreenAndShow(new ScoutExpeditionScreen(kobold));
+                        }
+                ).bounds(x + 126, y + 66, 42, 13).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.newcolleaguemod.kobold.expedition_btn.tooltip"))).build());
             } else {
                 this.addRenderableWidget(Button.builder(
                         Component.translatable("newcolleaguemod.gui.rename_btn").withStyle(ChatFormatting.YELLOW),
@@ -134,6 +152,7 @@ public class KoboldGirlScreen extends AbstractContainerScreen<KoboldGirlMenu> {
                     case VIGILANT -> 0xFF55FFFF; // Cian para Vigilante
                     case HUNTER -> 0xFFFFAA44;   // Naranja para Cazadora
                     case BUILDER -> 0xFFFFD700;  // Dorado para Constructora
+                    case SCOUT -> 0xFF3FD8C0;    // Turquesa para Exploradora
                     case SORCERESS -> 0xFFFF55FF;// Púrpura / Rosa para Hechicera
                     default -> 0xFFEEDD88;       // Amarillo suave para Súbdita estándar
                 };

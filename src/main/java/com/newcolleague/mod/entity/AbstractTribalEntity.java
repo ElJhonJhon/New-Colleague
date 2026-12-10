@@ -4,6 +4,7 @@ import com.newcolleague.mod.entity.ai.KoboldAlchemistGoal;
 import com.newcolleague.mod.entity.ai.KoboldPathNavigation;
 import com.newcolleague.mod.entity.mining.MinerMiningMode;
 import com.newcolleague.mod.entity.mining.MinerTargetResource;
+import com.newcolleague.mod.entity.scout.ScoutExpeditionTarget;
 import com.newcolleague.mod.item.BaculoEventHandler;
 import com.newcolleague.mod.item.BaculoItem;
 import com.newcolleague.mod.menu.KoboldGirlMenu;
@@ -180,6 +181,12 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
    private static final EntityDataAccessor<Boolean> DATA_IS_SPECTATING_DUEL = SynchedEntityData.defineId(
       AbstractTribalEntity.class, EntityDataSerializers.BOOLEAN
    );
+   private static final EntityDataAccessor<Boolean> DATA_HAS_EXPEDITION_REWARD = SynchedEntityData.defineId(
+      AbstractTribalEntity.class, EntityDataSerializers.BOOLEAN
+   );
+   private final List<ItemStack> pendingExpeditionItems = new ArrayList<>();
+   private @Nullable ScoutExpeditionTarget pendingExpeditionTarget = null;
+   private boolean pendingExpeditionDriedGhast = false;
    private @Nullable VillageProject activeVillageProject = null;
    private int builtStructuresCount = 0;
    private int builtTentsCount = 0;
@@ -760,6 +767,21 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          this.setYBodyRot(this.yBodyRot + (this.random.nextFloat() - 0.5F) * 12.0F);
       }
 
+      if (!this.level().isClientSide() && this.isAlive() && this.hasPendingExpeditionReward()) {
+         if (this.tickCount % 25 == 0 && this.level() instanceof ServerLevel sl) {
+            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.4, this.getZ(), 3, 0.25, 0.25, 0.25, 0.04);
+         }
+         if (this.tickCount % 20 == 0 && this.level() instanceof ServerLevel sl) {
+            UUID ownerId = this.getOwnerUUID();
+            if (ownerId != null) {
+               Player owner = sl.getServer().getPlayerList().getPlayer(ownerId);
+               if (owner instanceof ServerPlayer sp && sp.isAlive() && sp.level() == sl && sp.distanceToSqr(this) <= 20.25) {
+                  this.deliverPendingExpeditionRewards(sp);
+               }
+            }
+         }
+      }
+
       if (!this.level().isClientSide() && this.isAlive() && this.isInWall()) {
          this.pushOutOfSuffocatingBlock();
       }
@@ -839,6 +861,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
       builder.define(DATA_IS_MARKED_FOR_EXECUTION, false);
       builder.define(DATA_TRIBE_VARIANT, 0);
       builder.define(DATA_IS_SPECTATING_DUEL, false);
+      builder.define(DATA_HAS_EXPEDITION_REWARD, false);
    }
 
    public static String generateRandomTribeName(RandomSource random) {
@@ -1150,6 +1173,73 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
       return (Integer)this.entityData.get(DATA_PROFESSION_XP);
    }
 
+   public boolean hasPendingExpeditionReward() {
+      return Boolean.TRUE.equals(this.entityData.get(DATA_HAS_EXPEDITION_REWARD));
+   }
+
+   public Component getScoutDisplayNameComponent() {
+      String custom = this.getCustomGivenName();
+      return (custom != null && !custom.isBlank())
+              ? Component.literal(custom)
+              : this.getProfession().getDisplayNameComponent();
+   }
+
+   public void setPendingExpeditionReward(List<ItemStack> items, @Nullable ScoutExpeditionTarget target, boolean hasDriedGhast) {
+      this.pendingExpeditionItems.clear();
+      if (items != null) {
+         for (ItemStack s : items) {
+            if (s != null && !s.isEmpty()) {
+               this.pendingExpeditionItems.add(s.copy());
+            }
+         }
+      }
+      this.pendingExpeditionTarget = target;
+      this.pendingExpeditionDriedGhast = hasDriedGhast;
+      this.entityData.set(DATA_HAS_EXPEDITION_REWARD, !this.pendingExpeditionItems.isEmpty());
+   }
+
+   public void deliverPendingExpeditionRewards(ServerPlayer player) {
+      if (this.pendingExpeditionItems.isEmpty()) {
+         this.entityData.set(DATA_HAS_EXPEDITION_REWARD, false);
+         return;
+      }
+
+      for (ItemStack stack : this.pendingExpeditionItems) {
+         if (!stack.isEmpty()) {
+            ItemStack copy = stack.copy();
+            if (!player.getInventory().add(copy)) {
+               this.spawnAtLocation((ServerLevel) player.level(), copy);
+            }
+         }
+      }
+
+      Component targetName = this.pendingExpeditionTarget != null
+              ? this.pendingExpeditionTarget.getDisplayNameComponent().copy().withStyle(this.pendingExpeditionTarget.nameColor())
+              : KoboldProfession.SCOUT.getDisplayNameComponent();
+
+      player.sendSystemMessage(Component.translatable(
+              "message.newcolleaguemod.expedition.delivered",
+              this.getScoutDisplayNameComponent().copy().withStyle(ChatFormatting.AQUA),
+              targetName
+      ).withStyle(ChatFormatting.GREEN));
+
+      if (this.pendingExpeditionDriedGhast) {
+         player.sendSystemMessage(Component.translatable("message.newcolleaguemod.expedition.dried_ghast_found")
+                 .withStyle(ChatFormatting.AQUA));
+      }
+
+      this.playSound(ModSounds.KOBOLD_ACCEPT.get(), 1.0F, 1.15F);
+      this.playSound(SoundEvents.PLAYER_LEVELUP, 0.7F, 1.3F);
+      if (this.level() instanceof ServerLevel sl) {
+         sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2D, this.getZ(), 14, 0.35D, 0.4D, 0.35D, 0.08D);
+      }
+
+      this.pendingExpeditionItems.clear();
+      this.pendingExpeditionTarget = null;
+      this.pendingExpeditionDriedGhast = false;
+      this.entityData.set(DATA_HAS_EXPEDITION_REWARD, false);
+   }
+
    public void setProfessionXP(int xp) {
       this.entityData.set(DATA_PROFESSION_XP, Math.max(0, xp));
    }
@@ -1321,7 +1411,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                   this.inventory.addItem(new ItemStack(Items.IRON_AXE));
                }
 
-               if (!this.hasWeaponInInventory()) {
+               if (!this.hasRangedWeapon()) {
                   this.inventory.addItem(new ItemStack(Items.BOW));
                }
 
@@ -1375,7 +1465,8 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             } else if (nextTier == 4) {
                this.inventory.addItem(new ItemStack(Items.CROSSBOW));
                this.inventory.addItem(new ItemStack(Items.BOW));
-               this.inventory.addItem(new ItemStack(Items.ARROW, 128));
+               this.inventory.addItem(new ItemStack(Items.ARROW, 64));
+               this.inventory.addItem(new ItemStack(Items.ARROW, 64));
                this.inventory.addItem(new ItemStack(Items.DIAMOND_SWORD));
                this.equipEliteGuardEquipment(true);
                this.autoEquipWeaponsAndShield();
@@ -3568,6 +3659,8 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             member.setTribeName(newTribeName);
             member.setOwnerUUID(player.getUUID());
             member.setRebel(false);
+            member.setCommandStance(AbstractTribalEntity.CommandStance.WORK);
+            member.setGuardPosition(null);
             member.setProfessionTier(1);
             member.setProfessionXP(0);
             member.setPersistenceRequired();
@@ -3869,7 +3962,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
    }
 
    public void updatePatrolSquad() {
-      if ((this.isDefender() || this.isAnyQueen()) && this.getProfession() != AbstractTribalEntity.KoboldProfession.SORCERESS && !this.level().isClientSide()) {
+      if ((this.isDefender() || this.isAnyQueen()) && !this.level().isClientSide()) {
          List<AbstractTribalEntity> defenders = this.level()
             .getEntitiesOfClass(
                AbstractTribalEntity.class,
@@ -3885,7 +3978,7 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
          } else {
             defenders.sort(Comparator.comparing(Entity::getUUID));
             List<AbstractTribalEntity> guards = new ArrayList<>();
-            List<AbstractTribalEntity> vigilantes = new ArrayList<>();
+            List<AbstractTribalEntity> rangedOrMagic = new ArrayList<>();
             AbstractTribalEntity queenMember = null;
 
             for (AbstractTribalEntity d : defenders) {
@@ -3893,8 +3986,9 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                   queenMember = d;
                } else if (d.getProfession() == AbstractTribalEntity.KoboldProfession.GUARD) {
                   guards.add(d);
-               } else if (d.getProfession() == AbstractTribalEntity.KoboldProfession.VIGILANT) {
-                  vigilantes.add(d);
+               } else if (d.getProfession() == AbstractTribalEntity.KoboldProfession.VIGILANT
+                  || d.getProfession() == AbstractTribalEntity.KoboldProfession.SORCERESS) {
+                  rangedOrMagic.add(d);
                }
             }
 
@@ -3923,9 +4017,9 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                squads.get(i % k).add(guards.get(i));
             }
 
-            for (int j = 0; j < vigilantes.size(); j++) {
+            for (int j = 0; j < rangedOrMagic.size(); j++) {
                int targetSquad = (k - 1 - j % k) % k;
-               squads.get(targetSquad).add(vigilantes.get(j));
+               squads.get(targetSquad).add(rangedOrMagic.get(j));
             }
 
             for (int s = 0; s < k; s++) {
@@ -8000,33 +8094,39 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
       BlockPos fallbackChest = null;
       boolean isFarmer = this.getProfession() == AbstractTribalEntity.KoboldProfession.FARMER;
 
-      for (BlockPos pos : chests) {
-         if (isFarmer && !this.level().getBlockState(pos).is(Blocks.BARREL)) {
-            continue; // La Granjera extrae semillas únicamente de barriles
+      for (int pass = 0; pass < (isFarmer ? 2 : 1); pass++) {
+         boolean requireBarrel = isFarmer && pass == 0;
+         for (BlockPos pos : chests) {
+            if (requireBarrel && !this.level().getBlockState(pos).is(Blocks.BARREL)) {
+               continue;
+            }
+
+            Container c = getChestContainer(this.level(), pos);
+            if (c != null && !c.isEmpty()) {
+               boolean hasSeeds = false;
+
+               for (int i = 0; i < c.getContainerSize(); i++) {
+                  ItemStack stack = c.getItem(i);
+                  if (isPlantableSeed(stack) || (isFarmer && isSeedItem(stack))) {
+                     hasSeeds = true;
+                     break;
+                  }
+               }
+
+               if (hasSeeds) {
+                  AbstractTribalEntity.ChestCategory purpose = getChestPurpose(this.level(), pos);
+                  if (purpose == AbstractTribalEntity.ChestCategory.SEEDS || purpose == null) {
+                     return pos;
+                  }
+
+                  if (fallbackChest == null) {
+                     fallbackChest = pos;
+                  }
+               }
+            }
          }
-
-         Container c = getChestContainer(this.level(), pos);
-         if (c != null && !c.isEmpty()) {
-            boolean hasSeeds = false;
-
-            for (int i = 0; i < c.getContainerSize(); i++) {
-               ItemStack stack = c.getItem(i);
-               if (isPlantableSeed(stack) || (isFarmer && isSeedItem(stack))) {
-                  hasSeeds = true;
-                  break;
-               }
-            }
-
-            if (hasSeeds) {
-               AbstractTribalEntity.ChestCategory purpose = getChestPurpose(this.level(), pos);
-               if (purpose == AbstractTribalEntity.ChestCategory.SEEDS || purpose == null) {
-                  return pos;
-               }
-
-               if (fallbackChest == null) {
-                  fallbackChest = pos;
-               }
-            }
+         if (fallbackChest != null) {
+            return fallbackChest;
          }
       }
 
@@ -8208,52 +8308,59 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
       BlockPos bestDesignated = null;
       BlockPos bestMatchingContent = null;
       BlockPos bestEmpty = null;
-      boolean farmerBarrelOnly = this.getProfession() == AbstractTribalEntity.KoboldProfession.FARMER
+      boolean preferBarrel = this.getProfession() == AbstractTribalEntity.KoboldProfession.FARMER
          && (cat == AbstractTribalEntity.ChestCategory.FOOD || cat == AbstractTribalEntity.ChestCategory.SEEDS);
 
-      for (BlockPos pos : chests) {
-         if (farmerBarrelOnly && !this.level().getBlockState(pos).is(Blocks.BARREL)) {
-            continue; // La Granjera almacena cosechas y semillas exclusivamente en barriles
-         }
+      // Si es Granjera, intentar primero exclusivamente con barriles; si no hay barriles disponibles, usar cofres como fallback
+      for (int pass = 0; pass < (preferBarrel ? 2 : 1); pass++) {
+         boolean requireBarrel = preferBarrel && pass == 0;
+         for (BlockPos pos : chests) {
+            if (requireBarrel && !this.level().getBlockState(pos).is(Blocks.BARREL)) {
+               continue;
+            }
 
-         Container c = getChestContainer(this.level(), pos);
-         if (c != null) {
-            boolean hasSpace = false;
-            boolean hasMatchingItems = false;
+            Container c = getChestContainer(this.level(), pos);
+            if (c != null) {
+               boolean hasSpace = false;
+               boolean hasMatchingItems = false;
 
-            for (int i = 0; i < c.getContainerSize(); i++) {
-               ItemStack slot = c.getItem(i);
-               if (slot.isEmpty()) {
-                  hasSpace = true;
-               } else {
-                  if (getCategoryForItem(slot) == cat
-                     || (farmerBarrelOnly && cat == AbstractTribalEntity.ChestCategory.FOOD && isHarvestCropItem(slot))
-                     || (farmerBarrelOnly && cat == AbstractTribalEntity.ChestCategory.SEEDS && isSeedItem(slot))) {
-                     hasMatchingItems = true;
-                  }
-
-                  if (slot.getCount() < slot.getMaxStackSize()) {
+               for (int i = 0; i < c.getContainerSize(); i++) {
+                  ItemStack slot = c.getItem(i);
+                  if (slot.isEmpty()) {
                      hasSpace = true;
-                  }
-               }
-            }
-
-            if (hasSpace) {
-               AbstractTribalEntity.ChestCategory purpose = getChestPurpose(this.level(), pos);
-               if (purpose == cat) {
-                  if (bestDesignated == null) {
-                     bestDesignated = pos;
-                  }
-               } else if (purpose == null) {
-                  if (c.isEmpty()) {
-                     if (bestEmpty == null) {
-                        bestEmpty = pos;
+                  } else {
+                     if (getCategoryForItem(slot) == cat
+                        || (preferBarrel && cat == AbstractTribalEntity.ChestCategory.FOOD && isHarvestCropItem(slot))
+                        || (preferBarrel && cat == AbstractTribalEntity.ChestCategory.SEEDS && isSeedItem(slot))) {
+                        hasMatchingItems = true;
                      }
-                  } else if (hasMatchingItems && bestMatchingContent == null) {
-                     bestMatchingContent = pos;
+
+                     if (slot.getCount() < slot.getMaxStackSize()) {
+                        hasSpace = true;
+                     }
+                  }
+               }
+
+               if (hasSpace) {
+                  AbstractTribalEntity.ChestCategory purpose = getChestPurpose(this.level(), pos);
+                  if (purpose == cat) {
+                     if (bestDesignated == null) {
+                        bestDesignated = pos;
+                     }
+                  } else if (purpose == null) {
+                     if (c.isEmpty()) {
+                        if (bestEmpty == null) {
+                           bestEmpty = pos;
+                        }
+                     } else if (hasMatchingItems && bestMatchingContent == null) {
+                        bestMatchingContent = pos;
+                     }
                   }
                }
             }
+         }
+         if (bestDesignated != null || bestMatchingContent != null || bestEmpty != null) {
+            break;
          }
       }
 
@@ -8584,9 +8691,6 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             break;
          }
          case RESTOCK_SEEDS: {
-            if (isFarmer && !isBarrel) {
-               break; // La Granjera extrae semillas exclusivamente de barriles
-            }
             int targetTotal = 16;
             int current = this.getSeedCount();
 
@@ -8717,11 +8821,6 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             break;
          }
          case STORE:
-            if (isFarmer
-               && (task.category == AbstractTribalEntity.ChestCategory.FOOD || task.category == AbstractTribalEntity.ChestCategory.SEEDS)
-               && !isBarrel) {
-               break; // La Granjera almacena cosechas y semillas únicamente en barriles
-            }
             if (container.isEmpty() && getChestPurpose(this.level(), task.chestPos) == null) {
                setChestPurpose(this.level(), task.chestPos, task.category);
             }
@@ -9251,14 +9350,15 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             return this.getTarget() != null ? -1.0 : 3.0;
          }
       } else if (prof == AbstractTribalEntity.KoboldProfession.HUNTER) {
-         if (isAxe(stack)) {
-            return 10.0 + this.getWeaponDamage(stack);
-         } else if (!isRangedWeapon(stack)) {
-            return 1.0 + this.getWeaponDamage(stack);
-         } else if (this.hasArrows()) {
-            return 9.5;
-         } else {
+         if (isRangedWeapon(stack)) {
+            if (this.hasArrows()) {
+               return stack.getItem() instanceof CrossbowItem ? 21.0 : 20.0;
+            }
             return this.getTarget() != null ? -1.0 : 2.0;
+         } else if (isAxe(stack)) {
+            return 10.0 + this.getWeaponDamage(stack);
+         } else {
+            return 1.0 + this.getWeaponDamage(stack);
          }
       } else if (isRangedWeapon(stack)) {
          if (this.hasArrows()) {
@@ -9716,7 +9816,8 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
 
    public boolean isEquipmentAllowedByTribeTier(ItemStack stack) {
       int itemTier = getItemEquipmentTier(stack);
-      return itemTier == 0 ? true : itemTier <= this.getVillageTier().getLevel();
+      int allowedTier = Math.max(this.getVillageTier().getLevel(), this.isAnyQueen() ? 1 : this.getProfessionTier());
+      return itemTier == 0 ? true : itemTier <= allowedTier;
    }
 
    public boolean isAppropriateToolForProfession(ItemStack stack) {
@@ -10376,8 +10477,6 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
                      }
 
                      return true;
-                  case SORCERESS:
-                     return false;
                   default:
                      if (this.isMagicUser()) {
                         return false;
@@ -10557,6 +10656,12 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
             boolean isAlly = this.isOwnedBy(player);
             if (understands && isAlly) {
                ItemStack itemInHand = player.getItemInHand(hand);
+               if (!player.isShiftKeyDown() && this.hasPendingExpeditionReward()) {
+                  if (!this.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {
+                     this.deliverPendingExpeditionRewards(serverPlayer);
+                  }
+                  return InteractionResult.SUCCESS;
+               }
                if (player.isShiftKeyDown()) {
                   if (!this.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {
                      serverPlayer.openMenu(
@@ -13026,6 +13131,13 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
       output.putBoolean("CanTillWildLand", this.canTillWildLand);
       output.putString("MinerMiningMode", this.minerMiningMode.name());
       output.putString("MinerTargetResource", this.minerTargetResource.name());
+      if (!this.pendingExpeditionItems.isEmpty()) {
+         output.store("PendingExpeditionItems", ItemStack.CODEC.listOf(), new ArrayList<>(this.pendingExpeditionItems));
+      }
+      if (this.pendingExpeditionTarget != null) {
+         output.putString("PendingExpeditionTarget", this.pendingExpeditionTarget.name());
+      }
+      output.putBoolean("PendingExpeditionDriedGhast", this.pendingExpeditionDriedGhast);
       if (this.designatedAttackCreepers != null) {
          output.putBoolean("HasCreeperDirective", true);
          output.putBoolean("DesignatedAttackCreepers", this.designatedAttackCreepers);
@@ -13245,6 +13357,18 @@ public abstract class AbstractTribalEntity extends PathfinderMob implements Merc
       } catch (Exception ignored) {
          this.minerTargetResource = MinerTargetResource.ALL;
       }
+
+      this.pendingExpeditionItems.clear();
+      input.read("PendingExpeditionItems", ItemStack.CODEC.listOf()).ifPresent(list -> {
+         for (ItemStack s : list) {
+            if (s != null && !s.isEmpty()) {
+               this.pendingExpeditionItems.add(s);
+            }
+         }
+      });
+      this.pendingExpeditionTarget = ScoutExpeditionTarget.byName(input.getStringOr("PendingExpeditionTarget", ""));
+      this.pendingExpeditionDriedGhast = input.getBooleanOr("PendingExpeditionDriedGhast", false);
+      this.entityData.set(DATA_HAS_EXPEDITION_REWARD, !this.pendingExpeditionItems.isEmpty());
 
       if (input.getBooleanOr("HasCreeperDirective", false)) {
          this.designatedAttackCreepers = input.getBooleanOr("DesignatedAttackCreepers", false);

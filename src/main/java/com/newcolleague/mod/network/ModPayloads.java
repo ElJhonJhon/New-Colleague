@@ -38,6 +38,11 @@ public class ModPayloads {
                 ChangeWeaponSpecialtyPayload.STREAM_CODEC,
                 ChangeWeaponSpecialtyPayload::handle
         );
+        registrar.playToServer(
+                StartScoutExpeditionPayload.TYPE,
+                StartScoutExpeditionPayload.STREAM_CODEC,
+                StartScoutExpeditionPayload::handle
+        );
         registrar.playToClient(
                 OpenTribalBuildingPayload.TYPE,
                 OpenTribalBuildingPayload.STREAM_CODEC,
