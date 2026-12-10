@@ -47,6 +47,7 @@ public class KoboldScoutGoal extends Goal {
     public boolean canUse() {
         if (this.kobold.isSleeping() || this.kobold.isInPowerStruggle()) return false;
         if (this.kobold.getProfession() != KoboldProfession.SCOUT) return false;
+        if (this.kobold.hasPendingExpeditionReward()) return false;
         if (this.kobold.isOwned() && this.kobold.getCommandStance() != CommandStance.WORK) return false;
         return true;
     }

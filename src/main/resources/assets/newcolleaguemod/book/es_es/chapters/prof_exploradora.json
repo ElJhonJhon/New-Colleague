@@ -1,7 +1,7 @@
 {
   "id": "prof_exploradora",
   "title": "Exploradora",
-  "subtitle": "Sigilo y mapeo",
+  "subtitle": "Expediciones y mapas",
   "category": "profesiones",
   "unlockId": "professions",
   "lockedHint": "Acércate o interactúa con una Kobold.",
@@ -15,26 +15,57 @@
           "x": 0,
           "y": 20,
           "width": 128,
-          "text": "Ojos y oídos fuera del campamento.\n\nFuncionamiento:\nExplora en espiral hasta 256 bloques, evade amenazas en sigilo y entrega informes a la Reina al caer la tarde."
+          "text": "Rastreadora experta capaz de emprender viajes largos.\n\nFuncionamiento:\nCuando permanece en la aldea patrulla en sigilo y reporta a la Reina. Además, desde su inventario puedes enviarla en expedición para cartografiar estructuras."
         },
         {
           "type": "item",
           "item": "minecraft:filled_map",
           "x": 4,
-          "y": 132,
-          "label": "Puntos de interés"
+          "y": 134,
+          "label": "Mapas de expedición"
         }
       ]
     },
     {
-      "heading": "Tiers y Cambios",
+      "heading": "Viajes y Provisiones",
       "elements": [
         {
           "type": "text",
           "x": 0,
           "y": 20,
           "width": 128,
-          "text": "Cambio: reasignable según la fase de expansión del clan.\n\nTiers y Beneficios:\nAl subir de Tier sobrevive con mayor facilidad en rutas largas registrando bosques, canteras y clanes rivales."
+          "text": "Requisitos:\nCada viaje exige 1 Mapa vacío, raciones de comida (pan o carne) y, en rutas lejanas, brújula o materiales.\n\nVentaja de equipo:\nUn Catalejo equipado o en su mochila reduce un 15% el tiempo del viaje."
+        },
+        {
+          "type": "item",
+          "item": "minecraft:spyglass",
+          "x": 4,
+          "y": 134,
+          "label": "Acelera viajes (-15%)"
+        }
+      ]
+    },
+    {
+      "heading": "Tiers (1 y 2)",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Tier 1 (Novata):\nAldeas Vanilla, Aldeas Kobold (cercana o por bioma), Portales en ruinas, Iglús, Cabañas y Ruinas de sendero.\n\nTier 2 (Aprendiz):\nCueva de Spike, Naufragios, Ruinas marinas, Minas, Templos y Puestos de saqueadores."
+        }
+      ]
+    },
+    {
+      "heading": "Tiers (3 y 4)",
+      "elements": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 20,
+          "width": 128,
+          "text": "Tier 3 (Veterana):\nMonumentos, Cámaras de combate, Stronghold y rutas del Nether (Fortaleza, Bastión, Portal y Fósiles).\n\nTier 4 (Maestra):\nMansiones, Ciudades Antiguas y Ciudades del End.\n(Llévala al Nether o End para buscar allí)."
         }
       ]
     }
