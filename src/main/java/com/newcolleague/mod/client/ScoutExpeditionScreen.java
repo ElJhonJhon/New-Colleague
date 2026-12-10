@@ -7,14 +7,17 @@ import com.newcolleague.mod.entity.scout.ScoutExpeditionTarget.ExpeditionDimensi
 import com.newcolleague.mod.network.StartScoutExpeditionPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -36,6 +39,7 @@ public class ScoutExpeditionScreen extends Screen {
     private int scrollOffset = 0;
     private int selectedIndex = 0;
 
+    private final List<ExpeditionRowButton> rowButtons = new ArrayList<>();
     private Button sendButton;
     private Button scrollUpButton;
     private Button scrollDownButton;
@@ -51,6 +55,8 @@ public class ScoutExpeditionScreen extends Screen {
 
     @Override
     protected void init() {
+        this.rowButtons.clear();
+
         int cardLeft = (this.width - CARD_W) / 2;
         int cardTop = (this.height - CARD_H) / 2;
 
@@ -58,6 +64,12 @@ public class ScoutExpeditionScreen extends Screen {
         int listTop = cardTop + 36;
         int detailLeft = listLeft + LIST_W + 10;
         int detailW = CARD_W - LIST_W - 30;
+
+        for (int i = 0; i < VISIBLE_ROWS; i++) {
+            int rowY = listTop + i * (ROW_H + ROW_GAP);
+            ExpeditionRowButton rowBtn = this.addRenderableWidget(new ExpeditionRowButton(i, listLeft, rowY, LIST_W, ROW_H));
+            this.rowButtons.add(rowBtn);
+        }
 
         this.scrollUpButton = this.addRenderableWidget(Button.builder(
                 Component.literal("▲"),
@@ -89,6 +101,17 @@ public class ScoutExpeditionScreen extends Screen {
     }
 
     private void updateButtonStates() {
+        for (int i = 0; i < this.rowButtons.size(); i++) {
+            int idx = this.scrollOffset + i;
+            ExpeditionRowButton btn = this.rowButtons.get(i);
+            boolean exists = idx < this.orderedTargets.size();
+            btn.visible = exists;
+            btn.active = exists;
+            if (exists) {
+                btn.setMessage(this.orderedTargets.get(idx).getDisplayNameComponent());
+            }
+        }
+
         int maxScroll = Math.max(0, this.orderedTargets.size() - VISIBLE_ROWS);
         if (this.scrollUpButton != null) {
             this.scrollUpButton.active = this.scrollOffset > 0;
@@ -129,29 +152,6 @@ public class ScoutExpeditionScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0) {
-            int cardLeft = (this.width - CARD_W) / 2;
-            int cardTop = (this.height - CARD_H) / 2;
-            int listLeft = cardLeft + 10;
-            int listTop = cardTop + 36;
-
-            for (int i = 0; i < VISIBLE_ROWS; i++) {
-                int idx = this.scrollOffset + i;
-                if (idx >= this.orderedTargets.size()) break;
-                int rowY = listTop + i * (ROW_H + ROW_GAP);
-                if (event.x() >= listLeft && event.x() <= listLeft + LIST_W
-                        && event.y() >= rowY && event.y() <= rowY + ROW_H) {
-                    this.selectedIndex = idx;
-                    updateButtonStates();
-                    return true;
-                }
-            }
-        }
-        return super.mouseClicked(event, doubleClick);
-    }
-
-    @Override
     public void extractRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float partialTick) {
         this.extractTransparentBackground(gui);
         updateButtonStates();
@@ -181,55 +181,9 @@ public class ScoutExpeditionScreen extends Screen {
         );
         gui.text(this.font, subtitle, cardLeft + (CARD_W - this.font.width(subtitle)) / 2, cardTop + 20, 0xFFCCE8E4, true);
 
-        // Lista izquierda de estructuras
+        // Panel derecho con detalles del destino seleccionado
         int listLeft = cardLeft + 10;
         int listTop = cardTop + 36;
-        for (int i = 0; i < VISIBLE_ROWS; i++) {
-            int idx = this.scrollOffset + i;
-            if (idx >= this.orderedTargets.size()) break;
-            ScoutExpeditionTarget target = this.orderedTargets.get(idx);
-            int rowY = listTop + i * (ROW_H + ROW_GAP);
-
-            boolean selected = idx == this.selectedIndex;
-            boolean hovered = mouseX >= listLeft && mouseX <= listLeft + LIST_W && mouseY >= rowY && mouseY <= rowY + ROW_H;
-            boolean unlocked = this.scoutTier >= target.requiredTier();
-            boolean sameDim = this.currentDimension == target.dimension();
-
-            int bg = selected ? 0xCC1E3A3A : (hovered ? 0xAA19282B : 0x88131A20);
-            gui.fill(listLeft, rowY, listLeft + LIST_W, rowY + ROW_H, bg);
-            if (selected) {
-                gui.outline(listLeft, rowY, LIST_W, ROW_H, borderColor);
-            } else {
-                gui.outline(listLeft, rowY, LIST_W, ROW_H, 0x55445566);
-            }
-
-            gui.item(new ItemStack(target.iconItem()), listLeft + 3, rowY + 3);
-
-            int nameColor = (unlocked && sameDim) ? 0xFFFFFFFF : 0xFF88949E;
-            String rawName = target.getDisplayNameComponent().getString();
-            String clippedName = this.font.plainSubstrByWidth(rawName, LIST_W - 64);
-            if (!clippedName.equals(rawName)) {
-                clippedName = this.font.plainSubstrByWidth(rawName, LIST_W - 70) + "..";
-            }
-            gui.text(this.font, clippedName, listLeft + 22, rowY + 4, nameColor, true);
-
-            String subBadge;
-            int badgeColor;
-            if (!sameDim) {
-                subBadge = target.dimension().getDisplayNameComponent().getString();
-                badgeColor = 0xFFAA7766;
-            } else if (!unlocked) {
-                subBadge = "Tier " + target.requiredTier();
-                badgeColor = 0xFFFF6666;
-            } else {
-                double days = target.getEffectiveDays(this.scoutTier, this.hasSpyglass);
-                subBadge = "T" + target.requiredTier() + " · " + formatDays(days) + "d";
-                badgeColor = 0xFF77EECC;
-            }
-            gui.text(this.font, subBadge, listLeft + 22, rowY + 13, badgeColor, false);
-        }
-
-        // Panel derecho con detalles del destino seleccionado
         int detailLeft = listLeft + LIST_W + 10;
         int detailTop = listTop;
         int detailW = CARD_W - LIST_W - 30;
@@ -345,5 +299,78 @@ public class ScoutExpeditionScreen extends Screen {
             return String.valueOf((int) days);
         }
         return String.format(Locale.ROOT, "%.1f", days);
+    }
+
+    private final class ExpeditionRowButton extends AbstractButton {
+        private final int slotIndex;
+
+        private ExpeditionRowButton(int slotIndex, int x, int y, int width, int height) {
+            super(x, y, width, height, Component.empty());
+            this.slotIndex = slotIndex;
+        }
+
+        @Override
+        public void onPress(InputWithModifiers input) {
+            int idx = ScoutExpeditionScreen.this.scrollOffset + this.slotIndex;
+            if (idx >= 0 && idx < ScoutExpeditionScreen.this.orderedTargets.size()) {
+                ScoutExpeditionScreen.this.selectedIndex = idx;
+                ScoutExpeditionScreen.this.updateButtonStates();
+            }
+        }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor gui, int mouseX, int mouseY, float partialTick) {
+            int idx = ScoutExpeditionScreen.this.scrollOffset + this.slotIndex;
+            if (idx < 0 || idx >= ScoutExpeditionScreen.this.orderedTargets.size()) {
+                return;
+            }
+
+            ScoutExpeditionTarget target = ScoutExpeditionScreen.this.orderedTargets.get(idx);
+            boolean selected = idx == ScoutExpeditionScreen.this.selectedIndex;
+            boolean hovered = this.isHoveredOrFocused();
+            boolean unlocked = ScoutExpeditionScreen.this.scoutTier >= target.requiredTier();
+            boolean sameDim = ScoutExpeditionScreen.this.currentDimension == target.dimension();
+
+            int x = this.getX();
+            int y = this.getY();
+            int w = this.getWidth();
+            int h = this.getHeight();
+            int borderColor = 0xFF3FD8C0;
+
+            int bg = selected ? 0xCC1E3A3A : (hovered ? 0xAA1F3238 : 0x88131A20);
+            gui.fill(x, y, x + w, y + h, bg);
+            gui.outline(x, y, w, h, selected ? borderColor : (hovered ? 0xAA66B8AA : 0x55445566));
+
+            gui.item(new ItemStack(target.iconItem()), x + 3, y + 3);
+
+            int nameColor = (unlocked && sameDim) ? 0xFFFFFFFF : 0xFF88949E;
+            String rawName = target.getDisplayNameComponent().getString();
+            int maxTextW = w - 26;
+            String clippedName = ScoutExpeditionScreen.this.font.plainSubstrByWidth(rawName, maxTextW);
+            if (!clippedName.equals(rawName)) {
+                clippedName = ScoutExpeditionScreen.this.font.plainSubstrByWidth(rawName, maxTextW - 6) + "..";
+            }
+            gui.text(ScoutExpeditionScreen.this.font, clippedName, x + 22, y + 3, nameColor, true);
+
+            String subBadge;
+            int badgeColor;
+            if (!sameDim) {
+                subBadge = target.dimension().getDisplayNameComponent().getString();
+                badgeColor = 0xFFAA7766;
+            } else if (!unlocked) {
+                subBadge = "Tier " + target.requiredTier();
+                badgeColor = 0xFFFF6666;
+            } else {
+                double days = target.getEffectiveDays(ScoutExpeditionScreen.this.scoutTier, ScoutExpeditionScreen.this.hasSpyglass);
+                subBadge = "T" + target.requiredTier() + " · " + formatDays(days) + "d";
+                badgeColor = 0xFF77EECC;
+            }
+            gui.text(ScoutExpeditionScreen.this.font, subBadge, x + 22, y + 12, badgeColor, false);
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput) {
+            this.defaultButtonNarrationText(narrationElementOutput);
+        }
     }
 }
