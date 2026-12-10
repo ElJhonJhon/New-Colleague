@@ -58,6 +58,7 @@ public class KoboldAlchemistGoal extends Goal {
     private int healCooldown = 0;
     private int brewCooldown = 0;
     private int combatSupportCooldown = 0;
+    private int pathFailTicks = 0;
 
     public KoboldAlchemistGoal(KoboldGirlEntity kobold, double speedModifier) {
         this.kobold = kobold;
@@ -67,6 +68,10 @@ public class KoboldAlchemistGoal extends Goal {
 
     @Override
     public boolean canUse() {
+        if (this.healCooldown > 0) this.healCooldown--;
+        if (this.brewCooldown > 0) this.brewCooldown--;
+        if (this.combatSupportCooldown > 0) this.combatSupportCooldown--;
+
         if (this.kobold.isSleeping() || this.kobold.isInPowerStruggle()) {
             return false;
         }
@@ -114,8 +119,14 @@ public class KoboldAlchemistGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (this.kobold.isSleeping() || this.kobold.isInPowerStruggle()) return false;
-        if (this.healTarget != null && this.healTarget.isAlive() && this.healTarget.getHealth() < this.healTarget.getMaxHealth()) {
+        if (this.kobold.isSleeping() || this.kobold.isInPowerStruggle() || this.pathFailTicks > 140) return false;
+        if (this.kobold.getProfession() != KoboldProfession.ALCHEMIST) return false;
+        if (this.kobold.isOwned() && this.kobold.getCommandStance() != CommandStance.WORK) return false;
+        if (!this.kobold.isWorkScheduleTime() || this.kobold.isSleepTime()) return false;
+        if (this.healTarget != null && this.healTarget.isAlive()
+                && (this.healTarget.getHealth() < this.healTarget.getMaxHealth()
+                || this.healTarget.hasEffect(MobEffects.POISON)
+                || this.healTarget.hasEffect(MobEffects.WITHER))) {
             return true;
         }
         if (this.currentBrewingStandPos != null) {
@@ -127,22 +138,13 @@ public class KoboldAlchemistGoal extends Goal {
     @Override
     public void start() {
         this.actionTicks = 0;
+        this.pathFailTicks = 0;
         if (this.healTarget != null) {
             this.kobold.getNavigation().moveTo(this.healTarget, this.speedModifier);
         } else if (this.currentBrewingStandPos != null) {
-            this.kobold.getNavigation().moveTo(
-                    this.currentBrewingStandPos.getX() + 0.5D,
-                    this.currentBrewingStandPos.getY(),
-                    this.currentBrewingStandPos.getZ() + 0.5D,
-                    this.speedModifier
-            );
+            this.navigateToBlock(this.currentBrewingStandPos);
         } else if (this.currentForageTarget != null) {
-            this.kobold.getNavigation().moveTo(
-                    this.currentForageTarget.getX() + 0.5D,
-                    this.currentForageTarget.getY(),
-                    this.currentForageTarget.getZ() + 0.5D,
-                    this.speedModifier
-            );
+            this.navigateToBlock(this.currentForageTarget);
         }
     }
 
@@ -152,8 +154,32 @@ public class KoboldAlchemistGoal extends Goal {
         this.currentBrewingStandPos = null;
         this.healTarget = null;
         this.actionTicks = 0;
-        this.searchCooldown = this.kobold.isWorkScheduleTime() ? 3 : 20;
+        this.searchCooldown = (this.pathFailTicks > 140) ? 40 : (this.kobold.isWorkScheduleTime() ? 3 : 20);
+        this.pathFailTicks = 0;
         this.kobold.getNavigation().stop();
+    }
+
+    private void navigateToBlock(BlockPos targetPos) {
+        double distSq = this.kobold.distanceToSqr(targetPos.getX() + 0.5D, targetPos.getY(), targetPos.getZ() + 0.5D);
+        if (distSq > 26.0D * 26.0D) {
+            net.minecraft.world.phys.Vec3 dir = new net.minecraft.world.phys.Vec3(
+                    targetPos.getX() + 0.5D - this.kobold.getX(),
+                    0.0D,
+                    targetPos.getZ() + 0.5D - this.kobold.getZ()
+            );
+            double hLen = dir.horizontalDistance();
+            if (hLen > 0.1D) {
+                net.minecraft.world.phys.Vec3 step = this.kobold.position().add(dir.scale(22.0D / hLen));
+                int wy = this.kobold.level().getHeight(
+                        net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                        (int) Math.floor(step.x),
+                        (int) Math.floor(step.z)
+                );
+                this.kobold.getNavigation().moveTo(step.x, wy, step.z, this.speedModifier);
+                return;
+            }
+        }
+        this.kobold.getNavigation().moveTo(targetPos.getX() + 0.5D, targetPos.getY(), targetPos.getZ() + 0.5D, this.speedModifier);
     }
 
     @Override
@@ -167,7 +193,10 @@ public class KoboldAlchemistGoal extends Goal {
 
         // Rama A: Auxilio médico a aliada
         if (this.healTarget != null) {
-            if (!this.healTarget.isAlive() || this.healTarget.getHealth() >= this.healTarget.getMaxHealth()) {
+            if (!this.healTarget.isAlive()
+                    || (this.healTarget.getHealth() >= this.healTarget.getMaxHealth()
+                    && !this.healTarget.hasEffect(MobEffects.POISON)
+                    && !this.healTarget.hasEffect(MobEffects.WITHER))) {
                 this.healTarget = null;
                 this.stop();
                 return;
@@ -177,6 +206,7 @@ public class KoboldAlchemistGoal extends Goal {
             double distSq = this.kobold.distanceToSqr(this.healTarget);
 
             if (distSq <= 6.25D) {
+                this.pathFailTicks = 0;
                 this.kobold.getNavigation().stop();
                 this.actionTicks++;
                 if (this.actionTicks >= 20) {
@@ -185,8 +215,11 @@ public class KoboldAlchemistGoal extends Goal {
                     this.healTarget = null;
                     this.stop();
                 }
-            } else if (this.kobold.getNavigation().isDone()) {
-                this.kobold.getNavigation().moveTo(this.healTarget, this.speedModifier);
+            } else {
+                this.pathFailTicks++;
+                if (this.kobold.getNavigation().isDone() || this.pathFailTicks % 20 == 0) {
+                    this.kobold.getNavigation().moveTo(this.healTarget, this.speedModifier);
+                }
             }
             return;
         }
@@ -215,6 +248,7 @@ public class KoboldAlchemistGoal extends Goal {
             );
 
             if (distSq <= 6.25D) {
+                this.pathFailTicks = 0;
                 this.kobold.getNavigation().stop();
                 this.actionTicks++;
 
@@ -235,13 +269,11 @@ public class KoboldAlchemistGoal extends Goal {
                     this.brewCooldown = 300; // 15s de enfriamiento entre destilaciones
                     this.stop();
                 }
-            } else if (this.kobold.getNavigation().isDone()) {
-                this.kobold.getNavigation().moveTo(
-                        this.currentBrewingStandPos.getX() + 0.5D,
-                        this.currentBrewingStandPos.getY(),
-                        this.currentBrewingStandPos.getZ() + 0.5D,
-                        this.speedModifier
-                );
+            } else {
+                this.pathFailTicks++;
+                if (this.kobold.getNavigation().isDone() || this.pathFailTicks % 20 == 0) {
+                    this.navigateToBlock(this.currentBrewingStandPos);
+                }
             }
             return;
         }
@@ -270,6 +302,7 @@ public class KoboldAlchemistGoal extends Goal {
             );
 
             if (distSq <= 6.25D) {
+                this.pathFailTicks = 0;
                 this.kobold.getNavigation().stop();
                 this.actionTicks++;
                 if (this.actionTicks >= 15) {
@@ -278,13 +311,11 @@ public class KoboldAlchemistGoal extends Goal {
                     this.currentForageTarget = null;
                     this.stop();
                 }
-            } else if (this.kobold.getNavigation().isDone()) {
-                this.kobold.getNavigation().moveTo(
-                        this.currentForageTarget.getX() + 0.5D,
-                        this.currentForageTarget.getY(),
-                        this.currentForageTarget.getZ() + 0.5D,
-                        this.speedModifier
-                );
+            } else {
+                this.pathFailTicks++;
+                if (this.kobold.getNavigation().isDone() || this.pathFailTicks % 20 == 0) {
+                    this.navigateToBlock(this.currentForageTarget);
+                }
             }
         }
     }
@@ -372,8 +403,8 @@ public class KoboldAlchemistGoal extends Goal {
         double bestDist = Double.MAX_VALUE;
         int radius = 24;
 
-        for (int dx = -radius; dx <= radius; dx += 2) {
-            for (int dz = -radius; dz <= radius; dz += 2) {
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
                 for (int dy = -3; dy <= 4; dy++) {
                     mpos.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
                     if (level.getBlockState(mpos).is(Blocks.BREWING_STAND)) {
@@ -646,8 +677,8 @@ public class KoboldAlchemistGoal extends Goal {
             default -> 16;
         };
 
-        for (int dx = -radius; dx <= radius; dx += 2) {
-            for (int dz = -radius; dz <= radius; dz += 2) {
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
                 for (int dy = -3; dy <= 4; dy++) {
                     mpos.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
                     if (this.kobold.isPosInsideAnyOccupiedPlot(mpos.getX(), mpos.getZ())) continue;

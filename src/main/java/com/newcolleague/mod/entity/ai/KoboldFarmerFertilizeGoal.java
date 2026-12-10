@@ -33,6 +33,7 @@ public class KoboldFarmerFertilizeGoal extends Goal {
     private int actionTicks = 0;
     private int searchCooldown = 0;
     private int fertilizeCooldown = 0;
+    private int pathFailTicks = 0;
 
     public KoboldFarmerFertilizeGoal(KoboldGirlEntity mob, double speedModifier) {
         this.kobold = mob;
@@ -73,7 +74,13 @@ public class KoboldFarmerFertilizeGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (this.kobold.isSleeping() || this.kobold.isThreatened() || this.kobold.isHunting()) {
+        if (this.kobold.isSleeping() || this.kobold.isThreatened() || this.kobold.isHunting() || this.pathFailTicks > 120) {
+            return false;
+        }
+        if (this.kobold.getProfession() != KoboldProfession.FARMER) {
+            return false;
+        }
+        if (!this.kobold.isWorkScheduleTime() || this.kobold.isSleepTime()) {
             return false;
         }
         if (this.kobold.isOwned() && this.kobold.getCommandStance() != CommandStance.WORK) {
@@ -93,6 +100,7 @@ public class KoboldFarmerFertilizeGoal extends Goal {
     public void start() {
         this.actionTicks = 0;
         this.fertilizeCooldown = 0;
+        this.pathFailTicks = 0;
         if (this.targetCropPos != null) {
             this.kobold.getNavigation().moveTo(
                     this.targetCropPos.getX() + 0.5D,
@@ -108,7 +116,9 @@ public class KoboldFarmerFertilizeGoal extends Goal {
         this.targetCropPos = null;
         this.actionTicks = 0;
         this.fertilizeCooldown = 0;
-        this.searchCooldown = this.kobold.isWorkScheduleTime() ? 3 : 15;
+        this.searchCooldown = (this.pathFailTicks > 120) ? 40 : (this.kobold.isWorkScheduleTime() ? 3 : 15);
+        this.pathFailTicks = 0;
+        this.kobold.getNavigation().stop();
     }
 
     @Override
@@ -144,6 +154,7 @@ public class KoboldFarmerFertilizeGoal extends Goal {
 
         double distSqr = this.kobold.distanceToSqr(Vec3.atCenterOf(this.targetCropPos));
         if (distSqr <= 6.25D) { // <= 2.5 bloques
+            this.pathFailTicks = 0;
             this.kobold.getNavigation().stop();
 
             if (this.fertilizeCooldown > 0) {
@@ -180,13 +191,16 @@ public class KoboldFarmerFertilizeGoal extends Goal {
             } else {
                 this.stop();
             }
-        } else if (this.kobold.getNavigation().isDone() || this.actionTicks % 20 == 0) {
-            this.kobold.getNavigation().moveTo(
-                    this.targetCropPos.getX() + 0.5D,
-                    this.targetCropPos.getY(),
-                    this.targetCropPos.getZ() + 0.5D,
-                    this.speedModifier
-            );
+        } else {
+            this.pathFailTicks++;
+            if (this.kobold.getNavigation().isDone() || this.actionTicks % 20 == 0) {
+                this.kobold.getNavigation().moveTo(
+                        this.targetCropPos.getX() + 0.5D,
+                        this.targetCropPos.getY(),
+                        this.targetCropPos.getZ() + 0.5D,
+                        this.speedModifier
+                );
+            }
         }
         this.actionTicks++;
     }

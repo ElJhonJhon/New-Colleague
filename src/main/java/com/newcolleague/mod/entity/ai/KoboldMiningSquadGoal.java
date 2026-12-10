@@ -86,6 +86,7 @@ public class KoboldMiningSquadGoal extends Goal {
     private int torchCooldown = 0;
     private int searchCooldown = 0;
     private int stuckTicks = 0;
+    private int pathFailTicks = 0;
     private @Nullable BlockPos lastStuckPos = null;
 
     // Estado de la mina
@@ -109,10 +110,10 @@ public class KoboldMiningSquadGoal extends Goal {
         if (this.kobold.isOwned() && this.kobold.getCommandStance() != CommandStance.WORK) {
             return false;
         }
-        if (!this.kobold.isWorkScheduleTime() || this.kobold.isSleepTime()) {
+        if (!this.kobold.isWorkScheduleTime() || this.kobold.isSleepTime() || this.kobold.isThreatened()) {
             return false;
         }
-        if (!this.kobold.hasPickaxe() && !this.kobold.hasShovel()) {
+        if (!this.kobold.hasPickaxe()) {
             return false;
         }
         if (!this.kobold.hasFreeInventorySlot() && this.kobold.needsChestInteraction()) {
@@ -161,7 +162,10 @@ public class KoboldMiningSquadGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (this.kobold.isSleeping() || (!this.kobold.hasPickaxe() && !this.kobold.hasShovel())) {
+        if (this.kobold.isSleeping() || this.kobold.isThreatened() || !this.kobold.hasPickaxe()) {
+            return false;
+        }
+        if (!this.kobold.isWorkScheduleTime() || this.kobold.isSleepTime()) {
             return false;
         }
         if (this.kobold.isOwned() && this.kobold.getCommandStance() != CommandStance.WORK) {
@@ -186,6 +190,7 @@ public class KoboldMiningSquadGoal extends Goal {
     @Override
     public void start() {
         this.mineTicks = 0;
+        this.pathFailTicks = 0;
         this.kobold.equipBestWorkTool();
         // Solo las mineras conquistadas mantienen la infraestructura del pozo subterráneo
         if (this.kobold.isOwned() && this.kobold.level() instanceof ServerLevel sl) {
@@ -197,13 +202,7 @@ public class KoboldMiningSquadGoal extends Goal {
         if (this.currentMineTarget != null) {
             BlockPos standPos = this.findStandablePosNear(this.kobold.level(), this.currentMineTarget);
             BlockPos navPos = standPos != null ? standPos : this.currentMineTarget;
-            this.kobold.setManualTargetY((double) navPos.getY());
-            this.kobold.getNavigation().moveTo(
-                    navPos.getX() + 0.5D,
-                    navPos.getY(),
-                    navPos.getZ() + 0.5D,
-                    this.speedModifier
-            );
+            this.navigateTowardsTarget(this.kobold.level(), navPos);
         }
     }
 
@@ -216,6 +215,7 @@ public class KoboldMiningSquadGoal extends Goal {
         this.connectedVeinQueue.clear();
         this.minedPositions.clear();
         this.mineTicks = 0;
+        this.pathFailTicks = 0;
         this.searchCooldown = this.kobold.isWorkScheduleTime() ? 2 : 20;
         this.isCaveExplorationMode = false;
         this.caveAnchorPos = null;
@@ -295,6 +295,7 @@ public class KoboldMiningSquadGoal extends Goal {
         );
 
         if (distSqr <= 16.0D || (this.kobold.getNavigation().isDone() && distSqr <= 20.0D)) {
+            this.pathFailTicks = 0;
             this.kobold.getNavigation().stop();
             this.mineTicks++;
 
@@ -337,17 +338,45 @@ public class KoboldMiningSquadGoal extends Goal {
                     this.mineObstacleBlock(level, blockToMine);
                 }
             }
-        } else if (this.kobold.getNavigation().isDone()) {
-            BlockPos standPos = this.findStandablePosNear(level, blockToMine);
-            BlockPos navPos = standPos != null ? standPos : blockToMine;
-            this.kobold.setManualTargetY((double) navPos.getY());
-            this.kobold.getNavigation().moveTo(
-                    navPos.getX() + 0.5D,
-                    navPos.getY(),
-                    navPos.getZ() + 0.5D,
-                    this.speedModifier
-            );
+        } else {
+            this.pathFailTicks++;
+            if (this.pathFailTicks > 180) {
+                ACTIVE_MINING_TARGETS.remove(this.currentMineTarget);
+                this.currentMineTarget = null;
+                this.connectedVeinQueue.clear();
+                this.pathFailTicks = 0;
+                this.searchCooldown = 40;
+                this.kobold.getNavigation().stop();
+                return;
+            }
+            if (this.kobold.getNavigation().isDone() || this.pathFailTicks % 25 == 0) {
+                BlockPos standPos = this.findStandablePosNear(level, blockToMine);
+                BlockPos navPos = standPos != null ? standPos : blockToMine;
+                this.navigateTowardsTarget(level, navPos);
+            }
         }
+    }
+
+    private void navigateTowardsTarget(Level level, BlockPos navPos) {
+        double distSq = this.kobold.distanceToSqr(navPos.getX() + 0.5D, navPos.getY(), navPos.getZ() + 0.5D);
+        if (distSq > 26.0D * 26.0D) {
+            Vec3 dir = new Vec3(navPos.getX() + 0.5D - this.kobold.getX(), 0.0D, navPos.getZ() + 0.5D - this.kobold.getZ());
+            double hLen = dir.horizontalDistance();
+            if (hLen > 0.1D) {
+                Vec3 step = this.kobold.position().add(dir.scale(22.0D / hLen));
+                int wy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(step.x), (int) Math.floor(step.z));
+                this.kobold.setManualTargetY((double) wy);
+                this.kobold.getNavigation().moveTo(step.x, wy, step.z, this.speedModifier);
+                return;
+            }
+        }
+        this.kobold.setManualTargetY((double) navPos.getY());
+        this.kobold.getNavigation().moveTo(
+                navPos.getX() + 0.5D,
+                navPos.getY(),
+                navPos.getZ() + 0.5D,
+                this.speedModifier
+        );
     }
 
     private void mineObstacleBlock(Level level, BlockPos pos) {
@@ -674,7 +703,20 @@ public class KoboldMiningSquadGoal extends Goal {
         BlockState state = level.getBlockState(pos);
         if (state.is(Blocks.LAVA) || state.is(Blocks.WATER) || !state.getFluidState().isEmpty()) {
             if (level instanceof ServerLevel sl) {
-                sl.setBlock(pos, Blocks.COBBLESTONE.defaultBlockState(), 3);
+                // Sellar bloques vecinos con fluido sin taponar permanentemente el pozo con Cobblestone
+                for (Direction dir : Direction.Plane.HORIZONTAL) {
+                    BlockPos adj = pos.relative(dir);
+                    BlockState adjState = sl.getBlockState(adj);
+                    if (adjState.is(Blocks.LAVA) || adjState.is(Blocks.WATER) || !adjState.getFluidState().isEmpty()) {
+                        sl.setBlock(adj, Blocks.COBBLESTONE.defaultBlockState(), 3);
+                    }
+                }
+                BlockPos below = pos.below();
+                BlockState belowState = sl.getBlockState(below);
+                if (belowState.is(Blocks.LAVA) || belowState.is(Blocks.WATER) || !belowState.getFluidState().isEmpty()) {
+                    sl.setBlock(below, Blocks.COBBLESTONE.defaultBlockState(), 3);
+                }
+                sl.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                 this.kobold.playSound(SoundEvents.LAVA_EXTINGUISH, 0.8F, 1.2F);
             }
             return true;
@@ -894,11 +936,11 @@ public class KoboldMiningSquadGoal extends Goal {
         BlockPos bestStone = null;
         double bestStoneDist = Double.MAX_VALUE;
 
-        // Explorar la periferia exterior de la aldea (entre 44 y 68 bloques del centro urbano)
-        // Nunca picar en el núcleo urbano (dist < 42) ni cerca de ninguna parcela de la aldea
+        // Explorar afloramientos en la periferia de la aldea (entre 24 y 56 bloques del centro)
+        // sin entrar en parcelas ni dañar estructuras
         int baseAngle = this.kobold.getVillageOrientationAngle();
-        int[] distances = new int[] { 44, 52, 60, 68 };
-        int[] angleSteps = new int[] { 0, 45, 90, 135, 180, 225, 270, 315 };
+        int[] distances = new int[] { 24, 32, 40, 48, 56 };
+        int[] angleSteps = new int[] { 0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330 };
 
         BlockPos.MutableBlockPos mpos = new BlockPos.MutableBlockPos();
 
@@ -918,11 +960,11 @@ public class KoboldMiningSquadGoal extends Goal {
                         // Blindaje absoluto: Fuera del perímetro urbano y de cualquier parcela o edificación
                         double distFromCenterSq = (double) (cx - villageCenter.getX()) * (cx - villageCenter.getX())
                                 + (double) (cz - villageCenter.getZ()) * (cz - villageCenter.getZ());
-                        if (distFromCenterSq < 42.0D * 42.0D) {
+                        if (distFromCenterSq < 22.0D * 22.0D) {
                             continue; // Demasiado cerca del centro de la aldea
                         }
 
-                        if (this.kobold.isPosNearAnyVillagePlot(cx, cz, 16)) {
+                        if (this.kobold.isPosNearAnyVillagePlot(cx, cz, 12)) {
                             continue; // Cerca de alguna edificación o parcela
                         }
                         if (this.kobold.isPosInsideAnyOccupiedPlot(cx, cz)) {
@@ -946,10 +988,10 @@ public class KoboldMiningSquadGoal extends Goal {
                         }
 
                         int topSolidY = mpos.getY();
-                        if (topSolidY < level.getSeaLevel() - 5 || topSolidY < 0) continue;
+                        if (topSolidY < level.getSeaLevel() - 5 || topSolidY < level.getMinY() + 5) continue;
 
-                        // Solo evaluar los bloques directamente expuestos en superficie
-                        for (int y = topSolidY; y >= Math.max(0, topSolidY - 1); y--) {
+                        // Evaluar afloramientos rocosos expuestos en superficie o laderas cercanas
+                        for (int y = topSolidY; y >= Math.max(level.getMinY() + 5, topSolidY - 4); y--) {
                             mpos.set(cx, y, cz);
                             if (mpos.equals(currentFeet)) continue;
                             if (ACTIVE_MINING_TARGETS.contains(mpos)) continue;
@@ -1236,7 +1278,7 @@ public class KoboldMiningSquadGoal extends Goal {
 
         int baseAngle = this.kobold.getVillageOrientationAngle();
         // Distancias seguras en la periferia exterior de la aldea (fuera del perímetro urbano de 36 a 48 bloques)
-        int[] distances = new int[] { 60, 68, 76, 56, 84 };
+        int[] distances = new int[] { 36, 44, 52, 60, 28 };
         int[] angleOffsets = new int[] { 270, 90, 180, 0, 315, 225, 135, 45 };
 
         for (int dist : distances) {

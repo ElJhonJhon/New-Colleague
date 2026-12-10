@@ -49,6 +49,7 @@ public class KoboldMinerFollowerGoal extends Goal {
     private int scanCooldown = 0;
     private int mineTicks = 0;
     private int announceCooldown = 0;
+    private int pathFailTicks = 0;
 
     public KoboldMinerFollowerGoal(KoboldGirlEntity kobold, double speedModifier) {
         this.kobold = kobold;
@@ -58,7 +59,7 @@ public class KoboldMinerFollowerGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!this.kobold.isAlive() || this.kobold.isSleeping() || this.kobold.isRebel()) {
+        if (!this.kobold.isAlive() || this.kobold.isSleeping() || this.kobold.isRebel() || this.kobold.isThreatened()) {
             return false;
         }
         if (!this.kobold.isOwned() || this.kobold.getProfession() != KoboldProfession.MINER) {
@@ -98,7 +99,10 @@ public class KoboldMinerFollowerGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (!this.kobold.isAlive() || this.kobold.isSleeping() || !this.kobold.hasPickaxe()) {
+        if (!this.kobold.isAlive() || this.kobold.isSleeping() || !this.kobold.hasPickaxe() || this.kobold.isThreatened()) {
+            return false;
+        }
+        if (this.pathFailTicks > 120) {
             return false;
         }
         if (this.kobold.getCommandStance() != CommandStance.FOLLOW) {
@@ -115,6 +119,7 @@ public class KoboldMinerFollowerGoal extends Goal {
     @Override
     public void start() {
         this.mineTicks = 0;
+        this.pathFailTicks = 0;
         Player owner = this.kobold.getOwner();
         MinerTargetResource target = this.kobold.getMiningTarget();
         Component targetName = target == MinerTargetResource.ALL
@@ -149,6 +154,7 @@ public class KoboldMinerFollowerGoal extends Goal {
         this.connectedVeinQueue.clear();
         this.minedPositions.clear();
         this.mineTicks = 0;
+        this.pathFailTicks = 0;
         this.kobold.getNavigation().stop();
     }
 
@@ -206,6 +212,7 @@ public class KoboldMinerFollowerGoal extends Goal {
         }
 
         if (distSq <= 16.0D || (this.kobold.getNavigation().isDone() && distSq <= 20.0D)) {
+            this.pathFailTicks = 0;
             this.kobold.getNavigation().stop();
             this.mineTicks++;
 
@@ -250,12 +257,15 @@ public class KoboldMinerFollowerGoal extends Goal {
                 }
             }
         } else {
-            this.kobold.getNavigation().moveTo(
-                    blockToMine.getX() + 0.5D,
-                    blockToMine.getY(),
-                    blockToMine.getZ() + 0.5D,
-                    this.speedModifier
-            );
+            this.pathFailTicks++;
+            if (this.kobold.getNavigation().isDone() || this.pathFailTicks % 15 == 0) {
+                this.kobold.getNavigation().moveTo(
+                        blockToMine.getX() + 0.5D,
+                        blockToMine.getY(),
+                        blockToMine.getZ() + 0.5D,
+                        this.speedModifier
+                );
+            }
         }
     }
 

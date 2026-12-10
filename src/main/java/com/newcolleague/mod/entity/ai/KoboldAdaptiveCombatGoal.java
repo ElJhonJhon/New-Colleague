@@ -306,9 +306,16 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                 this.mob.getNavigation().moveTo(target, 1.15D);
                 this.faceTargetDirectly(target);
             }
+        } else if (!canSee) {
+            // Sin línea de visión (muro/árbol intermedio): avanzar con navegación para rodear el obstáculo
+            this.mob.getNavigation().moveTo(target, 1.25D);
+            this.faceTargetDirectly(target);
         } else if (obstructed) {
             this.obstructedAngleTimer++;
             if (this.obstructedAngleTimer > 12 && this.obstructedAngleTimer % 12 == 0) {
+                this.strafeClockwise = !this.strafeClockwise;
+            }
+            if (this.mob.horizontalCollision) {
                 this.strafeClockwise = !this.strafeClockwise;
             }
             // Si hay un aliado, jugador u otro mob intermedio, detener navegación frontal y
@@ -336,7 +343,7 @@ public class KoboldAdaptiveCombatGoal extends Goal {
                 this.mob.getNavigation().stop();
                 this.faceTargetDirectly(target);
                 this.strafeChangeTimer++;
-                if (this.strafeChangeTimer > 25) {
+                if (this.strafeChangeTimer > 25 || this.mob.horizontalCollision) {
                     this.strafeClockwise = !this.strafeClockwise;
                     this.strafeChangeTimer = 0;
                 }
@@ -892,7 +899,16 @@ public class KoboldAdaptiveCombatGoal extends Goal {
             this.obstructedAngleTimer = 0;
         }
 
-        if (this.queenBeamChannelTicks > 0) {
+        if (!canSee && this.queenBeamChannelTicks <= 0) {
+            if (isCreeper && dist <= 20.0D) {
+                this.mob.getNavigation().stop();
+                this.faceTargetDirectly(target);
+                this.mob.getMoveControl().strafe(-0.3F, this.strafeClockwise ? 0.85F : -0.85F);
+            } else {
+                this.mob.getNavigation().moveTo(target, 1.25D);
+                this.faceTargetDirectly(target);
+            }
+        } else if (this.queenBeamChannelTicks > 0) {
             // Durante la canalización del rayo de guardián se queda concentrada mirando fijamente al objetivo
             this.mob.getNavigation().stop();
             this.faceTargetDirectly(target);

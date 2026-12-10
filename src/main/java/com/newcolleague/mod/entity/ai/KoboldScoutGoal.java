@@ -45,7 +45,11 @@ public class KoboldScoutGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (this.kobold.isSleeping() || this.kobold.isInPowerStruggle()) return false;
+        if (this.kobold.isSleeping() || this.kobold.isSleepTime() || this.kobold.isThreatened()
+                || this.kobold.isInPowerStruggle() || this.kobold.isInQueenDuel()
+                || this.kobold.isInPlayerDuel() || this.kobold.isSpectatingDuel() || this.kobold.isStaringAtBaculo()) {
+            return false;
+        }
         if (this.kobold.getProfession() != KoboldProfession.SCOUT) return false;
         if (this.kobold.hasPendingExpeditionReward()) return false;
         if (this.kobold.isOwned() && this.kobold.getCommandStance() != CommandStance.WORK) return false;
@@ -53,8 +57,21 @@ public class KoboldScoutGoal extends Goal {
     }
 
     @Override
+    public boolean canContinueToUse() {
+        if (this.kobold.isSleeping() || this.kobold.isSleepTime() || this.kobold.isThreatened()
+                || this.kobold.isInPowerStruggle() || this.kobold.isInQueenDuel()
+                || this.kobold.isInPlayerDuel() || this.kobold.isSpectatingDuel() || this.kobold.isStaringAtBaculo()) {
+            return false;
+        }
+        if (this.kobold.getProfession() != KoboldProfession.SCOUT) return false;
+        if (this.kobold.hasPendingExpeditionReward()) return false;
+        if (this.kobold.isOwned() && this.kobold.getCommandStance() != CommandStance.WORK) return false;
+        if (this.kobold.isNightTime() && this.hasReportedTonight) return false;
+        return true;
+    }
+
+    @Override
     public void start() {
-        this.hasReportedTonight = false;
         this.exploreTargetTicks = 0;
         this.currentExploreTarget = null;
     }
@@ -89,24 +106,24 @@ public class KoboldScoutGoal extends Goal {
             this.kobold.setShiftKeyDown(false);
         }
 
-        // 2. Al atardecer o noche: Regresar a reportar presencialmente a la Reina de la tribu
-        if (isNight) {
+        // 2. Al anochecer (antes de dormir): Regresar a reportar presencialmente a la Reina de la tribu una vez por noche
+        if (isNight && !this.hasReportedTonight) {
             KoboldGirlEntity queen = this.kobold.getTribeQueen();
             if (queen != null && queen.isAlive()) {
                 double distToQueen = this.kobold.distanceToSqr(queen);
                 if (distToQueen > 9.0D) {
-                    this.kobold.getNavigation().moveTo(queen, this.speedModifier);
+                    if (this.kobold.getNavigation().isDone() || this.kobold.tickCount % 20 == 0) {
+                        this.kobold.getNavigation().moveTo(queen, this.speedModifier);
+                    }
                 } else {
                     this.kobold.getNavigation().stop();
                     this.kobold.getLookControl().setLookAt(queen, 30.0F, 30.0F);
-                    if (!this.hasReportedTonight) {
-                        this.hasReportedTonight = true;
-                        this.deliverReportToQueen(queen);
-                    }
+                    this.hasReportedTonight = true;
+                    this.deliverReportToQueen(queen);
                 }
                 return;
             }
-        } else {
+        } else if (!isNight) {
             this.hasReportedTonight = false;
         }
 
@@ -170,16 +187,30 @@ public class KoboldScoutGoal extends Goal {
         }
 
         RandomSource rand = this.kobold.getRandom();
-        double angle = rand.nextDouble() * 2.0D * Math.PI;
-        double dist = 16.0D + rand.nextDouble() * 24.0D; // Radio de 16 a 40 bloques del centro de la aldea
-        int tx = center.getX() + (int)(Math.cos(angle) * dist);
-        int tz = center.getZ() + (int)(Math.sin(angle) * dist);
-        int ty = level.getHeight(Heightmap.Types.WORLD_SURFACE, tx, tz);
+        for (int attempt = 0; attempt < 4; attempt++) {
+            double angle = rand.nextDouble() * 2.0D * Math.PI;
+            double dist = 12.0D + rand.nextDouble() * 16.0D; // Radio de 12 a 28 bloques dentro del FOLLOW_RANGE
+            int tx = center.getX() + (int) (Math.cos(angle) * dist);
+            int tz = center.getZ() + (int) (Math.sin(angle) * dist);
+            int ty = level.getHeight(Heightmap.Types.WORLD_SURFACE, tx, tz);
 
-        BlockPos target = new BlockPos(tx, ty, tz);
-        if (this.kobold.isStepSafe(target)) {
-            this.currentExploreTarget = target;
-            this.kobold.getNavigation().moveTo(tx + 0.5D, ty, tz + 0.5D, this.speedModifier);
+            BlockPos target = new BlockPos(tx, ty, tz);
+            if (this.kobold.isStepSafe(target)) {
+                this.currentExploreTarget = target;
+                double distSq = this.kobold.distanceToSqr(tx + 0.5D, ty, tz + 0.5D);
+                if (distSq > 26.0D * 26.0D) {
+                    Vec3 dir = new Vec3(tx + 0.5D - this.kobold.getX(), 0.0D, tz + 0.5D - this.kobold.getZ());
+                    double hLen = dir.horizontalDistance();
+                    if (hLen > 0.1D) {
+                        Vec3 step = this.kobold.position().add(dir.scale(20.0D / hLen));
+                        int sy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(step.x), (int) Math.floor(step.z));
+                        this.kobold.getNavigation().moveTo(step.x, sy, step.z, this.speedModifier);
+                        return;
+                    }
+                }
+                this.kobold.getNavigation().moveTo(tx + 0.5D, ty, tz + 0.5D, this.speedModifier);
+                return;
+            }
         }
     }
 

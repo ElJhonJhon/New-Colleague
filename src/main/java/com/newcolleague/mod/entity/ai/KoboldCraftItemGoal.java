@@ -66,8 +66,8 @@ public class KoboldCraftItemGoal extends Goal {
 
         boolean hasCobble = this.countCobblestoneInInventory() >= reqCobble;
         int woodPower = this.kobold.countItemInInventory(Items.STICK)
-                + this.kobold.countItemInInventory(Items.OAK_PLANKS) * 2
-                + this.kobold.countItemInInventory(Items.OAK_LOG) * 8;
+                + this.kobold.countPlanksInInventory() * 2
+                + this.kobold.countLogsInInventory() * 8;
         boolean hasSticks = woodPower >= reqSticks;
 
         if (hasCobble && hasSticks) {
@@ -81,7 +81,11 @@ public class KoboldCraftItemGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         if (this.failedCraftCooldown > 0) return false;
-        return this.canUse();
+        if (this.kobold.isSleeping() || this.kobold.isInPowerStruggle() || !this.kobold.isAlive() || this.kobold.isMagicUser() || this.kobold.isThreatened()) {
+            return false;
+        }
+        if (!this.kobold.isWorkStance()) return false;
+        return this.getNeededTool() != Items.AIR;
     }
 
     @Override
@@ -109,6 +113,9 @@ public class KoboldCraftItemGoal extends Goal {
             return;
         }
 
+        if (this.searchCooldown > 0) {
+            this.searchCooldown--;
+        }
         this.stuckTicks++;
         if (this.stuckTicks > 160) {
             // Tiempo límite agotado sin poder fabricar: enfriamiento para permitir otras metas y no paralizarse
@@ -163,7 +170,9 @@ public class KoboldCraftItemGoal extends Goal {
                 this.kobold.getNavigation().stop();
                 this.craftTicks++;
                 if (this.craftTicks >= 10) {
-                    this.executeCraft(neededTool, reqCobble, reqSticks);
+                    if (!this.executeCraft(neededTool, reqCobble, reqSticks)) {
+                        this.failedCraftCooldown = 100;
+                    }
                     this.craftTicks = 0;
                 }
             } else if (this.kobold.getNavigation().isDone()) {
@@ -171,7 +180,9 @@ public class KoboldCraftItemGoal extends Goal {
             }
         } else {
             // Si no hay mesa comunal en 24 bloques, crafteo de emergencia in-situ para no quedar bloqueada
-            this.executeCraft(neededTool, reqCobble, reqSticks);
+            if (!this.executeCraft(neededTool, reqCobble, reqSticks)) {
+                this.failedCraftCooldown = 100;
+            }
         }
     }
 
@@ -249,7 +260,7 @@ public class KoboldCraftItemGoal extends Goal {
         }
     }
 
-    private void executeCraft(Item neededTool, int reqCobble, int reqSticks) {
+    private boolean executeCraft(Item neededTool, int reqCobble, int reqSticks) {
         // Asegurarse de tener palos listos
         this.tryCraftPrerequisites();
 
@@ -263,12 +274,12 @@ public class KoboldCraftItemGoal extends Goal {
                 this.kobold.consumeItem(Items.STICK, reqSticks);
                 Item woodTool = getWoodenEquivalent(neededTool);
                 this.equipTool(woodTool);
-                return;
+                return true;
             }
-            return;
+            return false;
         }
 
-        if (sticksAvailable < reqSticks) return;
+        if (sticksAvailable < reqSticks) return false;
 
         // Consumir insumos reales
         this.consumeCobblestone(reqCobble);
@@ -276,6 +287,7 @@ public class KoboldCraftItemGoal extends Goal {
 
         // Equipar la herramienta resultante
         this.equipTool(neededTool);
+        return true;
     }
 
     private static Item getWoodenEquivalent(Item stoneTool) {

@@ -77,12 +77,15 @@ public class KoboldPatrolPathsGoal extends Goal {
             return this.patrolTarget != null;
         } else {
             KoboldGirlEntity leader = this.mob.getPatrolSquadLeaderEntity();
-            return leader != null && leader.isAlive();
+            return leader != null && leader.isAlive() && !leader.isSleeping();
         }
     }
 
     @Override
     public boolean canContinueToUse() {
+        if (this.mob.isOwned() && this.mob.getCommandStance() != CommandStance.WORK) {
+            return false;
+        }
         if (!this.mob.isDefender() && !this.mob.isAnyQueen()) {
             return false;
         }
@@ -177,8 +180,8 @@ public class KoboldPatrolPathsGoal extends Goal {
 
         double distSq = this.mob.distanceToSqr(Vec3.atCenterOf(this.patrolTarget));
 
-        // Si llegó al punto de patrulla o el camino se completó
-        if (distSq < 3.5D || this.mob.getNavigation().isDone()) {
+        // Si llegó al punto de patrulla
+        if (distSq < 3.5D) {
             this.mob.getNavigation().stop();
             this.mob.setInspectingSentry(true);
             this.sentryInspectionTicks++;

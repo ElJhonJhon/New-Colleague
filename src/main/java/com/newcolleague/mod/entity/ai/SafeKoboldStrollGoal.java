@@ -22,15 +22,11 @@ public class SafeKoboldStrollGoal extends WaterAvoidingRandomStrollGoal {
 
     @Override
     public boolean canUse() {
+        if (this.kobold.isSleeping() || this.kobold.isThreatened() || this.kobold.isInQueenDuel()
+                || this.kobold.isInPlayerDuel() || this.kobold.isSpectatingDuel() || this.kobold.isStaringAtBaculo()) {
+            return false;
+        }
         if (this.kobold.isOwned() && this.kobold.getCommandStance() != CommandStance.WORK) {
-            return false;
-        }
-        // En horario laboral, las súbditas con profesión asignada deben enfocarse al 100% en su trabajo y no deambular
-        if (this.kobold.getProfession() != KoboldProfession.NONE && this.kobold.isWorkScheduleTime()) {
-            return false;
-        }
-        // Guardias y Vigilantes patrullan de forma activa y continua los caminos con KoboldPatrolPathsGoal
-        if (this.kobold.isDefender()) {
             return false;
         }
         // La Reina dispone de su propio paseo y estancia regia segura mediante KoboldQueenVillageGoal
@@ -42,8 +38,11 @@ public class SafeKoboldStrollGoal extends WaterAvoidingRandomStrollGoal {
 
     @Override
     public boolean canContinueToUse() {
-        // Interrumpir el paseo inmediatamente si comienza el horario de trabajo de una súbdita con profesión
-        if (this.kobold.getProfession() != KoboldProfession.NONE && this.kobold.isWorkScheduleTime()) {
+        if (this.kobold.isSleeping() || this.kobold.isThreatened() || this.kobold.isInQueenDuel()
+                || this.kobold.isInPlayerDuel() || this.kobold.isSpectatingDuel() || this.kobold.isStaringAtBaculo()) {
+            return false;
+        }
+        if (this.kobold.isOwned() && this.kobold.getCommandStance() != CommandStance.WORK) {
             return false;
         }
         return super.canContinueToUse();

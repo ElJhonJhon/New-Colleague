@@ -47,6 +47,7 @@ public class KoboldForestryGoal extends Goal {
     private @Nullable BlockPos currentPlantSpot = null;
     private int chopTicks = 0;
     private int searchCooldown = 0;
+    private int pathFailTicks = 0;
 
     public KoboldForestryGoal(KoboldGirlEntity kobold, double speedModifier) {
         this.kobold = kobold;
@@ -96,7 +97,16 @@ public class KoboldForestryGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (this.kobold.isSleeping() || this.kobold.isThreatened() || !this.kobold.hasAxe()) {
+        if (this.kobold.isSleeping() || this.kobold.isThreatened() || this.kobold.isInPowerStruggle() || !this.kobold.hasAxe() || this.pathFailTicks > 140) {
+            return false;
+        }
+        if (this.kobold.getProfession() != KoboldProfession.CARPENTER) {
+            return false;
+        }
+        if (this.kobold.isOwned() && this.kobold.getCommandStance() != CommandStance.WORK) {
+            return false;
+        }
+        if (!this.kobold.isWorkScheduleTime() || this.kobold.isSleepTime()) {
             return false;
         }
         if (this.currentPlantSpot != null) {
@@ -112,9 +122,10 @@ public class KoboldForestryGoal extends Goal {
     @Override
     public void start() {
         this.chopTicks = 0;
+        this.pathFailTicks = 0;
         BlockPos target = this.currentPlantSpot != null ? this.currentPlantSpot : this.currentTreeLog;
         if (target != null) {
-            this.kobold.getNavigation().moveTo(target.getX() + 0.5D, target.getY(), target.getZ() + 0.5D, this.speedModifier);
+            this.navigateToBlock(target);
         }
         if (this.currentTreeLog != null) {
             this.kobold.equipBestWorkTool();
@@ -126,7 +137,28 @@ public class KoboldForestryGoal extends Goal {
         this.currentTreeLog = null;
         this.currentPlantSpot = null;
         this.chopTicks = 0;
-        this.searchCooldown = this.kobold.isWorkScheduleTime() ? 3 : 20;
+        this.searchCooldown = (this.pathFailTicks > 140) ? 40 : (this.kobold.isWorkScheduleTime() ? 3 : 20);
+        this.pathFailTicks = 0;
+        this.kobold.getNavigation().stop();
+    }
+
+    private void navigateToBlock(BlockPos targetPos) {
+        double distSq = this.kobold.distanceToSqr(targetPos.getX() + 0.5D, targetPos.getY(), targetPos.getZ() + 0.5D);
+        if (distSq > 26.0D * 26.0D) {
+            net.minecraft.world.phys.Vec3 dir = new net.minecraft.world.phys.Vec3(
+                    targetPos.getX() + 0.5D - this.kobold.getX(),
+                    0.0D,
+                    targetPos.getZ() + 0.5D - this.kobold.getZ()
+            );
+            double hLen = dir.horizontalDistance();
+            if (hLen > 0.1D) {
+                net.minecraft.world.phys.Vec3 step = this.kobold.position().add(dir.scale(22.0D / hLen));
+                int wy = this.kobold.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(step.x), (int) Math.floor(step.z));
+                this.kobold.getNavigation().moveTo(step.x, wy, step.z, this.speedModifier);
+                return;
+            }
+        }
+        this.kobold.getNavigation().moveTo(targetPos.getX() + 0.5D, targetPos.getY(), targetPos.getZ() + 0.5D, this.speedModifier);
     }
 
     @Override
@@ -143,6 +175,7 @@ public class KoboldForestryGoal extends Goal {
             );
             double distSqr = this.kobold.distanceToSqr(this.currentPlantSpot.getX() + 0.5D, this.currentPlantSpot.getY(), this.currentPlantSpot.getZ() + 0.5D);
             if (distSqr <= 9.0D) {
+                this.pathFailTicks = 0;
                 this.kobold.getNavigation().stop();
                 ItemStack saplingStack = this.getFirstSaplingStack();
                 if (!saplingStack.isEmpty() && isValidSaplingPlantSpot(level, this.currentPlantSpot)) {
@@ -162,8 +195,11 @@ public class KoboldForestryGoal extends Goal {
                     }
                 }
                 this.currentPlantSpot = null;
-            } else if (this.kobold.getNavigation().isDone()) {
-                this.kobold.getNavigation().moveTo(this.currentPlantSpot.getX() + 0.5D, this.currentPlantSpot.getY(), this.currentPlantSpot.getZ() + 0.5D, this.speedModifier);
+            } else {
+                this.pathFailTicks++;
+                if (this.kobold.getNavigation().isDone() || this.pathFailTicks % 20 == 0) {
+                    this.navigateToBlock(this.currentPlantSpot);
+                }
             }
             return;
         }
@@ -178,6 +214,7 @@ public class KoboldForestryGoal extends Goal {
             );
             double distSqr = this.kobold.distanceToSqr(this.currentTreeLog.getX() + 0.5D, this.currentTreeLog.getY(), this.currentTreeLog.getZ() + 0.5D);
             if (distSqr <= 9.0D) {
+                this.pathFailTicks = 0;
                 this.kobold.getNavigation().stop();
                 this.kobold.equipBestWorkTool();
                 this.chopTicks++;
@@ -196,8 +233,11 @@ public class KoboldForestryGoal extends Goal {
                     }
                     this.currentTreeLog = null;
                 }
-            } else if (this.kobold.getNavigation().isDone()) {
-                this.kobold.getNavigation().moveTo(this.currentTreeLog.getX() + 0.5D, this.currentTreeLog.getY(), this.currentTreeLog.getZ() + 0.5D, this.speedModifier);
+            } else {
+                this.pathFailTicks++;
+                if (this.kobold.getNavigation().isDone() || this.pathFailTicks % 20 == 0) {
+                    this.navigateToBlock(this.currentTreeLog);
+                }
             }
         }
     }
@@ -568,12 +608,11 @@ public class KoboldForestryGoal extends Goal {
     }
 
     private @Nullable BlockPos findNewDarkOak2x2Plot(Level level, BlockPos center, int radius) {
-        int checkedCandidates = 0;
+        int validPlotsChecked = 0;
         for (int r = 4; r <= radius; r += 3) {
             for (int dx = -r; dx <= r; dx += 3) {
                 for (int dz = -r; dz <= r; dz += 3) {
                     if (Math.abs(dx) < r - 2 && Math.abs(dz) < r - 2) continue;
-                    if (++checkedCandidates > 25) return null;
 
                     int bx = center.getX() + dx;
                     int bz = center.getZ() + dz;
@@ -602,6 +641,7 @@ public class KoboldForestryGoal extends Goal {
                     }
 
                     if (!valid2x2 || firstCorner == null) continue;
+                    if (++validPlotsChecked > 25) return null;
 
                     if (!this.hasObstacleWithinClearance(level, bx, bz, 2, 4)) {
                         return firstCorner;
@@ -614,16 +654,14 @@ public class KoboldForestryGoal extends Goal {
 
     /**
      * Búsqueda en espiral radial optimizada:
-     * Encuentra rápidamente el espacio despejado más cercano para sembrar sin recorrer
-     * exhaustivamente cientos de posiciones innecesarias.
+     * Encuentra rápidamente el espacio despejado más cercano para sembrar hasta el radio completo.
      */
     private @Nullable BlockPos findRegularSaplingSpot(Level level, BlockPos center, int radius) {
-        int checkedCandidates = 0;
+        int validSpotsChecked = 0;
         for (int r = 4; r <= radius; r += 3) {
             for (int dx = -r; dx <= r; dx += 3) {
                 for (int dz = -r; dz <= r; dz += 3) {
                     if (Math.abs(dx) < r - 2 && Math.abs(dz) < r - 2) continue;
-                    if (++checkedCandidates > 30) return null;
 
                     int cx = center.getX() + dx;
                     int cz = center.getZ() + dz;
@@ -637,6 +675,7 @@ public class KoboldForestryGoal extends Goal {
 
                     BlockPos plantPos = ground.above();
                     if (isValidSaplingPlantSpot(level, plantPos)) {
+                        if (++validSpotsChecked > 35) return null;
                         if (!this.hasObstacleWithinClearance(level, plantPos.getX(), plantPos.getZ(), 1, 4)) {
                             return plantPos;
                         }
@@ -728,13 +767,13 @@ public class KoboldForestryGoal extends Goal {
      */
     private @Nullable BlockPos findNearbyHarvestableTree(Level level, BlockPos center, int radius) {
         BlockPos.MutableBlockPos mpos = new BlockPos.MutableBlockPos();
-        int candidatesChecked = 0;
+        int treesEvaluated = 0;
 
-        for (int r = 3; r <= radius; r += 3) {
-            for (int dx = -r; dx <= r; dx += 3) {
-                for (int dz = -r; dz <= r; dz += 3) {
-                    if (Math.abs(dx) < r - 2 && Math.abs(dz) < r - 2) continue;
-                    if (++candidatesChecked > 40) return null;
+        for (int r = 2; r <= radius; r += 2) {
+            int step = (r <= 14) ? 1 : 2;
+            for (int dx = -r; dx <= r; dx += step) {
+                for (int dz = -r; dz <= r; dz += step) {
+                    if (Math.abs(dx) < r - 1 && Math.abs(dz) < r - 1) continue;
 
                     int cx = center.getX() + dx;
                     int cz = center.getZ() + dz;
@@ -748,6 +787,7 @@ public class KoboldForestryGoal extends Goal {
                                 mpos.move(Direction.DOWN);
                             }
                             BlockPos candidateBase = mpos.immutable();
+                            if (++treesEvaluated > 40) return null;
                             if (this.isNaturalHarvestableTree(level, candidateBase)) {
                                 return candidateBase;
                             }
